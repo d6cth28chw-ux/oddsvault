@@ -239,6 +239,27 @@ html,body{overscroll-behavior-y:auto}
 .fxhead{align-items:center}
 .quickbtn .qsub.livelabel{color:#ff4d4d}
 .livedot{vertical-align:middle}
+
+/* Live score box REBUILD 2026-12-22 (owner: dot still not aligned).
+   Root causes: nested generic spans (.scorebox span / .quickbtn span display:block
+   overrode the flex label), text-node baselines, and a stray ++ breaking the
+   live-row render. Structure now: .scorebox > .sb-score + .sb-live(dot+span)
+   or .sb-sub. Fixed symmetric width, flex column, every row centred. */
+.scorebox{box-sizing:border-box;width:74px;min-width:74px;max-width:74px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.scorebox .sb-score{display:block;width:100%;text-align:center;font-size:16px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
+.scorebox .sb-sub{display:block;width:100%;text-align:center;font-size:11px;line-height:1.2;font-weight:700;color:var(--dim)}
+.scorebox .sb-live{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;line-height:1;color:#ff4d4d;font-size:11.5px;font-weight:800;letter-spacing:.04em}
+.livedot{display:block;width:8px;height:8px;flex:0 0 8px;margin:0;border-radius:50%}
+.livelabel{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;vertical-align:middle}
+.quickbtn .qsub .livelabel{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;font-size:11.5px;color:#ff4d4d}
+.fxhead{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.fxmeta.livecount{display:inline-flex;align-items:center;gap:5px;line-height:1;color:#ff4d4d}
+.livebadge{display:inline-flex;align-items:center;gap:6px;line-height:1;vertical-align:middle}
+.liverow{grid-template-columns:minmax(0,1fr) 74px 38px;align-items:center}
+.trackrow{grid-template-columns:minmax(0,1fr) 74px;align-items:center}
+.liverow .scorebox,.trackrow .scorebox{align-self:center;justify-self:center}
+.liverow .star{box-sizing:border-box;width:38px;min-width:38px;height:44px;min-height:44px;display:grid;place-items:center;align-self:center;justify-self:center;padding:0;margin:0;line-height:1;text-align:center}
+@media(max-width:360px){.liverow{grid-template-columns:minmax(0,1fr) 68px 34px;gap:6px}.trackrow{grid-template-columns:minmax(0,1fr) 68px}.scorebox{width:68px;min-width:68px;max-width:68px}.liverow .star{width:34px;min-width:34px}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -567,7 +588,7 @@ function quickTiles(){
   compare:'<path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 12l4 4-4 4"/><path d="M21 16H8"/>'};
  function tile(cls,onclick,title,sub,extra){return '<button class="quickbtn" onclick="'+onclick+'"><span class="qicon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icons[cls]+'</svg></span><b>'+title+'</b><span class="qsub">'+sub+'</span>'+(extra||"")+'</button>'}
  return '<div class="quickgrid">'+
-  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":'<span class="livelabel"><span class="livedot"></span>'+liveN+' live now</span>',firstLive?'<span class="qcrests">'+crest(firstLive.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
+  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":'<span class="livelabel"><span class="livedot"></span><span>'+liveN+' live now</span></span>',firstLive?'<span class="qcrests">'+crest(firstLive.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
   tile("slips","go('myslips')","My Slips",saved?saved+" saved slip"+(saved>1?"s":"")+" · track legs":"Save slips, track legs")+
   tile("search","go('search')","Search","Team · league · market")+
   tile("compare","compare4Go('ladder',2)","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet")+
@@ -1702,7 +1723,7 @@ function stackedTeams(home,away,sport,size){size=size||22;return '<div class="li
 function trackedLegRows(legs){
  return legs.map(function(l){var st=legLiveStatus(l),sc=st.score;
   return '<div class="trackrow status-'+st.state+'"><div class="grow">'+stackedTeams(l.home,l.away,l.sport,20)+'<div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+' '+statusTag(st,true)+'</div></div>'+
-  '<div class="scorebox'+flashCls(sc)+'"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div></div>'}).join("")}
+  '<div class="scorebox'+flashCls(sc)+'"><div class="sb-score">'+(sc&&sc.homeScore!=null?(sc.homeScore>99||sc.awayScore>99?sc.homeScore+"-"+sc.awayScore:sc.homeScore+" - "+sc.awayScore):"—")+'</div><div class="sb-sub">'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</div></div></div>'}).join("")}
 function fetchLiveScores(force){
  var sport=S.liveSport||"football";
  if(!force&&ovLiveScores&&ovLiveScores.sport===sport&&Date.now()-ovLiveScoresAt<45000)return;
@@ -1723,7 +1744,7 @@ function live(){
  fetchLiveScores(false);
  var sports=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"]];
  var liveCount=(ovLiveScores&&ovLiveScores.scores)?ovLiveScores.scores.filter(function(x){return x.live}).length:0;
- var h='<div class="label">Live scores</div><h2 class="screen">Live now '+(liveCount?'<span class="livebadge"><span class="livedot"></span>'+liveCount+' LIVE</span>':"")+'</h2><p class="sub">Scores and minutes from SportyBet live (ESPN backup if it is busy). Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
+ var h='<div class="label">Live scores</div><h2 class="screen">Live now '+(liveCount?'<span class="livebadge"><span class="livedot"></span><span>'+liveCount+' LIVE</span></span>':"")+'</h2><p class="sub">Scores and minutes from SportyBet live (ESPN backup if it is busy). Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
  h+='<div class="rail">'+sports.map(function(sp){return '<button class="chip'+((S.liveSport||"football")===sp[0]?" on":"")+'" aria-pressed="'+((S.liveSport||"football")===sp[0])+'" onclick="setLiveSport(\''+sp[0]+'\')">'+sp[1]+"</button>"}).join("")+'</div>';
  h+='<div class="row"><button class="btn blue" onclick="fetchLiveScores(true)">Refresh scores</button><span class="dim small">'+(ovLiveScores&&ovLiveScores.fetchedAt?"Updated "+kick(Date.parse(ovLiveScores.fetchedAt)):"")+"</span></div>";
  var tracked=[];
@@ -1739,11 +1760,11 @@ function live(){
   var groups={},order=[];
   ovLiveScores.scores.forEach(function(sc){var t=(sc.country?sc.country+" · ":"")+(sc.league||"Live");if(!groups[t]){groups[t]=[];order.push(t)}groups[t].push(sc)});
   order.forEach(function(t){
-   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount livelabel"><span class="livedot"></span>'+groups[t].length+' live</span></div><section class="card">'+
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount"><span class="livedot"></span><span>'+groups[t].length+' LIVE</span></span></div><section class="card">'+
    groups[t].map(function(sc){
-    return '<div class="liverow"><div class="grow">'+stackedTeams(sc.home,sc.away,S.liveSport,22)++
+    return '<div class="liverow"><div class="grow">'+stackedTeams(sc.home,sc.away,S.liveSport,22)+
     '<div class="dim small"><span class="livemin'+minFlashCls(sc)+'">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
-    '<div class="scorebox big'+flashCls(sc)+'"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livelabel"><span class="livedot"></span>LIVE</span>')+"</span></div>"+
+    '<div class="scorebox big'+flashCls(sc)+'"><div class="sb-score">'+(sc.homeScore==null?"—":(sc.homeScore>99||sc.awayScore>99?sc.homeScore+"-"+sc.awayScore:sc.homeScore+" - "+sc.awayScore))+'</div>'+(sc.finished?'<div class="sb-sub">Finished</div>':'<div class="sb-live"><span class="livedot"></span><span>LIVE</span></div>')+"</div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
  }
  return h+mySlipBar()}

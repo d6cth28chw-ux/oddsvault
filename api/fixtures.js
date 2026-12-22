@@ -21,7 +21,7 @@ function watDayStartMs(dayKey) {
 
 async function fetchPage(timelineHours, pageNum) {
   const q =
-    "sportId=sr%3Asport%3A1&marketId=1,10,11,18&pageSize=100&pageNum=" + pageNum +
+    "sportId=sr%3Asport%3A1&marketId=1,10,11,18,19,20,29,31,32,50,51&pageSize=100&pageNum=" + pageNum +
     "&todayGames=false&timeline=" + timelineHours;
   for (let attempt = 0; attempt < 4; attempt++) {
     const { status, json } = await bookieFetch("sportybet", "/api/ng/factsCenter/pcUpcomingEvents?" + q);
@@ -54,22 +54,15 @@ function mapFixture(e) {
   const all = (e.markets || []).filter(
     (m, i, arr) => arr.findIndex((x) => String(x.id) === String(m.id) && (x.specifier ?? null) === (m.specifier ?? null)) === i
   );
-  // Prefer one line per market family, but keep the main Over/Under 2.5 line.
-  const picked = [];
-  const seenFam = new Set();
-  for (const m of all) {
-    const fam = String(m.id);
-    const isMainOU = fam === "18" && /total=2\.5/.test(m.specifier || "");
-    if (!seenFam.has(fam) || isMainOU) {
-      if (isMainOU) {
-        const idx = picked.findIndex((x) => String(x.id) === "18");
-        if (idx >= 0) picked.splice(idx, 1);
-      }
-      picked.push(m);
-      seenFam.add(fam);
-    }
-    if (picked.length >= 6) break;
-  }
+  // Keep only markets the prediction panel + More markets use, with the
+  // goal lines that matter (Over/Under 1.5/2.5/3.5, team goals 0.5/1.5).
+  const keepSpec = { "18": ["total=1.5", "total=2.5", "total=3.5"], "19": ["total=0.5", "total=1.5"], "20": ["total=0.5", "total=1.5"] };
+  const keepId = new Set(["1", "10", "11", "29", "31", "32", "50", "51"]);
+  const order = { "1": 0, "10": 1, "11": 2, "18": 3, "29": 4, "19": 5, "20": 6, "31": 7, "32": 8, "50": 9, "51": 10 };
+  const picked = all
+    .filter((m) => keepId.has(String(m.id)) || (keepSpec[String(m.id)] || []).includes(m.specifier))
+    .sort((a, b) => (order[String(a.id)] ?? 99) - (order[String(b.id)] ?? 99))
+    .slice(0, 14);
   return {
     eventId: e.eventId || e.id || null,
     home: e.homeTeamName || (e.homeTeam && e.homeTeam.name) || null,

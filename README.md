@@ -14,6 +14,7 @@ Front-end wiring (all with honest fallback to baked data / copy-slip):
 - **Builder** custom slips: “Generate live code” button → real code panel with Copy + Load.
 - **Slip Doctor**: unknown codes are read live and loaded for audit; “Generate live code for my slip” mints a code for the audited slip.
 - **Matches**: date picker Today..+7/+14, fetches `/api/fixtures?days=15` once, live fixtures grouped by country/league sections (major leagues first), WAT kickoffs, 1X2 + more markets add-to-slip, odds-movement ▲▼ vs last-visit localStorage snapshot; researched free tips shown for the chosen day.
+- **Per-match predictions (2026-12-22)**: every Matches card has an "Our prediction" panel derived from live markets returned by `/api/fixtures` (1X2, Double Chance, Draw No Bet, Over/Under 1.5/2.5/3.5, Both Teams To Score, team goals 0.5/1.5, clean sheet, win either half). Estimated chance = proportional devig (DC/DNB derived from 1X2). Main backing only if confident (straight win ≥68%, Double Chance ≥78%, other market ≥75% at odds ≥1.15; researched-pool pick overrides and is labelled researched); up to 3 extras from other families at ≥68%, ranked by estimated chance, tap-to-add, one pick per match. If nothing clears the bar: "No confident prediction — skip this match." Price-based picks are labelled as such; reasons use only price/market data, never invented form/injuries.
 - **Routing**: hash per section (#home #matches #builder #bankers #tools #doctor #record #guide); refresh stays on section, back/forward + scroll restore. Last tab remembered if hash is stripped.
 
 Other bookies (1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner)
@@ -82,9 +83,10 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
 ## Logo & crests (2026-12-22 fix)
 - Owner logo (green recoloured to brand blue #2f7bff), text-only snapshot: logo mark,
   full logo, favicon and apple-touch icon are embedded as data URIs in `index.html`/`404.html`;
-  manifest icon is `icon.svg` and share image is `og-image.svg` (SVG text files wrapping the
-  raster as a data URI). No binary files are needed to deploy. Note: some social crawlers
-  ignore SVG `og:image`, so link previews may show no image until a raster og-image is hosted.
+  manifest icon is `icon.svg`. Share image: `og:image`/`twitter:image` point to
+  `/og-image.png` (1200x630 PNG, source file `og-image.png` in this folder); since the
+  GitHub push route is text-only, `api/og.js` serves those PNG bytes (base64) via a
+  `vercel.json` rewrite, so WhatsApp/X previews render. `og-image.svg` is kept as source.
 - Real club crests (TheSportsDB badge images, hotlinked with monogram fallback on error,
   lazy-loaded): baked map covers 65/69 clubs in today's researched pool
   (missing, monogram shown: Bandirmaspor, Queen of the South, Queens Park FC, Wydad Temara —

@@ -443,7 +443,7 @@ var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
  my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),favLeagues:lsArr("ov-fav-leagues").filter(function(x){return typeof x==="string"}),searchQ:"",liveSport:"football",cmpSource:"ladder",
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},mktQ:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
- b:{target:3,custom:"",source:"live",sport:"football",risk:"safe",maxLegs:5,league:"all",strategy:"safest",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:7,notice:"",fewest:false,important:false,result:null,chat:""},
+ b:{target:3,custom:"",source:"live",sport:"football",risk:"safe",maxLegs:5,league:"all",strategy:"safest",window:"7",kickoff:"any",perPick:"any",types:[],minTrust:7,notice:"",fewest:false,important:false,result:null,chat:""},
  doc:{audit:null,msg:"",stake:100},inputs:{},scroll:{},dirty:{},livePanels:{},bank:"all"};
 try{var savedState=JSON.parse(lsGet("ov-state")||"null");
  if(savedState&&typeof savedState==="object"){
@@ -1203,14 +1203,14 @@ function customTarget(el){var v=parseOddsValue(el.value);if(!(v>1)){toast("Custo
    Paripesa/22Bet (1x-family) whitelist 1X2/DC/goals/team-goals/BTTS only,
    so DNB/clean-sheet/win-either-half honestly fall back to copy-slip there. */
 var BUILDER_FAMILIES=[["result","1X2"],["dc","Double Chance"],["goals","Goals Over/Under"],["btts","Both Teams Score"],["dnb","Draw No Bet"],["teamgoals","Team Goals"],["cleansheet","Clean Sheet"],["eitherhalf","Win Either Half"]];
-var ovBuilderPool=null,ovBuilderPoolAt=0,ovBuilderPoolState="";
+var ovBuilderPool=null,ovBuilderPoolAt=0,ovBuilderPoolState="",ovBuilderPoolSport="";
 function builderFamilyOf(l){if(l.family)return l.family;return l.market==="Double Chance"?"dc":"result"}
 function builderCandidates(fixtures){
  var out=[],seen={};
  (fixtures||[]).forEach(function(f){
-  if(!f||f.sport!=="football"||!f.kickoff||f.kickoff<=Date.now()+6e4)return;
+  if(!f||!f.kickoff||f.kickoff<=Date.now()+6e4)return;
   predCandidates(f).forEach(function(c){
-   var bar=c.family==="result"?0.75:c.family==="dc"?0.85:c.family==="dnb"?0.75:0.82;
+   var bar=c.family==="result"?0.75:c.family==="dc"?0.85:c.family==="dnb"?0.75:0.82;if(c.family==="totals")c.family="goals";
    var est=c.family==="dnb"?(c.win!=null?c.win:c.est):c.est;
    if(est<bar||c.odds<1.08)return;
    if((c.family==="goals"||c.family==="teamgoals")){var tt=parseFloat(String(c.leg.specifier||"").replace("total=",""));if(isFinite(tt)&&Math.abs(tt%1)<0.01)return}
@@ -1226,14 +1226,16 @@ function builderCandidates(fixtures){
  out.sort(function(a,b){return b.est-a.est});
  return out.slice(0,500)}
 function builderPoolAll(){
- var researched=POOL.map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:prob(l.odds),source:l.source||"researched"})});
- var live=(ovBuilderPool||[]).filter(function(l){return !researched.some(function(r){return sameLeg(r,l)})});
+ var sport=S.b.sport||"football";
+ var researched=sport==="football"?POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:prob(l.odds),source:l.source||"researched"})}):[];
+ var live=(ovBuilderPool&&ovBuilderPoolSport===sport?ovBuilderPool:[]).filter(function(l){return !researched.some(function(r){return sameLeg(r,l)})});
  return researched.concat(live)}
 function fetchBuilderPool(){
- if(ovBuilderPoolState==="loading")return;
- if(ovBuilderPool&&Date.now()-ovBuilderPoolAt<600000)return;
- ovBuilderPoolState="loading";
- fetch("/api/fixtures?days=7&sport=football").then(function(r){return r.json()}).then(function(d){
+ var sport=S.b.sport||"football";
+ if(ovBuilderPoolState==="loading"&&ovBuilderPoolSport===sport)return;
+ if(ovBuilderPool&&ovBuilderPoolSport===sport&&Date.now()-ovBuilderPoolAt<600000)return;
+ ovBuilderPoolState="loading";ovBuilderPoolSport=sport;
+ fetch("/api/fixtures?days=7&sport="+sport).then(function(r){return r.json()}).then(function(d){
   ovBuilderPoolState=d&&d.ok?"ready":"error";
   if(d&&d.ok){ovBuilderPool=builderCandidates(d.fixtures);ovBuilderPoolAt=Date.now()}
   if(S.tab==="builder")render(false);else markDirty();
@@ -1253,7 +1255,7 @@ function builder(){
 h+='<section class="card">'+cardHead("search","orange","Ask in plain English","Type it like you would say it — we set the slip up for you.")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 3 odds safe football acca, max 5 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips">'+["3 odds safe, max 5 legs","2 odds safe, max 4 legs","5 odds bankers only","10 odds balanced acca"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
- h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.length+' checked for '+LADDER_DATE+'. <strong>Plus safest-gated live markets:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" picks (goals, BTTS, DNB, team goals, clean sheet, win either half) clearing our bar":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
+ h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).length+' still to play (checked '+LADDER_DATE+'). <strong>Plus safest-gated live markets:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" picks (goals, BTTS, DNB, team goals, clean sheet, win either half) clearing our bar":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Optional custom e.g. 10k" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
@@ -1261,24 +1263,24 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
   '<div><label class="f">Sport</label><div class="chips">'+["football","basketball","tennis","hockey","darts"].map(function(s){return '<button class="chip'+(b.sport===s?" on":"")+'" aria-pressed="'+(b.sport===s)+'" onclick="setB(\'sport\',\''+s+'\')">'+chipIcon(s)+s+'</button>'}).join("")+'</div></div>'+
   '<div class="grid2"><div><label class="f">Risk</label><div class="chips">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<button class="chip'+(b.risk===r[0]?" on":"")+'" aria-pressed="'+(b.risk===r[0])+'" onclick="setB(\'risk\',\''+r[0]+'\')">'+r[1]+'</button>'}).join("")+'</div></div>'+
   '<div><label class="f">Max games (legs)</label><div class="stepper"><button class="stepbtn" aria-label="Fewer games" onclick="stepLegs(-1)">−</button><span class="stepval" id="bmaxlegs">'+b.maxLegs+'</span><button class="stepbtn" aria-label="More games" onclick="stepLegs(1)">+</button></div><div class="quickchips">'+[3,5,8,10,20].map(function(n){return '<button class="chip'+(b.maxLegs===n?" on":"")+'" onclick="setLegs('+n+')">'+n+'</button>'}).join("")+'</div></div>'+
-  '<div><label class="f" for="bleague">League filter</label><select id="bleague" onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div></div>"+
+  '</div><div><label class="f" for="bleague">League filter</label><select id="bleague" onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div>"+
   '<label class="f">Strategy</label><p class="dim small">Strategy decides pick order and wins if it disagrees with Risk. Risk only caps single-leg odds (Safe ≤1.60, Balanced ≤2.50, Bold no cap); Safest/Banker already pick shortest-first. Safest also tries every leg count up to your max and keeps the highest-chance build that reaches at least 85% of target.</p><div class="grid2">'+
   [["safest","Safest (default)","Highest estimated-chance games first, fewest legs. Smallest payout, highest chance."],
    ["balanced","Balanced","Mix of bankers and value. More risk than Safest."],
    ["value","Value Hunter","Longer prices, lower chance. No model edge is claimed for these."],
    ["banker","Banker Led","Built around the highest-trust favourites only."]].map(function(s){
-    return '<button class="menuitem" aria-pressed="'+(b.strategy===s[0])+'" style="'+(b.strategy===s[0]?"outline:3px solid var(--accent)":"")+'" onclick="setB(\'strategy\',\''+s[0]+'\')">'+s[1]+'<div class="dim small" style="font-weight:400">'+s[2]+"</div></button>"}).join("")+"</div>"+
+    return '<button class="menuitem" aria-pressed="'+(b.strategy===s[0])+'" style="height:100%;'+(b.strategy===s[0]?"outline:3px solid var(--accent)":"")+'" onclick="setB(\'strategy\',\''+s[0]+'\')">'+s[1]+'<div class="dim small" style="font-weight:400">'+s[2]+"</div></button>"}).join("")+"</div>"+
   '<div class="grid2"><div><label class="f" for="bwindow">Kickoff window</label><select id="bwindow" onchange="setB(\'window\',this.value)">'+[["all","All dates"],["3","Next 3 days"],["7","Next 7 days"]].map(function(w){return '<option value="'+w[0]+'"'+(b.window===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div></div>'+
   '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div>"+
   '<label class="f">Bet types</label><p class="dim small">All safest-gated markets. Tap to limit Builder to those types; none tapped = all types. Corners/cards/handicaps are never Builder picks.</p><div class="chips">'+BUILDER_FAMILIES.map(function(fam){var n=builderPoolAll().filter(function(l){return builderFamilyOf(l)===fam[0]}).length;
-   return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" onclick="toggleType('+jsq(fam[0])+')">'+fam[1]+" ("+n+")</button>"}).join("")+"</div>"+
+   var famLabel=fam[0]==="goals"&&b.sport!=="football"?(b.sport==="basketball"?"Points Over/Under":b.sport==="tennis"?"Games Over/Under":"Total Over/Under"):fam[1];return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" onclick="toggleType('+jsq(fam[0])+')">'+famLabel+" ("+n+")</button>"}).join("")+"</div>"+
   '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value" onchange="saveState()">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label>'+
   '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">Build '+fmtO(b.target)+' odds slip</button></section>';
  if(b.result)h+=builderResult(b.result);
  h+=mySlipBar();return h}
-function setB(k,v){if(k==="target"){applyTarget(v,false)}else{S.b[k]=v}render(false)}
+function setB(k,v){if(k==="target"){applyTarget(v,false)}else{S.b[k]=v;if(k==="sport"){S.b.league="all";S.b.types=[];S.b.result=null;ovBuilderPool=null;ovBuilderPoolAt=0;ovBuilderPoolState=""}}render(false)}
 function setLegs(n){S.b.maxLegs=Math.max(1,Math.min(40,n));S.b.notice="Max games set to "+S.b.maxLegs+". Builder will not use more than that.";render(false)}
 function stepLegs(d){setLegs(S.b.maxLegs+d)}
 function quickSet(id,v){var e=$(id);if(!e)return;e.value=v;e.dataset.edited="1";e.dispatchEvent(new Event("input",{bubbles:true}));calcAll()}
@@ -1288,7 +1290,7 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S
  if(/(^|\s)-\s*\d/.test(q)){S.b.result={error:"Negative odds do not exist — tell me a positive target like \"3 odds safe\" or \"10k safe\"."};render(false);return}
  var target=parseChatTarget(q);
  if(!(target>1)&&!/safe|banker|bold|risky|long|balanced|football|acca/.test(q)){S.b.result={error:"Tell me the odds you want, like \"10 odds safe, max 8\", \"10k safe\" or \"1m safe\"."};render(false);return}
- S.b.league="all";S.b.types=[];S.b.minTrust=7;S.b.window="all";S.b.perPick="any";S.b.kickoff="any";S.b.important=false;S.b.fewest=false;
+ S.b.league="all";S.b.types=[];S.b.minTrust=7;S.b.window="7";S.b.perPick="any";S.b.kickoff="any";S.b.important=false;S.b.fewest=false;
  S.b.sport="football";S.b.strategy="safest";S.b.risk="safe";
  var l=q.match(/max\s*(\d+)(?:\s*(?:legs|games))?/);
  if(l)S.b.maxLegs=Math.max(1,Math.min(40,+l[1]));
@@ -1304,10 +1306,6 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S
 function buildSlip(){S.b.important=false;clearLivePanels();
  var b=S.b;
  if(!(b.target>1)){b.result={error:"Target odds must be above 1.00 — try 2, 5 or 10."};render(false);return}
- if(b.sport!=="football"){b.result={error:"No "+b.sport+" games researched today — we won't invent games or odds. Pick football for now."};render(false);return}
- var presetKey=String(b.target);
- var clean=b.league==="all"&&!b.types.length&&b.minTrust<=7&&b.window==="all"&&b.perPick==="any"&&!b.important&&!b.fewest&&b.kickoff==="any"&&b.strategy==="balanced"&&b.risk==="balanced"&&PRESETS[presetKey]&&PRESETS[presetKey].legs.length<=b.maxLegs&&PRESETS[presetKey].legs.every(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4});
- if(clean){b.result={legs:PRESETS[presetKey].legs,code:PRESETS[presetKey].code,preset:presetKey,target:b.target,maxLegs:b.maxLegs,notice:b.notice};render(false);return}
  var base=Date.now();
  var pool=builderPoolAll().filter(function(l){
   if(l.kickoff&&l.kickoff<=Date.now()-12e4)return false;
@@ -1396,7 +1394,7 @@ function builderResult(r){
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
- h+=codePanel(r.code,r.preset,copyStr,true,null,legs);
+ if(r.code||bk().mode==="copy")h+=codePanel(r.code,r.preset,copyStr,true,null,legs);
  if(!r.code&&bk().mode!=="copy"&&bk().mode!=="xfamily")h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">'+(bk().mode==="copy"?"Copy slip":"Real code")+'</span></div><p class="dim">'+(bk().mode==="copy"?("Real codes work for SportyBet/MSport/Paripesa/22Bet. For "+esc(S.bookie)+", copy the slip and add the legs in their app — never a fake code."):"Tap Generate live code for a real "+esc(S.bookie)+" code — this works for 10,000+ too.")+'</p><div id="livecode"></div><div class="row">'+(bk().mode==="copy"?"":'<button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button>')+'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">Audit in Doctor</button><button class="btn blue" onclick="saveBuilderSlip()">Save slip</button><button class="btn" onclick="compare4Go(\'builder\')">Compare 4 bookies</button><button class="btn" onclick="slipImageFor(S.b.result.legs,\'Builder slip\',S.b.result.code||\'\')">Share image</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
  return h}
@@ -1802,7 +1800,7 @@ function guide(){
  ["matches","6. Matches - games by day and league","Real fixtures with live odds, today up to next week and beyond. Build your own slip game by game.","Browse matches","matches",
   ["Pick a <strong>day</strong> at the top. Times are Nigeria time (WAT).","Each <strong>league</strong> has its own section, big leagues first.","Tap <strong>odds</strong> to add a game to your slip. One pick per match.","<strong>Our prediction</strong> on every match shows who we back, why, estimated chance and break-even. Extra picks that fit are listed under it. <strong>No confident prediction</strong> means skip that match.",
 "<strong>More markets</strong> = other bet types like Over/Under goals, Double Chance, Both Teams Score.","Search a team, star favourites, and watch arrows for odds movement since your last visit.","Your slip bar at the bottom shows your games and total odds. Tap it to check or get a code."]],
- ["builder","7. Builder - make your own slip","Tell us the total odds you want. We build from researched games only - one pick per match.","Build a slip","builder",
+ ["builder","7. Builder - make your own slip","Tell us the total odds you want. We build from researched games plus safest-gated live markets - one pick per match, football, basketball, tennis, hockey and darts.","Build a slip","builder",
   ["Easy way: type it, like \"10 odds safe, max 8 legs\".","<strong>Researched games</strong> = games we checked today. Every one is <strong>ready for a real code</strong> on SportyBet, MSport, Paripesa and 22Bet.","<strong>Target odds:</strong> 2, 5, 10 normal. 100 hard. <strong>10,000+ works</strong> - it needs about 24-36 games, chance is tiny, stake very small.","<strong>Strategy:</strong> Safest, Balanced, Value Hunter or Banker Led. <strong>Minimum trust</strong> removes weaker games.","We stop instead of adding weak games to reach a target. Quality over quantity.","Tap <strong>Generate code</strong>, copy it, paste in your bookie, check the games."]],
  ["bankers","8. Safest picks","The strongest favourites we researched, ranked by estimated chance. Best place to start building your own slip.","See safest picks","bankers",
   ["Percent and odds sit on the same line as both clubs, so rows are quick to read.","Tap odds to add. One pick per match.","A banker is not guaranteed. A 90% pick still loses about 1 time in 10.","Use the filters: Trust 8+, Double chance (safer), or Straight win. Every blue odds button adds that game."]],

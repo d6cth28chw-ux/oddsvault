@@ -168,6 +168,27 @@ async function mintXFamily(bookmaker, legs) {
       }
     } catch { /* soonest feed may still match; honest error below if not */ }
   }
+  // League-name mismatch (SportyBet "Pro League" vs "Belgium. Jupiler League")
+  // can leave legs unmatched: widen to every championship in batches, but only
+  // when a leg is still unmatched in what we already fetched.
+  const legMatched = (leg) => {
+    const ks = Math.floor(Number(leg.kickoff) / 1000);
+    return games.some((g) => g.S && Math.abs(g.S - ks) <= 3 * 3600 &&
+      Math.min(nameScore(leg.home, g.O1), nameScore(leg.away, g.O2)) >= 0.5);
+  };
+  if (legs.some((l) => !legMatched(l))) {
+    try {
+      const cat = await xFetch(cfg.host, `/service-api/LineFeed/GetChampsZip?sport=1&lng=en&partner=${cfg.partner}`, { deadline });
+      const allIds = (cat.json?.Value || []).map((c) => c.LI).filter((id) => /^\d{1,12}$/.test(String(id)));
+      const seen = new Set(games.map((g) => g.I));
+      for (let i = 0; i < allIds.length && Date.now() < deadline - 8000; i += 40) {
+        const ids = allIds.slice(i, i + 40).join(",");
+        const more = await xFetch(cfg.host, `/service-api/LineFeed/Get1x2_Zip?sports=1&champs=${ids}&count=500&lng=en&mode=4&partner=${cfg.partner}`, { deadline });
+        for (const g of more.json?.Value || []) if (!seen.has(g.I)) { seen.add(g.I); games.push(g); }
+        if (legs.every((l) => legMatched(l))) break;
+      }
+    } catch { /* honest unmatched error below */ }
+  }
   const events = [];
   const matched = [];
   for (const leg of legs) {

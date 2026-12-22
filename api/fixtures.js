@@ -184,7 +184,7 @@ module.exports = async (req, res) => {
       note: partial
         ? "SportyBet rate-limited some pages — this list may be missing some matches. Odds shown are live at fetch time."
         : "Odds live at fetch time; they move. Kickoff times WAT.",
-      fixtures: fixtures.slice(0, 400),
+      fixtures: fixtures.slice(0, 1000),
     };
     if (!partial) memCache.set(cacheKey, { at: Date.now(), body });
     return send(res, 200, body, "public, s-maxage=900, stale-while-revalidate=3600");

@@ -8,8 +8,8 @@ function validSelection(s) {
   return (
     s && typeof s === "object" &&
     typeof s.eventId === "string" && /^sr:(match|event):\d+$/.test(s.eventId) &&
-    typeof String(s.marketId) === "string" && /^\d+$/.test(String(s.marketId)) &&
-    typeof String(s.outcomeId) === "string" && /^[\w.]+$/.test(String(s.outcomeId)) &&
+    (typeof s.marketId === "string" || typeof s.marketId === "number") && /^\d+$/.test(String(s.marketId)) &&
+    (typeof s.outcomeId === "string" || typeof s.outcomeId === "number") && /^[\w.]+$/.test(String(s.outcomeId)) &&
     (s.specifier == null || (typeof s.specifier === "string" && s.specifier.length <= 80))
   );
 }

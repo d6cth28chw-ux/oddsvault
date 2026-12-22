@@ -21,7 +21,7 @@ async function search(q) {
     "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(q),
     { headers: { "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) }
   );
-  if (!r.ok) return [];
+  if (!r.ok) throw new Error("crest upstream " + r.status);
   const j = await r.json().catch(() => null);
   return (j && j.teams) || [];
 }
@@ -31,7 +31,9 @@ module.exports = async (req, res) => {
   if (rateLimited("crest:" + clientKey(req), 120)) {
     return send(res, 429, { ok: false, error: "Too many crest requests — try again in a minute." });
   }
-  const name = String((req.query && req.query.name) || "").trim().slice(0, 80);
+  const rawName = req.query && req.query.name;
+  if (Array.isArray(rawName)) return send(res, 400, { ok: false, error: "name must be a single team name" });
+  const name = String(rawName || "").trim().slice(0, 80);
   if (!name) return send(res, 400, { ok: false, error: "name required" });
   const query = (Object.hasOwn(ALIAS, name) ? ALIAS[name] : null) || name.replace(/\s+(U21|U23|II)$/i, "");
   try {

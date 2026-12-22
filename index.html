@@ -80,7 +80,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .outcome{flex:1 1 90px;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;color:var(--text)}
 .outcome b{font-size:17px;line-height:1.25;display:block}.outcome.added{outline:3px solid var(--amber)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.check input{width:20px;height:20px;accent-color:var(--accent)}
-.out{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;white-space:pre-line}
+.out{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
 .footnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(max-width:560px){.legrow>.grow{flex-basis:100%}.legrow .pct{text-align:left}.legrow>.btn{flex:1 1 auto}.matchline{font-size:14px}}@media(max-width:480px){.grid2{grid-template-columns:1fr}.brand{font-size:19px}.help{padding:0 12px}table{display:block;overflow-x:auto}}
@@ -154,7 +154,7 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
  <div class="logo"><img src="data:image/webp;base64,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" alt="OddsVault logo" width="66" height="44"></div>
  <div class="brand">Odds<span>Vault</span></div>
  <button class="help" onclick="go('guide')">? Help</button>
- <button class="circle" aria-label="Search matches" onclick="go('matches')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+ <button class="circle" aria-label="Search matches" onclick="go('matches');setTimeout(function(){var q=document.getElementById('mq');if(q)q.focus()},80)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
  <button class="circle" aria-label="Menu" aria-expanded="false" id="menubtn" onclick="toggleMenu()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
 <div id="banner" class="banner" role="alert"></div>
@@ -197,17 +197,27 @@ var LADDER=[{"target":5,"legs":["sr:match:77499756","sr:match:77867116","sr:matc
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsArr(k){try{var v=JSON.parse(lsGet(k)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
-function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&typeof l.away==="string"&&typeof l.odds==="number"&&l.odds>1&&l.eventId}
+function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&l.home&&typeof l.away==="string"&&typeof l.odds==="number"&&isFinite(l.odds)&&l.odds>1&&l.odds<1000&&l.eventId&&typeof l.market==="string"&&typeof l.sel==="string"}
+function cleanLeg(l){l.league=typeof l.league==="string"?l.league:"";l.kickoff=(typeof l.kickoff==="number"&&isFinite(l.kickoff))?l.kickoff:null;l.marketId=String(l.marketId==null?"":l.marketId);l.outcomeId=String(l.outcomeId==null?"":l.outcomeId);l.specifier=l.specifier||null;return l}
 var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
- my:lsArr("ov-my").filter(validLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
+ my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
- b:{target:10,custom:"",source:"live",sport:"football",risk:"balanced",maxLegs:12,league:"all",strategy:"balanced",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
+ b:{target:10,custom:"",source:"live",sport:"football",risk:"balanced",maxLegs:16,league:"all",strategy:"balanced",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
  doc:{audit:null,msg:"",stake:100},inputs:{},scroll:{},dirty:{},livePanels:{},bank:"all"};
+try{var savedState=JSON.parse(lsGet("ov-state")||"null");
+ if(savedState&&typeof savedState==="object"){
+  if(savedState.b&&typeof savedState.b==="object")Object.assign(S.b,savedState.b);
+  if(savedState.m&&typeof savedState.m==="object")Object.assign(S.m,savedState.m);
+  if(typeof savedState.bank==="string")S.bank=savedState.bank;
+  if(typeof savedState.stake==="number")S.doc.stake=savedState.stake;
+  if(S.b.result&&S.b.result.legs)S.b.result.legs=S.b.result.legs.filter(validLeg).map(cleanLeg);
+ }}catch(e){}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 /* Trusted static copy only (guide/help): escape everything, then restore bold/line-break tags. Never use on user/API data. */
 function rich(s){return esc(s).replace(/&lt;(\/?(?:strong|b))&gt;/g,"<$1>").replace(/&lt;br\s*\/?&gt;/g,"<br>")}
+function jsq(v){return "decodeURIComponent('"+encodeURIComponent(String(v==null?"":v))+"')"}
 function bk(){return BOOKIES.filter(function(x){return x.name===S.bookie})[0]||BOOKIES[0]}
 function helpBox(id,intro,items){return '<details class="card helpbox" id="help-'+id+'" ontoggle="S.inputs[this.id]=this.open"><summary>How to use this page</summary><p class="dim">'+rich(intro)+'</p><ul>'+items.map(function(x){return "<li>"+rich(x)+"</li>"}).join("")+"</ul></details>"}
 function prob(o){return Math.min(.99,1/(o*1.05))}
@@ -215,9 +225,10 @@ function trust(o){return Math.max(1,Math.min(10,Math.round(prob(o)*10)))}
 function risk(o){return Math.round((1-prob(o))*100)}
 function riskChip(o){var r=risk(o);return '<span class="risk '+(r<=25?"lo":r<=45?"mid":"hi")+'">Risk '+r+'</span>'}
 function combined(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
-function estProb(legs){return legs.reduce(function(a,l){return a*prob(l.odds)},1)}
+function legProb(l){return (l.userProb>0&&l.userProb<1)?l.userProb:prob(l.odds)}
+function estProb(legs){return legs.reduce(function(a,l){return a*legProb(l)},1)}
 function slipEst(n,odds){return (1/odds)/Math.pow(1.05,n)}
-function pct(p){if(p>=.1)return (p*100).toFixed(1)+"%";if(p>=.001)return (p*100).toFixed(3)+"%";return (p*100).toExponential(2)+"%"}
+function pct(p){if(!isFinite(p)||p<=0)return "0%";if(p>=.1)return (p*100).toFixed(1)+"%";if(p>=.001)return (p*100).toFixed(3)+"%";if(p>=.00001)return (p*100).toFixed(5)+"%";return "under 0.001%"}
 /* Transparency: break-even = 1/combined odds. "Value" is only claimed if our
    estimated chance beats break-even by a 10% safety margin (est >= 1.10 x break-even).
    Estimated chance here comes from the bookmaker price with ~5% margin removed per
@@ -231,14 +242,14 @@ function beLine(odds,est){var i=beInfo(odds,est);
   :'<b>No proven edge</b> — research/entertainment, not a value claim. Estimate = price with ~5% margin removed per game; no consensus/reference price checked.')+'</p>'}
 function beShort(odds,est){var i=beInfo(odds,est);return "needs "+pct(i.be)+" to break even · diff "+pts(i.edge)+(i.value?" · possible value":" · no proven edge")}
 function fmtO(o){return o>=1000?Math.round(o).toLocaleString("en-NG"):o.toFixed(2)}
-function money(n){return "₦"+Math.round(n).toLocaleString("en-NG")}
+function money(n){if(!isFinite(n))return "₦—";return "₦"+Math.round(n).toLocaleString("en-NG")}
 function kick(ms){try{return new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date(ms))+" WAT"}catch(e){return new Date(ms).toDateString()}}
 function mono(name){var w=name.replace(/[^A-Za-z ]/g,"").split(" ").filter(Boolean);return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase()}
 var CRESTS={"AFC Wimbledon":"https://r2.thesportsdb.com/images/media/team/badge/md7iqx1684129667.png","Academico de Viseu FC":"https://r2.thesportsdb.com/images/media/team/badge/l9okbc1593020122.png","Al-Masry":"https://r2.thesportsdb.com/images/media/team/badge/3aw86h1589807260.png","Alanyaspor":"https://r2.thesportsdb.com/images/media/team/badge/8r4d531792772765.png","Antalyaspor":"https://r2.thesportsdb.com/images/media/team/badge/vqoral1601669436.png","Arsenal":"https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png","Arsenal U21":"https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png","Barnet FC":"https://r2.thesportsdb.com/images/media/team/badge/wyqvwq1447531659.png","Blackpool FC":"https://r2.thesportsdb.com/images/media/team/badge/utywru1448754934.png","Bristol City":"https://r2.thesportsdb.com/images/media/team/badge/0ejxwz1601721013.png","Bromley FC":"https://r2.thesportsdb.com/images/media/team/badge/qq7kzz1661950278.png","Caykur Rizespor":"https://r2.thesportsdb.com/images/media/team/badge/t7senr1657195719.png","Celtic":"https://r2.thesportsdb.com/images/media/team/badge/3uv1641758780002.png","Chelsea":"https://r2.thesportsdb.com/images/media/team/badge/pbf4ul1782638263.png","Chesterfield FC":"https://r2.thesportsdb.com/images/media/team/badge/vwwpry1424032525.png","Club Brugge":"https://r2.thesportsdb.com/images/media/team/badge/mz8y0q1771129880.png","Colchester United":"https://r2.thesportsdb.com/images/media/team/badge/ttvpqt1424033597.png","Coventry City":"https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png","Crystal Palace":"https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png","Crystal Palace U21":"https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png","East Kilbride FC":"https://r2.thesportsdb.com/images/media/team/badge/ff1msk1624645322.png","El Gouna FC":"https://r2.thesportsdb.com/images/media/team/badge/6vdj631589807310.png","Erzurumspor FK":"https://r2.thesportsdb.com/images/media/team/badge/7sepx01783701613.png","Estoril Praia":"https://r2.thesportsdb.com/images/media/team/badge/lq9h8m1628854051.png","Everton":"https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png","Fatih Karagumruk Istanbul":"https://r2.thesportsdb.com/images/media/team/badge/bfb84y1580847945.png","Galatasaray Istanbul":"https://r2.thesportsdb.com/images/media/team/badge/io7jk21767941298.png","Genclerbirligi SK":"https://r2.thesportsdb.com/images/media/team/badge/5hnd1c1639569938.png","Genk":"https://r2.thesportsdb.com/images/media/team/badge/ijp86h1788968480.png","Gent":"https://r2.thesportsdb.com/images/media/team/badge/48e27o1750703124.png","Heart of Midlothian FC":"https://r2.thesportsdb.com/images/media/team/badge/twqvyt1447597939.png","Hekimoglu Trabzon":"https://r2.thesportsdb.com/images/media/team/badge/96s34o1776827629.png","Hibernian FC":"https://r2.thesportsdb.com/images/media/team/badge/qjys3z1684928969.png","Huddersfield":"https://r2.thesportsdb.com/images/media/team/badge/y11fin1677527513.png","Hull City":"https://r2.thesportsdb.com/images/media/team/badge/fbqqda1601726113.png","Kilmarnock FC":"https://r2.thesportsdb.com/images/media/team/badge/ihxzq71785820059.png","Leeds United":"https://r2.thesportsdb.com/images/media/team/badge/jcgrml1756649030.png","Leicester":"https://r2.thesportsdb.com/images/media/team/badge/xtxwtu1448813356.png","Liverpool":"https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png","Lommel SK":"https://r2.thesportsdb.com/images/media/team/badge/gj2c1v1658141968.png","Luton":"https://r2.thesportsdb.com/images/media/team/badge/v977eh1681319466.png","Man City":"https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png","Man Utd":"https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png","Maritimo Madeira":"https://r2.thesportsdb.com/images/media/team/badge/xlr0tw1656336618.png","Montrose FC":"https://r2.thesportsdb.com/images/media/team/badge/o4v54m1627844817.png","Motherwell FC":"https://r2.thesportsdb.com/images/media/team/badge/3e1dtj1785820999.png","Mus 1984 Musspor":"https://r2.thesportsdb.com/images/media/team/badge/h9fub91731038289.png","Nacional da Madeira":"https://r2.thesportsdb.com/images/media/team/badge/1ln5fe1628850538.png","Northampton Town":"https://r2.thesportsdb.com/images/media/team/badge/aa42641684131255.png","Partick Thistle FC":"https://r2.thesportsdb.com/images/media/team/badge/j801au1705640268.png","Pyramids FC":"https://r2.thesportsdb.com/images/media/team/badge/8liy611607352549.png","Queens Park Rangers":"https://r2.thesportsdb.com/images/media/team/badge/l4qscx1601721022.png","Rangers":"https://r2.thesportsdb.com/images/media/team/badge/zgrbl21788969413.png","Ross County FC":"https://r2.thesportsdb.com/images/media/team/badge/yi482m1688532289.png","Royal Antwerp FC":"https://r2.thesportsdb.com/images/media/team/badge/gawwcf1691182178.png","Royal Charleroi SC":"https://r2.thesportsdb.com/images/media/team/badge/cwf1zk1771129608.png","Rs Berkane":"https://r2.thesportsdb.com/images/media/team/badge/f296p91743053568.png","Smouha SC":"https://r2.thesportsdb.com/images/media/team/badge/qq4pkd1589807413.png","Sporting":"https://r2.thesportsdb.com/images/media/team/badge/5hiuk71783137875.png","Sunderland AFC":"https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png","Swansea City":"https://r2.thesportsdb.com/images/media/team/badge/474rco1686920744.png","Wolves":"https://r2.thesportsdb.com/images/media/team/badge/u9qr031621593327.png","Wycombe Wanderers":"https://r2.thesportsdb.com/images/media/team/badge/avi3bu1688678934.png","Braga":"https://r2.thesportsdb.com/images/media/team/badge/hoq1s31795505850.png","Porto":"https://r2.thesportsdb.com/images/media/team/badge/xu47rb1628855600.png"};
 var crestCache={};try{crestCache=JSON.parse(lsGet("ov-crests")||"{}")}catch(e){}
 function crestUrl(name){return CRESTS[name]||crestCache[name]||""}
 function crest(name,size){size=size||30;var u=crestUrl(name);
- if(u)return '<span class="crest hasimg" style="width:'+size+'px;height:'+size+'px" aria-hidden="true"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" width="'+size+'" height="'+size+'" onerror="crestFallback(this,\''+esc(name).replace(/'/g,"\\'")+'\','+size+')"></span>';
+ if(u)return '<span class="crest hasimg" style="width:'+size+'px;height:'+size+'px" aria-hidden="true"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" width="'+size+'" height="'+size+'" onerror="crestFallback(this,'+jsq(name)+','+size+')"></span>';
  return '<span class="crest" data-crest="'+esc(name)+'" data-size="'+size+'" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.36)+'px" aria-hidden="true">'+esc(mono(name))+"</span>"}
 function crestFallback(img,name,size){var s=img.parentNode;if(!s)return;s.classList.remove("hasimg");s.style.fontSize=Math.round(size*.36)+"px";s.textContent=mono(name);delete CRESTS[name];delete crestCache[name];try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}}
 var crestPending={};
@@ -273,13 +284,14 @@ function whyText(l){var r=risk(l.odds),rw=r<=25?"low risk":r<=45?"medium risk":"
  var base="Why: estimated "+Math.round(prob(l.odds)*100)+"% chance · trust "+trust(l.odds)+"/10 · "+rw+" ("+r+"/100)";
  var reason=l.reason||l.why||"";
  return base+(reason?". "+reason:". Picked from our form and price research score — strong favourite at a fair price, not a guarantee.")}
-function inMy(l){return S.my.some(function(x){return x.eventId===l.eventId&&x.marketId===l.marketId&&x.outcomeId===l.outcomeId})}
+function sameLeg(x,l){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)&&(x.specifier||null)===(l.specifier||null)}
+function inMy(l){return S.my.some(function(x){return sameLeg(x,l)})}
 function saveMy(){lsSet("ov-my",JSON.stringify(S.my))}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},2600)}
 function copyText(t,msg){function done(){toast(msg||"Copied")}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{if(document.execCommand("copy"))done();else toast("Copy failed — long-press to copy manually")}catch(e){toast("Copy failed — long-press to copy manually")}document.body.removeChild(ta)}}
-function legText(l,i){return (i+1)+". "+l.home+" vs "+l.away+" — "+l.market+": "+l.sel+" @ "+l.odds.toFixed(2)+" ("+l.league+", "+kick(l.kickoff)+")"}
+function legText(l,i){return (i+1)+". "+l.home+" vs "+l.away+" — "+l.market+": "+l.sel+" @ "+l.odds.toFixed(2)+((l.league||l.kickoff)?" ("+[l.league,l.kickoff?kick(l.kickoff):""].filter(Boolean).join(", ")+")":"")}
 function slipText(title,legs,code){var t="OddsVault — "+title+"\n"+legs.map(legText).join("\n")+"\nCombined odds: "+fmtO(combined(legs))+" | Estimated chance: "+pct(estProb(legs))+(code?"\nBooking code: "+code:"")+"\nResearch, not a guarantee. 18+.";return t}
 function addLeg(l){clearLivePanels();var i=S.my.findIndex(function(x){return x.eventId===l.eventId});
  if(i>=0&&inMy(l)){S.my.splice(i,1);toast("Removed from my slip")}
@@ -291,7 +303,9 @@ function codePanel(code,msKey,copyStr,oddsNote,msCode){
  var b=bk();
  if(b.name==="SportyBet"&&code)return '<div class="panel"><div class="row"><span class="dim small grow">SportyBet booking code'+(oddsNote?", odds at booking time":"")+'</span><span class="tag solid">Real code</span></div><div class="code">'+esc(code)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+code+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(code)+'">Load on SportyBet</a></div></div>';
  if(b.name==="MSport"&&(msCode||(msKey&&MSPORT[msKey]))){var mc=msCode||MSPORT[msKey];return '<div class="panel"><div class="row"><span class="dim small grow">MSport booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(mc)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+mc+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="https://www.msport.com/ng/?shareCode='+encodeURIComponent(mc)+'">Load on MSport</a></div></div>'}
- var note=b.name==="MSport"?"No real MSport code exists for this slip, so no fake code — copy the slip and add the legs on MSport.":"OddsVault can't create a real "+esc(b.name)+" code yet, so no fake codes — copy this slip and add the legs on "+esc(b.name)+".";
+ var summary=copyStr.indexOf("Summary only")>=0;
+ var note=summary?("This copies a summary plus the SportyBet/MSport code — the full leg list is inside that code. Load it there or use Doctor it to read the legs, then add them on "+esc(b.name)+". No fake "+esc(b.name)+" code."):
+  b.name==="MSport"?"No real MSport code exists for this slip, so no fake code — copy the slip and add the legs on MSport.":"OddsVault can't create a real "+esc(b.name)+" code yet, so no fake codes — copy this slip and add the legs on "+esc(b.name)+".";
  return '<div class="panel"><div class="row"><span class="dim small grow">Copy slip for '+esc(b.name)+'</span><span class="tag">Copy slip</span></div><p class="dim">'+note+'</p><div class="row"><button class="btn blue" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(b.name)+'</button><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div></div>'}
 document.addEventListener("click",function(e){var el=e.target.closest?e.target.closest("[data-copy]"):null;if(el)copyText(el.getAttribute("data-copy"),"Slip copied for "+S.bookie)});
 function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy for "+S.bookie:"generate code";
@@ -328,7 +342,7 @@ function renderShell(){
  '<div class="footnav"><button class="chip" onclick="go(\'guide\')">? How to use OddsVault</button><button class="chip" onclick="go(\'home\')">Today\'s slips</button><button class="chip" onclick="go(\'picks\')">Today\'s picks</button><button class="chip" onclick="go(\'builder\')">Builder</button><button class="chip" onclick="go(\'doctor\')">Slip Doctor</button><button class="chip" onclick="go(\'record\')">Track record</button></div>'+
  '<p><strong>18+. Bet responsibly.</strong></p><p class="dim">OddsVault is research and probability maths. It is not a guarantee.</p><p class="dim">No slip here is "sure". Past results do not predict future ones.</p><p class="dim">Bet only what you can afford to lose. Never chase losses, and never stake rent money. If betting stops being fun, stop and talk to someone you trust.</p><p class="dim">Odds are from when we checked; they may have changed, and may differ on your bookmaker.</p><p class="dim">OddsVault is not affiliated with SportyBet or any other bookmaker listed. Fixture odds and booking codes use unofficial SportyBet/MSport connections that may break if they change their systems. For other bookies we give a copy slip, never a fake code.</p></footer>';}
 }
-function setBookie(v){S.bookie=v;lsSet("ov-bookie",v);render(false);toast("Bookie set to "+v)}
+function setBookie(v){S.bookie=v;lsSet("ov-bookie",v);delete S.livePanels.livecode;delete S.livePanels.doclive;render(false);toast("Bookie set to "+v)}
 function toggleMenu(){S.menu=!S.menu;renderShell()}
 var TABS=["home","picks","matches","builder","bankers","tools","doctor","record","guide"];
 function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
@@ -356,21 +370,22 @@ function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.menu=fals
  var sc=(history.state&&history.state.tab===t&&history.state.scroll!=null)?history.state.scroll:null;showTab(t,sc)}
 window.addEventListener("hashchange",routeFromHash);
 window.addEventListener("popstate",routeFromHash);
-function render(scroll){var y=window.scrollY;markDirty();renderShell();renderTab(S.tab);window.scrollTo(0,y)}
+function saveState(){try{lsSet("ov-state",JSON.stringify({b:S.b,m:S.m,bank:S.bank,stake:S.doc.stake}))}catch(e){}}
+function render(scroll){var y=window.scrollY;markDirty();renderShell();renderTab(S.tab);window.scrollTo(0,y);saveState()}
 function sortedPool(){return POOL.slice().sort(function(a,b){return a.odds-b.odds})}
 function slipCard(s,idx){
  var est=slipEst(s.legs,s.odds),avgRisk=Math.round((1-Math.pow(est,1/s.legs))*100);
  var weakest=POOL.slice().sort(function(a,b){return b.odds-a.odds}).slice(0,3);
- var copyStr="OddsVault — "+s.title+" (Tue 22 Dec)\n"+s.legs+" legs, combined odds "+fmtO(s.odds)+", estimated chance "+pct(est)+".\nSummary only — the full leg list is inside booking code "+s.code+" (load it on SportyBet/MSport, or use Doctor it to read the legs, then add them on "+S.bookie+").\nResearch, not a guarantee. 18+.";
+ var copyStr="OddsVault — "+s.title+" ("+LADDER_DATE+")\n"+s.legs+" legs, combined odds "+fmtO(s.odds)+", estimated chance "+pct(est)+".\nSummary only — the full leg list is inside booking code "+s.code+" (load it on SportyBet/MSport, or use Doctor it to read the legs, then add them on "+S.bookie+").\nResearch, not a guarantee. 18+.";
  var show=S.showLegs[s.code];
- return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(s.title)+'</h3><span class="dim small">Tue 22 Dec</span></div>'+
+ return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(s.title)+'</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
  (s.note?'<p class="dim">'+esc(s.note)+"</p>":"")+
  '<div class="row" style="margin-top:8px"><span class="tag">'+s.legs+' legs</span><span class="dim">avg risk '+avgRisk+"</span></div>"+
  '<div class="row" style="align-items:flex-end;margin-top:10px"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(s.odds)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+"</div></div></div>"+beLine(s.odds,est)+
  '<p>'+money(s.stake)+" → <strong>"+money(s.stake*s.odds)+'</strong> potential return if it lands. <span class="dim">That payout is big because the chance is small — read both numbers together.</span></p>'+
  '<h4>Riskiest researched games</h4><p class="dim small">Highest-odds games from today\'s researched games (not necessarily on this slip) — the full slip list loads via the code below.</p>'+
  weakest.map(function(l){return pickRow(l,{static:true})}).join("")+
- '<button class="btn full" style="margin-top:12px" onclick="toggleLegs(\''+s.code+'\')">'+(show?"Hide legs":"Show all legs")+"</button>"+
+ '<button class="btn full" style="margin-top:12px" onclick="toggleLegs(\''+s.code+'\')">'+(show?"Hide":"Where are the legs?")+"</button>"+
  (show?'<div class="out">This '+s.legs+'-leg slip\'s full leg list is not saved on this page, and we won\'t invent legs. Load code <strong>'+s.code+'</strong> on SportyBet to see every leg exactly as booked, or copy the slip summary for your bookie.</div>':"")+
  codePanel(s.code,s.code,copyStr,true)+
  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+s.code+'\')">🩺 Doctor it</button></div></section>'}
@@ -412,10 +427,10 @@ h+='<section class="card"><h3>Featured match</h3><p class="dim small" style="mar
   top.slice(0,6).map(function(l){return legRow(l,{be:true})}).join("")+
   '<button class="btn full" style="margin-top:12px" onclick="go(\'bankers\')">See all safest picks</button></section>';
  h+=mySlipBar();
- h+='<div class="label">Daily research</div><div class="row"><h2 class="screen grow" style="margin:0">Today\'s slips</h2><span class="dim">Tue 22 Dec</span></div>';
+ h+='<div class="label">Daily research</div><div class="row"><h2 class="screen grow" style="margin:0">Today\'s slips</h2><span class="dim">'+LADDER_DATE+'</span></div>';
  h+='<section class="card" style="margin-top:12px"><h3>Today\'s games — what we found</h3>'+
   '<h4>Today\'s games</h4><ul><li>Few games this Christmas week: few top-flight fixtures today, so researched legs span 22–30 Dec instead of forcing weak same-day picks.</li><li>'+POOL.length+' researched games passed our checks across '+new Set(POOL.map(function(l){return l.league})).size+' leagues.</li></ul>'+
-  '<h4>What we picked</h4><ul><li>Core favourites doing the heavy lifting: Sporting, Galatasaray, Celtic, Rangers, Porto and Club Brugge among the shortest-priced researched legs.</li><li>Mostly straight wins and double-chance cover on strong home sides; every leg priced 1.10–1.76.</li></ul>'+
+  '<h4>What we picked</h4><ul><li>Core favourites doing the heavy lifting: Sporting, Galatasaray, Celtic and Porto among the shortest-priced researched legs.</li><li>Mostly straight wins and double-chance cover on strong home sides; every leg priced 1.11–1.76.</li></ul>'+
   '<h4>Traps avoided</h4><ul><li>Anderlecht at 1.88 was cut — too short for the risk on a rotated cup side.</li><li>No correct-score, first-scorer or exact-margin legs: high margin, no research edge.</li><li>One pick per match, so one bad game can only kill a slip once.</li></ul>'+
   '<h4>Odds source</h4><ul><li>Odds are SportyBet prices at booking time. They may move, or differ on your bookmaker — always check the loaded slip before staking.</li></ul>'+
   '<h4>Honest note</h4><ul><li>The 35+ leg slips are lottery tickets: tiny hit rate, huge payout. The estimated chance on each card is the number to believe.</li><li>Nothing here is "sure". Stake tiny, or skip — skipping is always a valid pick.</li></ul></section>';
@@ -462,10 +477,10 @@ h+='<div class="rail" role="tablist">'+["football","basketball","tennis","hockey
  var offsets=[0,1,2,3,4,5,6,7,14];
  h+='<div class="rail" aria-label="Choose day">'+offsets.map(function(n){var key=addDaysKey(today,n);
    return '<button class="chip'+(m.day===String(n)?" on":"")+'" onclick="setM(\'day\',\''+n+'\')">'+dayLabel(key,n)+"</button>"}).join("")+"</div>";
- h+='<p class="dim small" id="livefix">Loading live fixtures…</p>';ovFetchFixtures();
+ h+='<p class="dim small" id="livefix">'+liveFixStatus()+'</p>';ovFetchFixtures();
  h+='<input type="search" id="mq" placeholder="Search team or league…" value="'+esc(m.q)+'" oninput="S.m.q=this.value;renderMatchList()" aria-label="Search matches">';
- h+='<div class="rail" style="margin-top:10px"><button class="chip'+(m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
-   liveLeagues().map(function(l){return '<button class="chip'+(m.league===l?" on":"")+'" onclick="setM(\'league\',\''+esc(l).replace(/'/g,"\\'")+'\')">'+esc(l)+"</button>"}).join("")+"</div>";
+ h+='<div class="rail" id="leagueRail" style="margin-top:10px"><button class="chip'+(m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
+   liveLeagues().map(function(l){return '<button class="chip'+(m.league===l?" on":"")+'" onclick="setM(\'league\','+jsq(l)+')">'+esc(l)+"</button>"}).join("")+"</div>";
  h+='<label class="check"><input type="checkbox" '+(m.favOnly?"checked":"")+' onchange="S.m.favOnly=this.checked;renderMatchList()"> Favourites only (starred teams)</label>';
  h+='<div id="mlist"></div>'+mySlipBar();
  return h}
@@ -473,8 +488,8 @@ function setM(k,v){S.m[k]=v;render(false)}
 function liveLeagues(){var seen={},out=[];
  if(ovLiveFixtures&&ovLiveFixtures.fixtures)ovLiveFixtures.fixtures.forEach(function(f){
   var t=leagueTitle(f);if(!seen[t]){seen[t]=1;out.push(t)}});
- out.sort(function(a,b){return a.localeCompare(b)});
- return out.slice(0,40)}
+ out.sort(function(a,b){var fa={league:a.split(" · ").pop(),country:a.split(" · ")[0]},fb={league:b.split(" · ").pop(),country:b.split(" · ")[0]};return leagueRank(fa)-leagueRank(fb)||a.localeCompare(b)});
+ return out.slice(0,80)}
 function toggleFav(team){var i=S.favs.indexOf(team);if(i>=0)S.favs.splice(i,1);else S.favs.push(team);lsSet("ov-favs",JSON.stringify(S.favs));renderMatchList()}
 function toggleExpand(id){S.expanded[id]=!S.expanded[id];renderMatchList()}
 function oddsMove(f,mk,o){var snap=ovOddsSnap||{};var prev=snap[f.eventId+"|"+mk.id+"|"+(mk.specifier||"")+"|"+o.id];
@@ -581,28 +596,29 @@ function liveFixtureCard(f,fi){
  var m1=null,m1i=-1;f.markets.forEach(function(mk,i){if(String(mk.id)==="1"&&m1i<0){m1=mk;m1i=i}});
  var h='<div class="fxcard">';
  h+='<div class="row" style="gap:6px">'+crest(f.home,24)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,24)+"<strong>"+esc(f.away)+"</strong>"+
-  '<button class="star'+(S.favs.indexOf(f.home)>=0?" on":"")+'" aria-label="Favourite '+esc(f.home)+'" onclick="toggleFav(\''+esc(f.home).replace(/'/g,"\\'")+'\')">'+(S.favs.indexOf(f.home)>=0?"★":"☆")+"</button></div>";
+  '<button class="star'+(S.favs.indexOf(f.home)>=0?" on":"")+'" aria-label="Favourite '+esc(f.home)+'" onclick="toggleFav('+jsq(f.home)+')">'+(S.favs.indexOf(f.home)>=0?"★":"☆")+"</button>"+
+  '<button class="star'+(S.favs.indexOf(f.away)>=0?" on":"")+'" aria-label="Favourite '+esc(f.away)+'" onclick="toggleFav('+jsq(f.away)+')">'+(S.favs.indexOf(f.away)>=0?"★":"☆")+"</button></div>";
  h+='<div class="dim small">'+esc(leagueTitle(f))+" · "+kick(f.kickoff)+"</div>";
  h+=predictionPanel(f,fi);
  if(m1)h+='<div class="row" style="margin-top:6px">'+m1.outcomes.map(function(o,oi){
-   var leg={eventId:f.eventId,marketId:String(m1.id),outcomeId:String(o.id)};
+   var leg={eventId:f.eventId,marketId:String(m1.id),specifier:m1.specifier||null,outcomeId:String(o.id)};
    return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+m1i+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,m1,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓ tap to remove":"+ Add")+"</span></button>"}).join("")+"</div>";
  h+='<div class="row" style="margin-top:6px"><button class="btn" onclick="toggleExpand(\''+f.eventId+'\')">'+(ex?"Hide markets":"More markets")+"</button></div>";
  if(ex){h+=f.markets.map(function(mk,mi){if(mi===m1i)return "";
    return '<div class="small dim" style="margin-top:10px;font-weight:700">'+esc(mk.desc)+(mk.specifier?" · "+esc(mk.specifier.replace("total=","total ")):"")+'</div><div class="row" style="margin-top:6px">'+
-    mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),outcomeId:String(o.id)};
+    mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id)};
      return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+mi+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,mk,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓":"+ Add")+"</span></button>"}).join("")+"</div>"}).join("")}
  return h+"</div>"}
 function renderMatchList(){
  var el=$("mlist");if(!el)return;var m=S.m;
  var targetKey=addDaysKey(watToday(),+m.day||0);
- var q=m.q.toLowerCase();
- function matchQ(home,away,league){return !q||(home+" "+away+" "+league).toLowerCase().indexOf(q)>=0}
+ var q=m.q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ function matchQ(home,away,league){return !q||(home+" "+away+" "+league).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").indexOf(q)>=0}
  function matchFav(home,away){return !m.favOnly||S.favs.indexOf(home)>=0||S.favs.indexOf(away)>=0}
  var h="";
  // Researched free tips for the chosen day
- var pool=POOL.filter(function(l){return dayKey(l.kickoff)===targetKey&&matchQ(l.home,l.away,l.league)&&matchFav(l.home,l.away)&&
-   (m.league==="all"||m.league.indexOf(l.league)>=0)});
+ var pool=POOL.filter(function(l){return dayKey(l.kickoff)===targetKey&&(!l.kickoff||l.kickoff>Date.now()-12e4)&&matchQ(l.home,l.away,l.league)&&matchFav(l.home,l.away)&&
+   (m.league==="all"||m.league===l.league||m.league.slice(-(l.league.length+3))===" · "+l.league)});
  if(pool.length){
   h+='<div class="fxhead"><h3>Researched free tips</h3><span class="fxmeta">'+dayLabel(targetKey,+m.day||0)+" · "+pool.length+" pick"+(pool.length===1?"":"s")+"</span></div>";
   h+='<section class="card">'+pool.map(function(l){return pickRow(l,{meta:esc(l.league)+" · "+kick(l.kickoff)+(inMy(l)?" · Added ✓ tap odds to remove":" · tap blue odds to add to your slip")})}).join("")+"</section>"}
@@ -613,7 +629,7 @@ function renderMatchList(){
   h+='<section class="card"><h3>Live fixtures unavailable right now</h3><p class="dim">SportyBet is rate-limiting us. Researched tips above still work — try again in a few minutes.</p></section>';
  }else{
   var live=[];
-  ovLiveFixtures.fixtures.forEach(function(f,fi){if(dayKey(f.kickoff)===targetKey&&matchQ(f.home,f.away,leagueTitle(f))&&matchFav(f.home,f.away)&&
+  ovLiveFixtures.fixtures.forEach(function(f,fi){if(f.kickoff>Date.now()-12e4&&dayKey(f.kickoff)===targetKey&&matchQ(f.home,f.away,leagueTitle(f))&&matchFav(f.home,f.away)&&
     (m.league==="all"||leagueTitle(f)===m.league))live.push({f:f,fi:fi})});
   var predCount=live.filter(function(x){return matchPrediction(x.f).main}).length;
   h+='<p class="dim small">'+live.length+" live match"+(live.length===1?"":"es")+" · "+dayLabel(targetKey,+m.day||0)+" · our prediction on "+predCount+" of "+live.length+" matches ("+(live.length-predCount)+" skipped - not confident enough)"+
@@ -646,11 +662,11 @@ h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div cla
  h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> the '+POOL.length+' games we checked today (form, odds, risk). <strong>Ready for a real code:</strong> every one of them can be put into a real SportyBet/MSport booking code — that is what the Builder uses. No other games are added.</div>'+
   '<label class="f">Target odds</label><div class="chips">'+[1.5,2,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+"+</button>"}).join("")+
-  '<input type="number" id="custom" min="1.1" step="0.1" placeholder="Custom target" value="'+esc(b.custom)+'" style="max-width:170px" oninput="S.b.custom=this.value" onchange="S.b.custom=this.value;if(parseFloat(this.value)>1)setB(\'target\',parseFloat(this.value))"></div>'+
+  '<input type="number" id="custom" min="1.1" step="0.1" placeholder="Custom target" value="'+esc(b.custom)+'" style="max-width:170px" oninput="S.b.custom=this.value" onchange="S.b.custom=this.value;if(parseFloat(this.value)>1)setB(\'target\',parseFloat(this.value));else toast(\'Custom target must be above 1.00\')"></div>'+
   '<p class="dim small">Target odds = total odds you want. <strong>10,000+ works</strong>, but it needs about 24-36 games, so we raise Max games for you when you tap it. Its chance is tiny - treat it as a lottery ticket, stake very small.</p>'+
   '<div class="grid2"><div><label class="f">Sport</label><select onchange="setB(\'sport\',this.value)">'+["football","basketball","tennis","hockey"].map(function(s){return '<option'+(b.sport===s?" selected":"")+">"+s+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Risk</label><select onchange="setB(\'risk\',this.value)">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<option value="'+r[0]+'"'+(b.risk===r[0]?" selected":"")+">"+r[1]+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f">Max games (legs)</label><input type="number" id="bmaxlegs" min="1" max="40" value="'+b.maxLegs+'" oninput="S.b.maxLegs=Math.max(1,Math.min(40,+this.value||12))"></div>'+
+  '<div><label class="f">Max games (legs)</label><input type="number" id="bmaxlegs" min="1" max="40" value="'+b.maxLegs+'" oninput="S.b.maxLegs=Math.max(1,Math.min(40,Math.round(+this.value)||16))"></div>'+
   '<div><label class="f">League filter</label><select onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div></div>"+
   '<label class="f">Strategy</label><div class="grid2">'+
   [["safest","Safest","Shortest prices first. Smallest payout, highest chance."],
@@ -661,21 +677,32 @@ h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div cla
   '<div class="grid2"><div><label class="f">Kickoff window</label><select onchange="setB(\'window\',this.value)">'+[["all","All dates"],["3","Next 3 days"],["7","Next 7 days"]].map(function(w){return '<option value="'+w[0]+'"'+(b.window===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Kickoff time</label><select onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Odds per pick</label><select onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div></div>"+
-  '<label class="f">Bet types</label><div class="chips">'+["1X2","Double Chance","Over 2.5","BTTS","Corners"].map(function(t){
+  '<label class="f">Bet types</label><div class="chips">'+Array.from(new Set(POOL.map(function(l){return l.market}))).map(function(t){
    return '<button class="chip'+(b.types.indexOf(t)>=0?" on":"")+'" onclick="toggleType(\''+t+'\')">'+t+"</button>"}).join("")+"</div>"+
-  '<label class="f">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10</label><input type="range" min="1" max="10" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value">'+
+  '<label class="f">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10</label><input type="range" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label>'+
   '<label class="check"><input type="checkbox" '+(b.important?"checked":"")+' onchange="S.b.important=this.checked"> Highest-trust legs only (trust 7+/10)</label>'+
   '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">🎲 Build '+fmtO(b.target)+' odds slip</button></section>';
  if(b.result)h+=builderResult(b.result);
  h+=mySlipBar();return h}
-function setB(k,v){S.b[k]=v;if(k==='target'){if(v>=10000)S.b.maxLegs=Math.max(S.b.maxLegs,36);else if(v>=1000)S.b.maxLegs=Math.max(S.b.maxLegs,30);else if(v>=100)S.b.maxLegs=Math.max(S.b.maxLegs,24)}render(false)}
+function setB(k,v){S.b[k]=v;if(k==='target'){if(v>=10000)S.b.maxLegs=Math.max(S.b.maxLegs,36);else if(v>=1000)S.b.maxLegs=Math.max(S.b.maxLegs,30);else if(v>=100)S.b.maxLegs=Math.max(S.b.maxLegs,24);else if(v>=10)S.b.maxLegs=Math.max(S.b.maxLegs,16)}render(false)}
 function toggleType(t){var i=S.b.types.indexOf(t);if(i>=0)S.b.types.splice(i,1);else S.b.types.push(t);render(false)}
-function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase();S.b.chat=q;
- var m=q.match(/([\d,]+(?:\.\d+)?)\s*(?:odds|x)/);if(m)S.b.target=parseFloat(m[1].replace(/,/g,""));
- var l=q.match(/max\s*(\d+)\s*legs/);if(l)S.b.maxLegs=Math.max(1,Math.min(40,+l[1]));
- if(/safe|banker/.test(q)){S.b.risk="safe";S.b.strategy="safest"}
- if(/bold|risky|long/.test(q)){S.b.risk="bold";S.b.strategy="value"}
+function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S.b.chat=q;
+ var m=q.match(/([\d,]+(?:\.\d+)?)\s*(?:odds|x)/);
+ if(!m&&!/safe|banker|bold|risky|long|balanced|football|acca/.test(q)){S.b.result={error:"Tell me the odds you want, like \"10 odds safe, max 8 legs\" or \"5 odds bankers only\"."};render(false);return}
+ // Chat is a fresh request: clear old filters so they cannot poison the build.
+ S.b.league="all";S.b.types=[];S.b.minTrust=1;S.b.window="all";S.b.perPick="any";S.b.kickoff="any";S.b.important=false;S.b.fewest=false;
+ if(m)S.b.target=parseFloat(m[1].replace(/,/g,""));
+ var l=q.match(/max\s*(\d+)\s*legs/);
+ if(l)S.b.maxLegs=Math.max(1,Math.min(40,+l[1]));
+ else if(S.b.target>=10000)S.b.maxLegs=Math.max(S.b.maxLegs,36);
+ else if(S.b.target>=1000)S.b.maxLegs=Math.max(S.b.maxLegs,30);
+ else if(S.b.target>=100)S.b.maxLegs=Math.max(S.b.maxLegs,24);
+ else if(S.b.target>=10)S.b.maxLegs=Math.max(S.b.maxLegs,16);
+ if(/banker/.test(q)){S.b.risk="safe";S.b.strategy="banker"}
+ else if(/safe/.test(q)){S.b.risk="safe";S.b.strategy="safest"}
+ else if(/bold|risky|long/.test(q)){S.b.risk="bold";S.b.strategy="value"}
+ else if(/balanced/.test(q)){S.b.risk="balanced";S.b.strategy="balanced"}
  if(/basketball|tennis|hockey/.test(q))S.b.sport=q.match(/basketball|tennis|hockey/)[0];else if(/football|acca/.test(q))S.b.sport="football";
  buildSlip()}
 function buildSlip(){clearLivePanels();
@@ -683,10 +710,11 @@ function buildSlip(){clearLivePanels();
  if(!(b.target>1)){b.result={error:"Target odds must be above 1.00 — try 2, 5 or 10."};render(false);return}
  if(b.sport!=="football"){b.result={error:"No "+b.sport+" games researched today — we won't invent games or odds. Pick football for now."};render(false);return}
  var presetKey=String(b.target);
- var clean=b.league==="all"&&!b.types.length&&b.minTrust<=1&&b.window==="all"&&b.perPick==="any"&&!b.important&&!b.fewest&&b.kickoff==="any"&&b.strategy==="balanced"&&b.risk==="balanced"&&PRESETS[presetKey]&&PRESETS[presetKey].legs.length<=b.maxLegs;
+ var clean=b.league==="all"&&!b.types.length&&b.minTrust<=1&&b.window==="all"&&b.perPick==="any"&&!b.important&&!b.fewest&&b.kickoff==="any"&&b.strategy==="balanced"&&b.risk==="balanced"&&PRESETS[presetKey]&&PRESETS[presetKey].legs.length<=b.maxLegs&&PRESETS[presetKey].legs.every(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4});
  if(clean){b.result={legs:PRESETS[presetKey].legs,code:PRESETS[presetKey].code,preset:presetKey};render(false);return}
- var base=new Date("2026-12-22T12:00:00+01:00").getTime();
+ var base=Date.now();
  var pool=POOL.filter(function(l){
+  if(l.kickoff&&l.kickoff<=Date.now()-12e4)return false;
   if(b.league!=="all"&&l.league!==b.league)return false;
   if(b.types.length&&b.types.indexOf(l.market)<0)return false;
   if(trust(l.odds)<b.minTrust)return false;
@@ -698,30 +726,58 @@ function buildSlip(){clearLivePanels();
    if(b.kickoff==="day"&&hr>=18)return false;if(b.kickoff==="evening"&&hr<18)return false}
   if(b.important&&trust(l.odds)<7)return false;
   return true});
- if(b.strategy==="value"||b.risk==="bold"||b.target>=100)pool.sort(function(a,c){return c.odds-a.odds});
- else if(b.strategy==="banker")pool.sort(function(a,c){return trust(c.odds)-trust(a.odds)||a.odds-c.odds});
- else pool.sort(function(a,c){return a.odds-c.odds});
- if(b.fewest)pool.sort(function(a,c){return c.odds-a.odds});
- var legs=[],seen={},maxLegs=b.maxLegs;
- for(var i=0;i<pool.length&&legs.length<maxLegs&&combined(legs)<b.target;i++){
-  var l=pool[i];if(seen[l.eventId])continue;seen[l.eventId]=1;legs.push(l)}
+ function sortPool(list){
+  var a=list.slice();
+  if(b.fewest||b.risk==="bold"||b.strategy==="value")a.sort(function(x,y){return y.odds-x.odds});
+  else if(b.strategy==="banker")a.sort(function(x,y){return trust(y.odds)-trust(x.odds)||x.odds-y.odds});
+  else if(b.strategy==="balanced")a.sort(function(x,y){return Math.abs(Math.log(x.odds/1.35))-Math.abs(Math.log(y.odds/1.35))||x.odds-y.odds});
+  else a.sort(function(x,y){return x.odds-y.odds});
+  if(b.risk==="safe")a.sort(function(x,y){return x.odds-y.odds});
+  return a}
+ function greedy(sorted){
+  var legs=[],seen={};
+  for(var i=0;i<sorted.length&&legs.length<b.maxLegs;i++){
+   var cur=combined(legs);if(cur>=b.target)break;
+   var l=sorted[i];if(seen[l.eventId])continue;
+   if(cur*l.odds>b.target&&legs.length){
+    // Final leg: pick the remaining game landing closest to target.
+    var best=null,bestScore=1e9;
+    for(var j=i;j<sorted.length;j++){var c=sorted[j];if(seen[c.eventId])continue;
+     var tot=cur*c.odds;if(tot<b.target*0.9)continue;
+     var score=Math.abs(Math.log(tot/b.target));
+     if(score<bestScore){bestScore=score;best=c}}
+    if(best){legs.push(best)}break;
+   }
+   seen[l.eventId]=1;legs.push(l);
+  }
+  return legs}
+ var legs=greedy(sortPool(pool));
+ if((combined(legs)<b.target||combined(legs)>b.target*1.05)&&pool.length>legs.length){
+  // Safest-first can run out of legs before target: retry with legs sized
+  // to the average odds needed, keep whichever lands closer to target.
+  var need=Math.pow(b.target,1/Math.max(1,b.maxLegs));
+  var sized=pool.slice().sort(function(x,y){return Math.abs(Math.log(x.odds/need))-Math.abs(Math.log(y.odds/need))||x.odds-y.odds});
+  var alt=greedy(sized);
+  var score=function(ls){return Math.abs(Math.log(combined(ls)/b.target))+(combined(ls)>b.target*1.25?1:0)};
+  if(alt.length&&score(alt)<score(legs))legs=alt;
+ }
  if(!legs.length){b.result={error:"No researched games match those settings. Loosen the league, bet types or minimum trust and build again."};render(false);return}
- b.result={legs:legs,code:null,short:combined(legs)<b.target};render(false)}
+ b.result={legs:legs,code:null,short:combined(legs)<b.target,shortReason:legs.length>=b.maxLegs?"maxlegs":"pool"};render(false)}
 function builderResult(r){
  if(r.error)return '<section class="card"><h3>Couldn\'t build that</h3><p class="dim">'+esc(r.error)+"</p></section>";
  var legs=r.legs,weak=legs.slice().sort(function(a,b){return b.odds-a.odds}).slice(0,3);
  var copyStr=slipText("Builder slip — "+fmtO(combined(legs))+" odds",legs,r.code);
  var h='<section class="card"><h3>Your slip — '+legs.length+' legs</h3>'+
-  (r.short?'<p class="amber">Closest honest build: we ran out of researched games before your target. We stopped instead of padding with junk legs.</p>':"")+
+  (r.short?'<p class="amber">Closest honest build: '+(r.shortReason==="maxlegs"?"your Max games limit stopped us before the target — raise Max games to get closer.":"we ran out of researched games before your target.")+' We stopped instead of padding with junk legs.</p>':"")+
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
  if(r.code)h+=codePanel(r.code,r.preset,copyStr,true);
- else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">Copy slip</span></div><p class="dim">Tap Generate live code for a real SportyBet/MSport code, or copy the slip and add the legs on '+esc(S.bookie)+'. Tap Generate code and you get a real code — this works for 10,000+ too.</p><div id="livecode"></div><div class="row"><button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
+ else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">'+(bk().mode==="copy"?"Copy slip":"Real code")+'</span></div><p class="dim">'+(bk().mode==="copy"?("Real codes work for SportyBet/MSport. For "+esc(S.bookie)+", copy the slip and add the legs in their app — never a fake code."):"Tap Generate live code for a real "+esc(S.bookie)+" code — this works for 10,000+ too.")+'</p><div id="livecode"></div><div class="row">'+(bk().mode==="copy"?"":'<button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button>')+'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
  return h}
 function useAsMySlip(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
-function auditLegs(){if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy()}go("doctor")}
+function auditLegs(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy()}go("doctor")}
 /* ---- Daily odds ladder: Today's picks (regenerated daily with POOL) ---- */
 function ladderLegs(p){return p.legs.map(function(id){return POOL.filter(function(l){return l.eventId===id})[0]}).filter(Boolean)}
 function ladderCard(p){
@@ -788,7 +844,7 @@ function bankers(){
  return h}
 function auditCode(raw){
  var code=String(raw||"").trim().toUpperCase();if(!code)return null;
- var lad=LADDER.filter(function(x){return x.code===code})[0];if(lad)return{type:"ladder",code:code,legs:ladderLegs(lad)};
+ var lad=LADDER.filter(function(x){return x.code===code||x.mscode===code})[0];if(lad)return{type:"ladder",code:code,legs:ladderLegs(lad)};
  var slip=SLIPS.filter(function(s){return s.code===code})[0];
  if(slip)return{type:"slip",code:code,slip:slip,est:slipEst(slip.legs,slip.odds),fragility:Math.round((1-Math.pow(slipEst(slip.legs,slip.odds),1/slip.legs))*100)};
  for(var k in PRESETS)if(PRESETS[k].code===code)return{type:"preset",code:code,legs:PRESETS[k].legs};
@@ -811,10 +867,10 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   if(a.type==="slip")h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(a.est)+'\nWeakness: average game risk '+a.fragility+'/100. '+(a.slip.legs>20?"This is a lottery ticket — the payout is huge because the chance is tiny.":"A researched ticket; still not a guarantee.")+'\nFull leg list loads via the code on SportyBet.</div>';
   else if(a.legs)h+='<div class="out"><strong>Code '+a.code+'</strong> — '+a.legs.length+' legs · combined odds '+fmtO(combined(a.legs))+' · estimated chance '+pct(estProb(a.legs))+'\nWeakest leg: '+esc(selName(a.legs.slice().sort(function(x,y){return y.odds-x.odds})[0]))+'.</div><button class="btn blue" style="margin-top:10px" onclick="loadAudit()">Load & fix this slip</button>';
   else if(a.type==="msport"&&a.slip)h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — MSport code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(slipEst(a.slip.legs,a.slip.odds))+'.</div>';
-  else h+='<div class="out">We can\'t read code <strong>'+esc(a.code)+'</strong> on the public site — only OddsVault codes check offline, and we won\'t invent its legs.\nOpen it on SportyBet to see the real slip, then add the legs below by hand for a full audit.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
+  else h+='<div class="out">Code <strong>'+esc(a.code)+'</strong> is not a baked OddsVault code. Tap Audit to read it live from '+(S.bookie==="MSport"?"MSport":"SportyBet")+' — we will not invent its legs.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
  h+='<div class="row" style="margin-top:14px"><button class="btn" onclick="boost()">Boost: drop weakest leg</button><button class="btn" onclick="splitSlip()">Split slip</button><button class="btn" onclick="optimise()">Optimise</button><button class="btn" onclick="exportSlip()">Export</button><button class="btn" onclick="slipImage()">Slip image</button></div>'+
   '<label class="f" for="mcode">Merge a second code into my slip</label><div class="row"><div class="grow"><input type="text" id="mcode" onkeydown="if(event.key===\'Enter\')mergeCode()" placeholder="Second booking code" style="text-transform:uppercase"></div><button class="btn" onclick="mergeCode()">Merge</button></div>'+
-  (S.doc.msg?'<div class="out">'+esc(S.doc.msg)+"</div>":"")+"</section>";
+  (S.doc.msg?'<div class="out">'+esc(S.doc.msg)+"</div>":"")+(S.doc.prev?'<button class="btn" style="margin-top:8px" onclick="undoSlip()">Undo — restore previous slip</button>':"")+"</section>";
  h+='<section class="card"><h3>Add a leg by hand</h3><div class="grid2"><div><label class="f">Match</label><input type="text" id="mh" placeholder="Home vs Away"></div>'+
   '<div><label class="f">Market</label><select id="mm"><option>1X2</option><option>Double Chance</option><option>Over 2.5</option><option>BTTS</option><option>Corners</option><option>Other</option></select></div>'+
   '<div><label class="f">Selection</label><input type="text" id="ms" placeholder="e.g. Home"></div>'+
@@ -832,30 +888,42 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
    return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
-  (bk().mode==='copy'?codePanel(null,null,copyStr,false):'')+'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>'+
+  (bk().mode==='copy'?codePanel(null,null,copyStr,false):'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>')+
   '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
  return h}
+var auditSeq=0;
 function runAudit(){var v=$("dcode").value;S.doc.audit=auditCode(v);if(!S.doc.audit){toast("Paste a code first");render(false);return}
- if(S.doc.audit.type==="unknown"){var code=S.doc.audit.code;S.doc.msg="Reading code "+code+" live from "+(S.bookie==="MSport"?"MSport":"SportyBet")+"…";render(false);
+ if(S.doc.audit.type==="unknown"){var code=S.doc.audit.code,seq=++auditSeq,prev=S.my.slice();
+  S.doc.msg="Reading code "+code+" live from "+(S.bookie==="MSport"?"MSport":"SportyBet")+"…";render(false);
   liveReadCode(code).then(function(d){
-   if(d.ok&&d.legs&&d.legs.length){var seenEv={};S.my=d.legs.filter(function(l){return l.odds&&!seenEv[l.eventId]&&(seenEv[l.eventId]=1)});saveMy();S.doc.audit={type:"live",code:code,legs:S.my};S.doc.msg="Loaded "+S.my.length+" legs from code "+code+" live. Audit below, riskiest first."}
-   else S.doc.msg=(d.error||"Could not read that code.")+" Open it on SportyBet and add legs by hand if needed.";
+   if(seq!==auditSeq)return;
+   if(d.ok&&d.legs&&d.legs.length){clearLivePanels();var seenEv={};S.my=d.legs.filter(function(l){return l.odds&&!seenEv[l.eventId]&&(seenEv[l.eventId]=1)}).map(cleanLeg);saveMy();S.doc.audit={type:"live",code:code,legs:S.my};
+    S.doc.prev=prev.length?prev:null;
+    S.doc.msg="Loaded "+S.my.length+" legs from code "+code+" live. Audit below, riskiest first."+(prev.length?" Your previous slip ("+prev.length+" legs) was replaced — tap Undo to restore it.":"")}
+   else S.doc.msg=(d.error||"Could not read that code.")+" Check the code and your selected bookie, or add legs by hand.";
    if(S.tab==="doctor")render(false);else{S.dirty.doctor=1;markDirty()}
-  }).catch(function(){S.doc.msg="Live code reader unreachable — only OddsVault codes check offline. Open the code on SportyBet instead.";render(false)});
+  }).catch(function(){if(seq!==auditSeq)return;S.doc.msg="Live code reader unreachable right now. Try again shortly, or open the code in your bookie app.";if(S.tab==="doctor")render(false);else{S.dirty.doctor=1;markDirty()}});
   return}
  render(false)}
+function undoSlip(){if(S.doc.prev){S.my=S.doc.prev;S.doc.prev=null;saveMy();clearLivePanels();S.doc.msg="Previous slip restored ("+S.my.length+" legs).";render(false)}}
 
 function loadAudit(){clearLivePanels();if(S.doc.audit&&S.doc.audit.legs){S.my=S.doc.audit.legs.slice();saveMy();S.doc.msg="Loaded "+S.my.length+" legs. Riskiest first below — drop or swap the weakest ones.";render(false)}}
 function mergeCode(){clearLivePanels();var a=auditCode($("mcode").value);
- if(a&&a.legs){var added=0;a.legs.forEach(function(l){if(!S.my.some(function(x){return x.eventId===l.eventId})){S.my.push(l);added++}});saveMy();S.doc.msg="Merged code "+a.code+": "+added+" new legs added (one pick per match kept)."}
- else S.doc.msg="Couldn't merge that code here — only preset codes merge offline. Open it on SportyBet and add its legs by hand.";
- render(false)}
+ function addLegs(legs,code){var added=0;legs.forEach(function(l){if(l.odds&&!S.my.some(function(x){return x.eventId===l.eventId})){S.my.push(cleanLeg(l));added++}});saveMy();S.doc.msg="Merged code "+code+": "+added+" new legs added (one pick per match kept).";render(false)}
+ if(a&&a.legs){addLegs(a.legs,a.code);return}
+ if(!a){S.doc.msg="Paste a code to merge first.";render(false);return}
+ S.doc.msg="Reading code "+a.code+" live to merge…";render(false);
+ liveReadCode(a.code).then(function(d){
+  if(d.ok&&d.legs&&d.legs.length)addLegs(d.legs,a.code);
+  else{S.doc.msg=(d.error||"Could not read that code.")+" Check the code and your selected bookie.";render(false)}
+ }).catch(function(){S.doc.msg="Live code reader unreachable right now — try merge again shortly.";render(false)})}
 function boost(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
- var w=S.my.slice().sort(function(a,b){return b.odds-a.odds})[0];
- S.my=S.my.filter(function(l){return l!==w});saveMy();
+ var wi=S.my.reduce(function(best,l,i){return l.odds>S.my[best].odds?i:best},0),w=S.my[wi];
+ S.my.splice(wi,1);saveMy();
  S.doc.msg=S.my.length?("Dropped weakest leg: "+selName(w)+" @ "+w.odds.toFixed(2)+". New estimated chance "+pct(estProb(S.my))+" at "+fmtO(combined(S.my))+" odds."):"Dropped the only leg — slip is now empty. Add legs from Matches or the Builder.";render(false)}
 function splitSlip(){if(S.my.length<2){toast("Need at least 2 legs to split");return}
- var half=Math.ceil(S.my.length/2),a=S.my.slice(0,half),b=S.my.slice(half);
+ var sorted=S.my.slice().sort(function(x,y){return y.odds-x.odds}),a=[],b=[];
+ sorted.forEach(function(l,i){(i%2?a:b).push(l)});
  copyText(slipText("Split A",a,null)+"\n\n"+slipText("Split B",b,null),"Both split slips copied");
  S.doc.msg="Split into A ("+a.length+" legs, "+fmtO(combined(a))+" odds, "+pct(estProb(a))+") and B ("+b.length+" legs, "+fmtO(combined(b))+" odds, "+pct(estProb(b))+"). Both copied — staking both halves risks double; splitting only helps if you stake less per half.";render(false)}
 function optimise(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
@@ -876,13 +944,17 @@ function slipImage(){if(!S.my.length){toast("My slip is empty");return}
  x.fillStyle="#f0b35e";x.font="20px sans-serif";x.fillText("Research, not a guarantee. 18+. Bet responsibly.",36,c.height-28);
  toast("Slip image downloaded")}
 function manualAdd(){clearLivePanels();var match=$("mh").value.trim(),odds=parseFloat($("mo").value);
- if(!match||!(odds>1)){toast("Enter a match and odds above 1.00");return}
- var parts=match.split(/\s+vs\s+/i),sel=$("ms").value.trim()||"Home",p=parseFloat($("mp").value);
- if(S.my.some(function(x){return x.home===parts[0]&&x.away===(parts[1]||"")&&x.sel===sel})){toast("That manual leg is already on your slip");return}
- S.my.push({eventId:"manual:"+Date.now(),marketId:"m",outcomeId:"m",home:parts[0]||match,away:parts[1]||"",league:"Manual leg",market:$("mm").value,sel:sel,odds:odds,kickoff:Date.now(),userProb:p>0?p/100:null});
+ if(!match||!(odds>1)||odds>=1000){toast("Enter a match and odds above 1.00");return}
+ var parts=match.split(/\s+vs\.?\s+/i);
+ if(parts.length<2||!parts[0].trim()||!parts[1].trim()){toast("Write the match as Home vs Away");return}
+ var sel=$("ms").value.trim()||"Home",p=parseFloat($("mp").value);
+ if(p&&!(p>0&&p<100)){toast("Estimated chance must be between 1 and 99%");return}
+ var home=parts[0].trim(),away=parts[1].trim();
+ if(S.my.some(function(x){return x.home.toLowerCase()===home.toLowerCase()&&x.away.toLowerCase()===away.toLowerCase()})){toast("That match is already on your slip — one pick per match");return}
+ S.my.push({eventId:"manual:"+Date.now()+":"+Math.floor(Math.random()*1e6),marketId:"m",specifier:null,outcomeId:"m",home:home,away:away,league:"Manual leg",market:$("mm").value,sel:sel,odds:odds,kickoff:null,userProb:p>0?p/100:null});
  saveMy();render(false);toast("Leg added")}
-function removeLeg(i){clearLivePanels();S.my.splice(i,1);saveMy();render(false)}
-function saferSwap(i){clearLivePanels();var cur=S.my[i];
+function removeLeg(i){if(i<0||i>=S.my.length)return;clearLivePanels();S.my.splice(i,1);saveMy();render(false)}
+function saferSwap(i){var cur=S.my[i];if(!cur)return;clearLivePanels();
  var cand=sortedPool().filter(function(l){return l.odds<cur.odds&&!S.my.some(function(x){return x.eventId===l.eventId})})[0];
  if(!cand){toast("No safer researched game available — this game is already among the safest");return}
  S.my[i]=cand;saveMy();S.doc.msg="Swapped "+selName(cur)+" @ "+cur.odds.toFixed(2)+" for safer "+selName(cand)+" @ "+cand.odds.toFixed(2)+" (trust "+trust(cand.odds)+"/10).";render(false)}
@@ -901,7 +973,9 @@ function compareCard(){
  '<div id="cmp-out" style="margin-top:10px"><p class="dim small">Tap Compare — we read both real booking codes live and line the prices up game by game.</p></div>'+
  '<p class="dim small"><strong>Why only these two?</strong> SportyBet and MSport let us read real codes and prices. 1xBet, Bet9ja, BetKing and the other bookies do not give us a live price feed we can trust, so we will not invent or copy stale prices for them — for those, use Copy slip and check the price in their app before you stake.</p></section>'}
 function compareGo(target){S.cmpTarget=target;go('tools');setTimeout(function(){var el=$("cmp-pick");if(el)el.value=String(target);comparePick()},60)}
+var cmpSeq=0;
 function comparePick(){
+ var seq=++cmpSeq;
  var sel=$("cmp-pick");var target=sel?+sel.value:(S.cmpTarget||5);
  var p=LADDER.filter(function(x){return x.target===target})[0]||LADDER[0];
  var out=$("cmp-out");if(!out)return;
@@ -909,20 +983,23 @@ function comparePick(){
  set('<p class="dim">Reading both codes live…</p>');
  function read(bm,code){return fetch("/api/read-code?bookmaker="+bm+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
  Promise.all([read("sportybet",p.code),read("msport",p.mscode)]).then(function(rs){
+  if(seq!==cmpSeq)return;
   var sp=rs[0],ms=rs[1];
-  if(!sp.ok||!ms.ok){set('<p class="dim">Could not read '+(sp.ok?"MSport":"SportyBet")+' code live right now ('+esc((sp.ok?ms:sp).error||"service error")+'). No stale prices shown — try again in a minute, or check in the bookie app.</p>');return}
+  if(!sp.ok||!ms.ok){set('<p class="dim">Could not read '+(!sp.ok&&!ms.ok?"either code":sp.ok?"the MSport code":"the SportyBet code")+' live right now ('+esc((!sp.ok?sp:ms).error||"service error")+'). No stale prices shown — try again in a minute, or check in the bookie app.</p>');return}
+  if(sp.legs.length!==ms.legs.length){set('<p class="dim">The two codes do not contain the same number of games right now, so a fair price comparison is not possible. No verdict shown.</p>');return}
   var msBy={};ms.legs.forEach(function(l){msBy[l.eventId]=l});
   var rows=sp.legs.map(function(l){var m=msBy[l.eventId];var so=l.odds,mo=m?m.odds:null;
    var sb=mo&&so>mo,mb=mo&&mo>so;
    return '<tr><td><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><br><span class="dim">Backing: '+esc(backingText(l))+'</span></td><td class="num'+(sb?" best":"")+'">'+(so?so.toFixed(2):"—")+(sb?" ✓":"")+'</td><td class="num'+(mb?" best":"")+'">'+(mo?mo.toFixed(2):"not offered")+(mb?" ✓":"")+'</td></tr>'}).join("");
   var sc=sp.combinedOdds,mc=ms.combinedOdds;
   var verdict=sc&&mc?(Math.abs(sc-mc)<0.01?"Both bookies pay about the same for this pick right now.":(mc>sc?"<strong>MSport pays more</strong> for this pick right now ("+fmtO(mc)+" vs "+fmtO(sc)+" combined).":"<strong>SportyBet pays more</strong> for this pick right now ("+fmtO(sc)+" vs "+fmtO(mc)+" combined).")):"";
-  var when=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date());
+  var fetched=[sp.fetchedAt,ms.fetchedAt].filter(Boolean).sort()[0];
+  var when=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(fetched?new Date(fetched):new Date());
   set('<p>'+verdict+'</p><div class="cmpwrap"><table class="cmptable"><thead><tr><th>Game</th><th class="num">SportyBet<br>'+esc(p.code)+'</th><th class="num">MSport<br>'+esc(p.mscode)+'</th></tr></thead><tbody>'+rows+
    '<tr><td><strong>Combined odds</strong></td><td class="num'+(sc&&mc&&sc>mc?" best":"")+'"><strong>'+(sc?fmtO(sc):"—")+'</strong></td><td class="num'+(sc&&mc&&mc>sc?" best":"")+'"><strong>'+(mc?fmtO(mc):"—")+'</strong></td></tr>'+
    '<tr><td>₦100 returns if it lands</td><td class="num">'+(sc?money(100*sc):"—")+'</td><td class="num">'+(mc?money(100*mc):"—")+'</td></tr></tbody></table></div>'+
-   '<p class="dim small">Live prices checked '+when+' WAT. ✓ = better price for that game. Odds can move before you load a code — always confirm in the bookie app. Higher odds do not make the pick more likely to win.</p>');
- }).catch(function(){set('<p class="dim">Compare service unreachable right now. No stale prices shown — try again shortly.</p>')});
+   '<p class="dim small">Prices fetched '+when+' WAT (may be cached up to a minute). ✓ = better price for that game. Odds can move before you load a code — always confirm in the bookie app. Higher odds do not make the pick more likely to win.</p>');
+ }).catch(function(){if(seq===cmpSeq)set('<p class="dim">Compare service unreachable right now. No stale prices shown — try again shortly.</p>')});
 }
 
 function tools(){
@@ -937,7 +1014,7 @@ function tools(){
  "<strong>Rollover simulator:</strong> shows the ladder if every day won. Real rollovers usually stop early.",
  "<strong>Compare bookies:</strong> live SportyBet vs MSport prices for today’s picks, game by game. Other bookies are copy-slip only — no live feed we can trust, so no invented prices."]);
 h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')"><div style="font-size:20px;line-height:1.2">🩺</div><h3>Slip Doctor</h3><p class="dim" style="margin:0">Paste a code: audit, fix, merge, split, optimise, convert</p></button>'+
-  '<button class="card" style="text-align:left" onclick="go(\'record\')"><div style="font-size:20px;line-height:1.2">↺</div><h3>Track Record</h3><p class="dim" style="margin:0">Settled slips, wins, profit/loss, chance check — no invented accuracy</p></button></div>';
+  '<button class="card" style="text-align:left" onclick="go(\'record\')"><div style="font-size:20px;line-height:1.2">↺</div><h3>Track Record</h3><p class="dim" style="margin:0">Settled slips, wins, chance check — no invented accuracy</p></button></div>';
  h+=toolCard("devig","Fair chance calculator","Bookmaker odds include their margin (profit). Enter every outcome's odds, comma-separated, to see the fair chance of each.",
    txt("dv-odds","Market odds (all outcomes)","1.85, 3.60, 4.20"));
  h+=toolCard("ev","Is this price worth it?","Expected value: on average, does this price make or lose money at your estimated chance? Positive = worth it, negative = skip.",
@@ -959,7 +1036,15 @@ h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(
   num("ro-start","Starting pot (₦)",70)+num("ro-days","Days",30)+num("ro-odds","Starting daily odds target",5)+
   '<div id="out-roll"></div></section>';
  return h}
-function parseOdds(s){return String(s||"").split(/[,\s]+/).map(parseFloat).filter(function(x){return x>1})}
+function parseOdds(s){var r=parseOddsList(s);return r.error?[]:r.list}
+function parseOddsList(s){
+ var toks=String(s||"").split(/[,\s]+/).filter(Boolean);
+ if(toks.length>50)return{error:"Too many odds — enter at most 50."};
+ var list=[];
+ for(var i=0;i<toks.length;i++){var x=Number(toks[i]);
+  if(!isFinite(x)||x<=1||x>=10000)return{error:"\""+toks[i]+"\" is not valid odds. Every odds must be a number above 1.00 — nothing was calculated from a partial list."};
+  list.push(x)}
+ return{list:list}}
 function shin(odds){var q=odds.map(function(o){return 1/o}),sum=q.reduce(function(a,b){return a+b},0);
  if(sum<=1)return q.map(function(x){return x/sum});
  var lo=0,hi=.99;
@@ -967,49 +1052,54 @@ function shin(odds){var q=odds.map(function(o){return 1/o}),sum=q.reduce(functio
  for(var i=0;i<60;i++){var z=(lo+hi)/2,s=probs(z).reduce(function(a,b){return a+b},0);if(s>1)lo=z;else hi=z}
  return probs((lo+hi)/2)}
 function setOut(id,t){var e=$("out-"+id);if(e)e.textContent=t}
-function val(id){var e=$(id);return e?parseFloat(e.value):NaN}
+function val(id){var e=$(id);if(!e)return NaN;var x=parseFloat(e.value);return isFinite(x)?x:NaN}
 function calcAll(){
  try{
-  var dv=parseOdds($("dv-odds").value);
-  if(dv.length<2){setOut("devig","Enter at least two outcomes\' odds, comma-separated — one price alone has no margin to strip.")}else{
+  var dvr=parseOddsList($("dv-odds").value),dv=dvr.list||[];
+  if(dvr.error){setOut("devig",dvr.error)}else if(dv.length<2){setOut("devig","Enter at least two outcomes\' odds, comma-separated — one price alone has no margin to strip.")}else{
   var p=shin(dv),over=dv.reduce(function(a,o){return a+1/o},0);
   setOut("devig","Total implied chance: "+(over*100).toFixed(1)+"% (margin "+((over-1)*100).toFixed(1)+"%)\n"+dv.map(function(o,i){return "Outcome "+(i+1)+" @ "+o.toFixed(2)+" → fair "+(p[i]*100).toFixed(1)+"% (fair odds "+(1/p[i]).toFixed(2)+")"}).join("\n"));
   }
-  var eo=val("ev-odds"),ep=Math.max(0,Math.min(1,val("ev-prob")/100||0)),es=Math.max(0,val("ev-stake")||0),ev=eo>1?ep*eo-1:NaN;
-  setOut("ev",eo>1?("Edge: "+(ev*100).toFixed(1)+"% per bet\nExpected profit on "+money(es)+": "+(ev*es>=0?"+":"−")+money(Math.abs(ev*es))+"\nBreak-even chance at "+eo.toFixed(2)+": "+(100/eo).toFixed(1)+"%"+(ev<0?"\nNegative EV — the price does not pay for the risk.":"")):"Enter odds above 1.00.");
-  var ac=parseOdds($("ac-odds").value),comb=ac.reduce(function(a,o){return a*o},1),est=ac.reduce(function(a,o){return a*prob(o)},1);
-  setOut("acca",ac.length?(ac.length+" legs · combined odds "+fmtO(comb)+"\nEstimated chance: "+pct(est)+" (margin cost "+((1-Math.pow(1/1.05,ac.length))*100).toFixed(1)+"%)\n₦100 returns "+money(100*comb)+" if it lands."):"Enter at least one leg\'s odds above 1.00.");
+  var eo=val("ev-odds"),epRaw=val("ev-prob"),ep=epRaw/100,es=val("ev-stake"),ev=eo>1?ep*eo-1:NaN;
+  setOut("ev",!(eo>1&&eo<10000)?"Enter odds above 1.00.":!(epRaw>=0&&epRaw<=100)?"Estimated chance must be between 0 and 100%.":!(es>=0)?"Stake cannot be negative.":("Edge: "+(ev*100).toFixed(1)+"% per bet\nExpected profit on "+money(es)+": "+(ev*es>=0?"+":"−")+money(Math.abs(ev*es))+"\nBreak-even chance at "+eo.toFixed(2)+": "+(100/eo).toFixed(1)+"%"+(ev<0?"\nNegative EV — the price does not pay for the risk.":"")));
+  var acr=parseOddsList($("ac-odds").value),ac=acr.list||[],comb=ac.reduce(function(a,o){return a*o},1),est=ac.reduce(function(a,o){return a*prob(o)},1);
+  setOut("acca",acr.error?acr.error:ac.length?(ac.length+" legs · combined odds "+fmtO(comb)+"\nEstimated chance: "+pct(est)+" (margin cost "+((1-Math.pow(1/1.05,ac.length))*100).toFixed(1)+"%)\n₦100 returns "+money(100*comb)+" if it lands."):"Enter at least one leg\'s odds above 1.00.");
   var d=val("cv-dec");
-  if(!(d>1))setOut("conv","Enter decimal odds above 1.00.");
-  else{var frac=d-1,g=gcd(Math.round(frac*100),100);
-  setOut("conv","Decimal "+d.toFixed(2)+" ≈ fractional "+Math.round(frac*100)/g+"/"+100/g+" · American "+(d>=2?"+"+Math.round((d-1)*100):Math.round(-100/(d-1)))+" · implied "+(100/d).toFixed(1)+"%")}
-  var rs=Math.max(0,val("rt-stake")||0),ro=val("rt-odds");
-  setOut("ret",ro>1?("Stake "+money(rs)+" @ "+ro.toFixed(2)+" → returns "+money(rs*ro)+", profit "+money(rs*(ro-1))+"."):"Enter odds above 1.00.");
+  if(!(d>1&&d<10000))setOut("conv","Enter decimal odds above 1.00.");
+  else{var frac=d-1,den=frac<0.1?1000:100,g=gcd(Math.round(frac*den),den);
+  setOut("conv","Decimal "+d+" ≈ fractional "+Math.round(frac*den)/g+"/"+den/g+" · American "+(d>=2?"+"+Math.round((d-1)*100):Math.round(-100/(d-1)))+" · implied "+(100/d).toFixed(1)+"%")}
+  var rs=val("rt-stake"),ro=val("rt-odds");
+  setOut("ret",!(rs>=0)?"Stake cannot be negative.":ro>1&&ro<10000?("Stake "+money(rs)+" @ "+ro.toFixed(2)+" → returns "+money(rs*ro)+", profit "+money(rs*(ro-1))+"."):"Enter odds above 1.00.");
   var hs=val("hg-stake"),hb=val("hg-back"),hl=val("hg-lay"),hc=val("hg-comm")/100;
-  if(!(hs>0&&hb>1&&hl>1&&hc>=0&&hc<1&&hl>hc))setOut("hedge","Enter a positive stake, odds above 1.00 and commission under 100%.");
+  if(!(hs>0&&hb>1&&hb<10000&&hl>1&&hl<10000&&hc>=0&&hc<1&&hl>hc))setOut("hedge","Enter a positive stake, odds above 1.00 and commission from 0 to under 100%.");
   else{var lay=hs*hb/(hl-hc),win=hs*(hb-1)-lay*(hl-1),lose=lay*(1-hc)-hs;
   setOut("hedge","Lay stake: "+money(lay)+" @ "+hl.toFixed(2)+"\nIf back wins: "+(win>=0?"+":"−")+money(Math.abs(win))+"\nIf back loses: "+(lose>=0?"+":"−")+money(Math.abs(lose)))}
-  var du=parseOdds($("du-odds").value),ds=val("du-stake"),inv=du.reduce(function(a,o){return a+1/o},0);
-  if(du.length<2||!(ds>0))setOut("dutch","Enter at least two outcomes\' odds and a positive total stake — one outcome is not dutching or arbitrage.");
+  var dur=parseOddsList($("du-odds").value),du=dur.list||[],ds=val("du-stake"),inv=du.reduce(function(a,o){return a+1/o},0);
+  if(dur.error)setOut("dutch",dur.error);
+  else if(du.length<2||!(ds>0)||!isFinite(ds))setOut("dutch","Enter at least two outcomes\' odds and a positive total stake — one outcome is not dutching or arbitrage.");
   else setOut("dutch",(inv<1?"Arbitrage: total implied "+(inv*100).toFixed(1)+"% — guaranteed profit if all prices hold.":"No arbitrage: total implied "+(inv*100).toFixed(1)+"%.")+"\n"+du.map(function(o,i){var st=ds*(1/o)/inv;return "Outcome "+(i+1)+" @ "+o.toFixed(2)+": stake "+money(st)+" → returns "+money(st*o)}).join("\n"));
-  var kb=Math.max(0,val("ke-bank")||0),ko=val("ke-odds"),kp=Math.max(0,Math.min(1,val("ke-prob")/100||0)),kf=Math.max(0,Math.min(1,val("ke-frac")||0));
+  var kb=val("ke-bank"),ko=val("ke-odds"),kpRaw=val("ke-prob"),kp=kpRaw/100,kf=val("ke-frac");
   var kelly=(kp*ko-1)/(ko-1);
-  setOut("kelly",!(ko>1)?"Enter odds above 1.00.":kelly<=0?"No edge at that chance — Kelly says stake ₦0. Skip it.":"Full Kelly: "+(kelly*100).toFixed(1)+"% of bankroll\nYour fraction ("+kf+"): stake "+money(kb*kelly*kf)+"\nNever stake rent money, whatever Kelly says.");
+  setOut("kelly",!(ko>1&&ko<10000)?"Enter odds above 1.00.":!(kb>=0)?"Bankroll cannot be negative.":!(kpRaw>=0&&kpRaw<=100)?"Estimated chance must be between 0 and 100%.":!(kf>=0&&kf<=1)?"Kelly fraction must be between 0 and 1.":kelly<=0?"No edge at that chance — Kelly says stake ₦0. Skip it.":"Full Kelly: "+(kelly*100).toFixed(1)+"% of bankroll\nYour fraction ("+kf+"): stake "+money(kb*kelly*kf)+"\nNever stake rent money, whatever Kelly says.");
   rolloverSim();
  }catch(e){}}
 function gcd(a,b){return b?gcd(b,a%b):a}
 function rolloverSim(){
- var pot=Math.max(1,val("ro-start")||70),days=Math.max(1,Math.min(60,Math.round(val("ro-days")||30))),base=Math.max(1.1,val("ro-odds")||5);
- var banked=0,banks=0,rows="";
+ var start=val("ro-start"),daysRaw=val("ro-days"),baseRaw=val("ro-odds");
+ if(!(start>0)||!(daysRaw>=1&&daysRaw<=60)||!(baseRaw>1&&baseRaw<100)){
+  $("out-roll").innerHTML='<p>Enter a starting pot above ₦0, days from 1 to 60, and daily odds above 1.00.</p>';return}
+ var pot=start,days=Math.round(daysRaw),base=baseRaw;
+ var banked=0,banks=0,rows="",prevOdds=base;
  for(var d=1;d<=days;d++){
   var odds=pot<1000?base:pot<10000?Math.max(1.5,base-1):pot<100000?Math.max(1.3,base-2):Math.max(1.15,base-3.5);
+  odds=Math.min(prevOdds,odds);prevOdds=odds;
   var stake=pot;pot=pot*odds;var note="";
   if(pot>=100000&&banks<2){var half=pot/2;banked+=half;pot-=half;banks++;note="Banked 50% ("+money(half)+")"}
   rows+="<tr><td>"+d+"</td><td>"+money(stake)+"</td><td>"+odds.toFixed(2)+"</td><td>"+money(pot)+"</td><td>"+money(banked)+"</td><td>"+note+"</td></tr>"}
- $("out-roll").innerHTML='<p>After '+days+' winning days: pot <strong>'+money(pot)+'</strong>, banked & locked <strong>'+money(banked)+'</strong>. One loss ends the run — the chance of '+days+' straight wins is tiny, which is why stakes start small.</p><div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th><th>Banked</th><th></th></tr>'+rows+"</table></div>"}
+ $("out-roll").innerHTML='<p>After '+days+' winning day'+(days===1?"":"s")+': pot <strong>'+money(pot)+'</strong>, banked & locked <strong>'+money(banked)+'</strong>. One loss ends the run — the chance of '+days+' straight win'+(days===1?"":"s")+' is tiny, which is why stakes start small.</p><div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th><th>Banked</th><th></th></tr>'+rows+"</table></div>"}
 function record(){
  var ladderEntries=LADDER.map(function(p){var legs=ladderLegs(p);return{title:"Today's "+p.target+" odds pick",date:LADDER_DATE,legs:legs.length,odds:combined(legs),code:p.code,result:p.result||"pending",note:p.resultNote||""}});
- var slipEntries=SLIPS.map(function(s){return{title:s.title,date:"Tue 22 Dec",legs:s.legs,odds:s.odds,code:s.code,result:s.result||"pending",note:s.resultNote||""}});
+ var slipEntries=SLIPS.map(function(s){return{title:s.title,date:LADDER_DATE,legs:s.legs,odds:s.odds,code:s.code,result:s.result||"pending",note:s.resultNote||""}});
  var entries=ladderEntries.concat(slipEntries);
  entries.forEach(function(e){e.est=slipEst(e.legs,e.odds);e.be=e.odds>1?1/e.odds:0});
  var settled=entries.filter(function(e){return e.result==="won"||e.result==="lost"});
@@ -1060,9 +1150,9 @@ function guide(){
   ["<strong>Fair chance</strong> removes bookmaker margin. <strong>Is this price worth it?</strong> checks value.","<strong>Accumulator chance, Returns, Odds converter</strong> for everyday slip maths.","<strong>Lock in a result, Split stake, How much to stake (Kelly)</strong> for stake sizing.","<strong>Rollover simulator</strong> shows the ladder if every day won - real runs usually stop early."]],
  ["record","10. Track record - our results","Every published slip, settled in the open. No deleted losers, no invented accuracy.","See track record","record",
   ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. All three stay posted.",
-   "When a pick cuts, we study the game that killed it and tighten the next day.","Wins and profit/loss stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
+   "When a pick cuts, we study the game that killed it and tighten the next day.","Wins stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
  ["bookie","11. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
-  ["<strong>SportyBet:</strong> real code on every slip.","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip, add the games in the app."]],
+  ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip, add the games in the app."]],
   ["price","12. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
   ["<strong>Break-even:</strong> odds of 5.00 need a 20% chance to break even. Every card shows needs-X% beside our estimate and the difference in points.",
    "<strong>Possible value</strong> only if our estimate beats break-even by a <strong>10% safety margin</strong>. Otherwise the card says <strong>no proven edge</strong> - research/entertainment, not a value claim.",
@@ -1092,29 +1182,37 @@ window.addEventListener("online",function(){$("banner").style.display="none"});
 window.addEventListener("error",function(){banner("Something glitched. Your bookie choice and slip are saved on this device — try another tab below.")});
 /* ---- Vercel live API wiring (falls back to baked data / copy-slip on any failure) ---- */
 function ovBookieKey(){return S.bookie==="MSport"?"msport":"sportybet"}
-function ovSelections(legs){return (legs||[]).filter(function(l){return l.eventId&&/^sr:(match|event):\d+$/.test(l.eventId)&&/^\d+$/.test(String(l.marketId))}).map(function(l){return{eventId:l.eventId,marketId:String(l.marketId),specifier:l.specifier||null,outcomeId:String(l.outcomeId)}})}
+function ovSelections(legs){return (legs||[]).filter(function(l){return l.eventId&&/^sr:(match|event):\d+$/.test(l.eventId)&&/^\d+$/.test(String(l.marketId))}).map(function(l){return{eventId:l.eventId,marketId:String(l.marketId),specifier:l.specifier||null,outcomeId:String(l.outcomeId)}}).filter(function(x){return /^\d+$/.test(x.marketId)&&/^[\w.]+$/.test(x.outcomeId)})}
+var liveCodeSeq={};
 function liveCode(legs,elId){
- var el=document.getElementById(elId);if(!el)return;function setPanel(html){el.innerHTML=html;S.livePanels[elId]=html}
- if(S.bookie!=="SportyBet"&&S.bookie!=="MSport"){setPanel('<div class="out">Real live codes work for SportyBet and MSport. For '+esc(S.bookie)+', copy the slip — never a fake code.</div>');return}
+ var el=document.getElementById(elId);if(!el)return;
+ var bookie=S.bookie,seq=(liveCodeSeq[elId]=(liveCodeSeq[elId]||0)+1);
+ function setPanel(html){if(seq!==liveCodeSeq[elId])return;var e=document.getElementById(elId);if(e)e.innerHTML=html;S.livePanels[elId]=html}
+ if(bookie!=="SportyBet"&&bookie!=="MSport"){setPanel('<div class="out">Real live codes work for SportyBet and MSport. For '+esc(bookie)+', copy the slip — never a fake code.</div>');return}
+ if((legs||[]).length>60){setPanel('<div class="out">Slips are capped at 60 legs for a booking code. Remove some legs first.</div>');return}
  var sels=ovSelections(legs);
  if(sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
  if(!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
- setPanel('<div class="out">Generating real '+esc(S.bookie)+' code…</div>');
- fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookmaker:ovBookieKey(),selections:sels})})
- .then(function(r){return r.json()}).then(function(d){
+ setPanel('<div class="out">Generating real '+esc(bookie)+' code…</div>');
+ fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
+ .then(function(r){return r.json().catch(function(){return{ok:false,error:"Code service returned an unreadable response."}})})
+ .then(function(d){
   if(!d.ok){setPanel('<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>');return}
-  setPanel('<div class="panel"><div class="row"><span class="dim small grow">'+esc(S.bookie)+' booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText(\''+esc(d.code)+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(S.bookie)+'</a></div></div>');
+  setPanel('<div class="panel"><div class="row"><span class="dim small grow">'+esc(bookie)+' booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText('+jsq(d.code)+',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(bookie)+'</a></div></div>');
  }).catch(function(){setPanel('<div class="out">Live code service unreachable. Copy the slip below instead — no fake code.</div>')});
 }
 function liveReadCode(code){return fetch("/api/read-code?bookmaker="+ovBookieKey()+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
 var ovLiveFixtures=null,ovOddsSnap=null;
 try{ovOddsSnap=JSON.parse(lsGet("ov-odds-snap")||"null")}catch(e){ovOddsSnap=null}
+function liveFixStatus(){
+ return ovLiveFixtures==="error"?"Live fixtures unavailable right now — researched tips still show below.":
+  ovLiveFixtures&&ovLiveFixtures.fixtures?("Live SportyBet fixtures loaded: "+ovLiveFixtures.count+" matches over the next two weeks"+(ovLiveFixtures.partial?" (partial — SportyBet rate limit)":"")+". Odds at load time; ▲▼ shows movement since your last visit."):
+  "Loading live fixtures…"}
 function ovFetchFixtures(){
- var el0=document.getElementById("livefix");
- function status(){var el=document.getElementById("livefix");if(!el)return;
-  el.textContent=ovLiveFixtures==="error"?"Live fixtures unavailable right now — researched tips still show below.":
-   ovLiveFixtures&&ovLiveFixtures.fixtures?("Live SportyBet fixtures loaded: "+ovLiveFixtures.count+" matches over the next two weeks"+(ovLiveFixtures.partial?" (partial — SportyBet rate limit)":"")+". Odds at load time; ▲▼ shows movement since your last visit."):
-   "Loading live fixtures…"}
+ function status(){var el=document.getElementById("livefix");if(el)el.textContent=liveFixStatus();
+  var rail=document.getElementById("leagueRail");
+  if(rail&&ovLiveFixtures&&ovLiveFixtures.fixtures)rail.innerHTML='<button class="chip'+(S.m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
+   liveLeagues().map(function(l){return '<button class="chip'+(S.m.league===l?" on":"")+'" onclick="setM(\'league\','+jsq(l)+')">'+esc(l)+"</button>"}).join("")}
  if(ovLiveFixtures&&ovLiveFixtures!=="loading"){status();return}
  if(ovLiveFixtures==="loading"){status();return}
  ovLiveFixtures="loading";status();
@@ -1126,7 +1224,7 @@ function ovFetchFixtures(){
    // Keep the previous snapshot for movement arrows this visit; save current for next visit.
    setTimeout(function(){try{lsSet("ov-odds-snap",JSON.stringify(snap))}catch(e){}},4000);
   }
-  if(S.tab==="matches")render(false);else S.dirty.matches=1;
+  status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1;
  }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1});
 }
 (function(){var t=tabFromHash()||lsGet("ov-tab");if(TABS.indexOf(t)>=0)S.tab=t;

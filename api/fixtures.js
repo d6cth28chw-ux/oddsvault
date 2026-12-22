@@ -19,19 +19,23 @@ function watDayStartMs(dayKey) {
   return Date.parse(dayKey + "T00:00:00Z") - WAT;
 }
 
-async function fetchPage(timelineHours, pageNum) {
+async function fetchPage(timelineHours, pageNum, deadline) {
   const q =
     "sportId=sr%3Asport%3A1&marketId=1,10,11,18,19,20,29,31,32,50,51&pageSize=100&pageNum=" + pageNum +
     "&todayGames=false&timeline=" + timelineHours;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const { status, json } = await bookieFetch("sportybet", "/api/ng/factsCenter/pcUpcomingEvents?" + q);
     if (json && status === 200 && json.bizCode === 10000 && json.data) return json;
     if (json && !isRateLimitPayload(json) && status === 200 && json.bizCode !== 10000) {
       // Non-rate-limit upstream refusal: one retry, then give up on this page.
       if (attempt >= 1) return null;
     }
-    // Upstream throttles to roughly one success per ~6s per IP; pace retries.
-    await sleep(6200 + Math.floor(Math.random() * 800));
+    // Upstream throttles to roughly one success per ~6s per IP; pace retries,
+    // but never sleep past the deadline or after the final attempt.
+    if (attempt >= 2) break;
+    const wait = 6200 + Math.floor(Math.random() * 800);
+    if (deadline && Date.now() + wait > deadline) break;
+    await sleep(wait);
   }
   return null;
 }
@@ -95,13 +99,17 @@ module.exports = async (req, res) => {
   let fromKey = null;
   let toKey = null;
   if (dateParam) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam) || Number.isNaN(Date.parse(dateParam))) {
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateParam);
+    const realDate = dm && (() => { const d = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3]));
+      return d.getUTCFullYear() === +dm[1] && d.getUTCMonth() === +dm[2] - 1 && d.getUTCDate() === +dm[3]; })();
+    if (!realDate) {
       return send(res, 400, { ok: false, error: "date must be YYYY-MM-DD (WAT)." });
     }
     fromKey = toKey = dateParam;
   } else if (daysParam) {
-    const days = Math.max(1, Math.min(15, parseInt(daysParam, 10) || 0));
-    if (!days) return send(res, 400, { ok: false, error: "days must be 1-15." });
+    if (!/^\d+$/.test(daysParam)) return send(res, 400, { ok: false, error: "days must be a whole number 1-15." });
+    const days = parseInt(daysParam, 10);
+    if (days < 1 || days > 15) return send(res, 400, { ok: false, error: "days must be 1-15." });
     fromKey = todayKey;
     toKey = watDayKey(watDayStartMs(todayKey) + (days - 1) * 864e5);
   }
@@ -125,8 +133,9 @@ module.exports = async (req, res) => {
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
     return send(res, 200, hit.body, "public, s-maxage=900, stale-while-revalidate=3600");
   }
+  const deadline = Date.now() + 45000; // stay inside the 60s function limit
   try {
-    const first = await fetchPage(timeline, 1);
+    const first = await fetchPage(timeline, 1, deadline);
     if (!first) {
       return send(res, 429, {
         ok: false,
@@ -142,8 +151,9 @@ module.exports = async (req, res) => {
       const totalPages = Math.min(12, Math.ceil(totalNum / 100));
       // Sequential + paced: parallel bursts trip SportyBet's throttle and lose pages.
       for (let p = 2; p <= totalPages; p++) {
+        if (Date.now() + 7000 > deadline) { pagesFailed += totalPages - p + 1; break; }
         await sleep(5600);
-        const j = await fetchPage(timeline, p);
+        const j = await fetchPage(timeline, p, deadline);
         if (j) { events.push(...collectEvents(j.data)); pagesFetched++; }
         else pagesFailed++;
       }
@@ -154,7 +164,7 @@ module.exports = async (req, res) => {
       const f = mapFixture(e);
       if (f.eventId && f.home && f.away && f.kickoff && !byId.has(f.eventId)) byId.set(f.eventId, f);
     }
-    let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 3 * 36e5);
+    let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 2 * 60 * 1000);
     if (fromKey && toKey) {
       fixtures = fixtures.filter((f) => {
         const k = watDayKey(f.kickoff);
@@ -162,7 +172,7 @@ module.exports = async (req, res) => {
       });
     }
     fixtures.sort((a, b) => a.kickoff - b.kickoff);
-    const partial = pagesFailed > 0;
+    const partial = pagesFailed > 0 || (!toKey && totalNum && totalNum > events.length);
 
     const body = {
       ok: true,
@@ -180,7 +190,9 @@ module.exports = async (req, res) => {
       fixtures: fixtures.slice(0, 1000),
     };
     if (!partial) memCache.set(cacheKey, { at: Date.now(), body });
-    return send(res, 200, body, "public, s-maxage=900, stale-while-revalidate=3600");
+    return send(res, 200, body, partial
+      ? "public, s-maxage=60, stale-while-revalidate=120"
+      : "public, s-maxage=900, stale-while-revalidate=3600");
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach SportyBet fixtures. Showing researched pool instead." });
   }

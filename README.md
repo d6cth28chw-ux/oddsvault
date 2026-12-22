@@ -5,7 +5,7 @@ plus zero-dependency Vercel serverless functions so live features work publicly:
 
 | Route | What it does |
 |---|---|
-| `GET /api/fixtures` | SportyBet NG upcoming football. `?date=YYYY-MM-DD` = that WAT day; `?days=N` (1-14) = next N WAT days. Uses upstream `timeline` + paced pagination (SportyBet throttles ~1 success/6s/IP), CDN-cached 900s + stale-while-revalidate, in-memory cache per warm instance. `partial:true` when some pages were rate-limited — never silently incomplete. Honest 429/502 otherwise. |
+| `GET /api/fixtures` | SportyBet NG upcoming fixtures. `?sport=football|basketball|tennis|hockey|darts` (sportIds 1/2/5/4/22; winner markets 219 basketball/hockey, 186 tennis/darts, totals 18). `?date=YYYY-MM-DD` = that WAT day; `?days=N` (1-14) = next N WAT days. Uses upstream `timeline` + paced pagination (SportyBet throttles ~1 success/6s/IP), CDN-cached 900s + stale-while-revalidate, in-memory cache per warm instance. `partial:true` when some pages were rate-limited — never silently incomplete. Honest 429/502 otherwise. |
 | `POST /api/code` | Mints a **real** booking code server-side for SportyBet or MSport. Body: `{bookmaker:"sportybet"\|"msport", selections:[{eventId,marketId,specifier,outcomeId}]}` (1–60, one per match, validated). Returns `code`, `shareUrl`, live `combinedOdds`, outcomes. Never fakes a code. |
 | `GET /api/read-code?code=WY4CAN&bookmaker=sportybet` | Reads any SportyBet/MSport code into legs (teams, market, selection, current odds) so Slip Doctor audits unknown codes live. |
 | `GET /api/crest?name=` | Live club-crest lookup (TheSportsDB, exact-name match only, CDN-cached 1 day); no match keeps the monogram. |
@@ -50,10 +50,10 @@ or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
 Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
 Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
 
-### Daily odds ladder — Today's picks (5/10/20/30/50/100)
+### Daily odds ladder — Today's picks (1.5/2/5/10/20/30/50/100)
 `LADDER_DATE` + `LADDER` in `index.html` (right after `SLIPS`) drive the Picks page,
 the Home summary and Track Record entries. Each morning, together with the new `POOL`:
-1. Build one slip per target (5, 10, 20, 30, 50, 100 odds) from researched gate-passing
+1. Build one slip per target (1.5, 2, 5, 10, 20, 30, 50, 100 odds; 1.5/2 = safest, fewest legs, highest estimated chance for the target) from researched gate-passing
    legs only — one pick per match, diversified across slips, quality over quantity
    (if a target cannot be reached with quality legs, publish fewer/smaller and say why;
    never pad with weak games). Use live odds at build time, not stale baked odds.
@@ -116,7 +116,7 @@ fewer legs, lower total odds, stricter thresholds, more skips, clear risk labels
 Never fake/inflate estimated chances.
 - Matches: straight win ≥75%, Double Chance ≥85%, other market ≥82% @≥1.10; extras ≥75%.
 - Safest picks: only ≥75% estimated chance (fallback top-5 labelled honestly if a filter has none).
-- Ladder hierarchy: 5 odds = Safest choice/recommended, 10 = Balanced, 20 = Risky,
+- Ladder hierarchy: 1.5/2 odds = Safest/recommended, 5 = Safe, 10 = Balanced, 20 = Risky,
   30/50/100 = High risk/lottery, not recommended for protecting money. Daily routine keeps
   publishing all sizes but must keep these labels and big estimated-chance display.
   Note: rebuilding a target from shortest-odds legs lowers estimated chance (margin per
@@ -128,3 +128,11 @@ Never fake/inflate estimated chances.
   shows chance/odds before→after, with Undo.
 - Guide section 2 "Safest rules": fewer games = higher chance, 2-5 odds safest zone,
   skip no-prediction matches, small stake, never chase, no sure odds, bookmaker margin.
+
+- Chance explainer (Picks + Guide safest section): odds->break-even table
+  (1.25=80%, 1.5=67%, 2=50%, 3=33%, 5=20%, 10=10%, 100=1%), legs multiply
+  (75% x9 games = ~7.5%), why 80% at 10 odds is impossible. Plain/reassuring/honest.
+- Other sports Matches (basketball/tennis/hockey/darts): same fixtures-by-league/day,
+  WAT, tap-add, prediction panel (winner >=75%, totals >=82%, extras >=75%, skip if
+  unsure, price-based label) and real-code flow as football. Builder researched pool
+  remains football-only and says so honestly.

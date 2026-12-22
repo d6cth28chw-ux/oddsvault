@@ -1,4 +1,4 @@
-// GET /api/fixtures — SportyBet NG upcoming football fixtures.
+// GET /api/fixtures — SportyBet NG upcoming fixtures. ?sport=football|basketball|tennis|hockey|darts|darts
 //   /api/fixtures                 -> first page (back-compat summary)
 //   /api/fixtures?date=YYYY-MM-DD -> every fixture kicking off that WAT day
 //   /api/fixtures?days=N          -> fixtures in next N WAT days (1..14), grouped client-side
@@ -19,9 +19,18 @@ function watDayStartMs(dayKey) {
   return Date.parse(dayKey + "T00:00:00Z") - WAT;
 }
 
-async function fetchPage(timelineHours, pageNum, deadline) {
+const SPORTS = {
+  football: { id: 1, markets: "1,10,11,18,19,20,29,31,32,50,51" },
+  basketball: { id: 2, markets: "219,18" },
+  tennis: { id: 5, markets: "186,189" },
+  hockey: { id: 4, markets: "1,10,11,18,219" },
+  darts: { id: 22, markets: "186,219,18" },
+  darts: { id: 22, markets: "186,219,18" },
+};
+async function fetchPage(sport, timelineHours, pageNum, deadline) {
+  const cfg = SPORTS[sport];
   const q =
-    "sportId=sr%3Asport%3A1&marketId=1,10,11,18,19,20,29,31,32,50,51&pageSize=100&pageNum=" + pageNum +
+    "sportId=sr%3Asport%3A" + cfg.id + "&marketId=" + cfg.markets + "&pageSize=100&pageNum=" + pageNum +
     "&todayGames=false&timeline=" + timelineHours;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { status, json } = await bookieFetch("sportybet", "/api/ng/factsCenter/pcUpcomingEvents?" + q);
@@ -53,7 +62,7 @@ function collectEvents(data) {
   return list;
 }
 
-function mapFixture(e) {
+function mapFixture(e, sport) {
   const cat = e.sport && e.sport.category;
   const all = (e.markets || []).filter(
     (m, i, arr) => arr.findIndex((x) => String(x.id) === String(m.id) && (x.specifier ?? null) === (m.specifier ?? null)) === i
@@ -63,11 +72,12 @@ function mapFixture(e) {
   const keepSpec = { "18": ["total=1.5", "total=2.5", "total=3.5"], "19": ["total=0.5", "total=1.5"], "20": ["total=0.5", "total=1.5"] };
   const keepId = new Set(["1", "10", "11", "29", "31", "32", "50", "51"]);
   const order = { "1": 0, "10": 1, "11": 2, "18": 3, "29": 4, "19": 5, "20": 6, "31": 7, "32": 8, "50": 9, "51": 10 };
-  const picked = all
-    .filter((m) => keepId.has(String(m.id)) || (keepSpec[String(m.id)] || []).includes(m.specifier))
-    .sort((a, b) => (order[String(a.id)] ?? 99) - (order[String(b.id)] ?? 99))
-    .slice(0, 16);
+  const picked = sport === "football"
+    ? all.filter((m) => keepId.has(String(m.id)) || (keepSpec[String(m.id)] || []).includes(m.specifier))
+        .sort((a, b) => (order[String(a.id)] ?? 99) - (order[String(b.id)] ?? 99)).slice(0, 16)
+    : all.slice(0, 8);
   return {
+    sport,
     eventId: e.eventId || e.id || null,
     home: e.homeTeamName || (e.homeTeam && e.homeTeam.name) || null,
     away: e.awayTeamName || (e.awayTeam && e.awayTeam.name) || null,
@@ -91,6 +101,10 @@ module.exports = async (req, res) => {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
   }
   const url = new URL(req.url, "https://oddsvault.local");
+  const sportParam = (url.searchParams.get("sport") || "football").toLowerCase();
+  if (!Object.hasOwn(SPORTS, sportParam)) {
+    return send(res, 400, { ok: false, error: "sport must be football, basketball, tennis, hockey or darts." });
+  }
   const dateParam = url.searchParams.get("date");
   const daysParam = url.searchParams.get("days");
   const now = Date.now();
@@ -121,21 +135,21 @@ module.exports = async (req, res) => {
     timeline = Math.max(1, Math.min(720, Math.ceil((endMs - now) / 36e5)));
     if (endMs <= now) {
       return send(res, 200, {
-        ok: true, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(),
+        ok: true, sport: sportParam, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(),
         date: dateParam || null, count: 0, totalNum: 0, fixtures: [],
         note: "That day has already passed (WAT).",
       }, "public, s-maxage=300, stale-while-revalidate=600");
     }
   }
 
-  const cacheKey = (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
+  const cacheKey = sportParam + "|" + (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
   const hit = memCache.get(cacheKey);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
     return send(res, 200, hit.body, "public, s-maxage=900, stale-while-revalidate=3600");
   }
   const deadline = Date.now() + 45000; // stay inside the 60s function limit
   try {
-    const first = await fetchPage(timeline, 1, deadline);
+    const first = await fetchPage(sportParam, timeline, 1, deadline);
     if (!first) {
       return send(res, 429, {
         ok: false,
@@ -153,7 +167,7 @@ module.exports = async (req, res) => {
       for (let p = 2; p <= totalPages; p++) {
         if (Date.now() + 7000 > deadline) { pagesFailed += totalPages - p + 1; break; }
         await sleep(5600);
-        const j = await fetchPage(timeline, p, deadline);
+        const j = await fetchPage(sportParam, timeline, p, deadline);
         if (j) { events.push(...collectEvents(j.data)); pagesFetched++; }
         else pagesFailed++;
       }
@@ -161,7 +175,7 @@ module.exports = async (req, res) => {
 
     const byId = new Map();
     for (const e of events) {
-      const f = mapFixture(e);
+      const f = mapFixture(e, sportParam);
       if (f.eventId && f.home && f.away && f.kickoff && !byId.has(f.eventId)) byId.set(f.eventId, f);
     }
     let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 2 * 60 * 1000);
@@ -176,6 +190,7 @@ module.exports = async (req, res) => {
 
     const body = {
       ok: true,
+      sport: sportParam,
       source: "SportyBet NG (unofficial)",
       fetchedAt: new Date().toISOString(),
       date: dateParam || null,

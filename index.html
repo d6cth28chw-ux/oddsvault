@@ -106,6 +106,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .footnav .btn{flex:1 1 30%}
 @media(max-width:480px){.grid2{grid-template-columns:1fr 1fr;gap:10px}.brand{font-size:18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Compact pick rows 2026-12-22: % + odds on club-name line */
+.legrow.compact{padding:9px 0;flex-wrap:nowrap;gap:8px}
+.legrow.compact>.grow{flex:1 1 auto;flex-basis:auto;min-width:0}
+.pickline{display:flex;align-items:center;gap:7px;min-width:0}
+.teams{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-weight:700;font-size:13.5px;line-height:1.25}
+.teams .tname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teams .vs{flex:none;font-size:12px}
+.teams .crest{flex:none}
+.pctsmall{flex:none;font-weight:800;font-size:14px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.odds{min-width:56px;min-height:44px;padding:6px 8px;font-size:14.5px;border-radius:9px;font-variant-numeric:tabular-nums}
+.staticodds{display:grid;place-items:center;background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.pickmeta{margin-top:3px;font-size:12px;line-height:1.4;overflow-wrap:break-word}
+.fxcard{padding:9px 0;border-top:1px solid var(--border)}
+.fxcard .outcome{min-height:62px;padding:7px 6px;gap:1px}
+.fxcard .outcome b{font-size:15px}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -210,8 +226,11 @@ function codePanel(code,msKey,copyStr,oddsNote){
 document.addEventListener("click",function(e){var el=e.target.closest?e.target.closest("[data-copy]"):null;if(el)copyText(el.getAttribute("data-copy"),"Slip copied for "+S.bookie)});
 function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy for "+S.bookie:"generate code";
  return '<button class="ctabar" onclick="go(\'doctor\')">My slip: '+S.my.length+" leg"+(S.my.length>1?"s":"")+", "+fmtO(combined(S.my))+" odds → "+esc(verb)+"</button>"}
-function legRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)});if(i<0)i=POOL.findIndex(function(x){return x.eventId===l.eventId});
- return '<div class="legrow"><div class="grow">'+matchLine(l,30)+'<div class="dim">'+esc(selName(l))+", "+esc(l.league)+", "+kick(l.kickoff)+'</div><div class="small dim">'+esc(l.market)+" · "+riskChip(l.odds)+'</div></div><div><div class="pct">'+Math.round(prob(l.odds)*100)+'%</div><div class="dim small" style="text-align:right">trust '+trust(l.odds)+'/10</div></div><button class="odds'+(inMy(l)?" added":"")+'" aria-label="Add '+esc(selName(l))+' at '+l.odds+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button></div>"}
+function pickRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)});if(i<0)i=POOL.findIndex(function(x){return x.eventId===l.eventId});
+ var meta=opts.meta||(esc(selName(l))+" · "+esc(l.market)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds));
+ var right=opts.static?'<span class="odds staticodds">'+l.odds.toFixed(2)+'</span>':'<button class="odds'+(inMy(l)?" added":"")+'" aria-pressed="'+(inMy(l)?"true":"false")+'" aria-label="'+(inMy(l)?"Remove ":"Add ")+esc(selName(l))+' at '+l.odds.toFixed(2)+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button>";
+ return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,24)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,24)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(prob(l.odds)*100)+'%</span>'+right+'</div><div class="pickmeta dim">'+meta+"</div>"+(opts.after||"")+"</div></div>"}
+function legRow(l,opts){return pickRow(l,opts)}
 function renderShell(){
  var b=bk();S.bookie=b.name;var real=b.mode!=="copy";
  var expl=b.name==="SportyBet"?"Today's slips carry real SportyBet codes, and custom slips can generate a live code. Pick another bookie and slips switch to one-tap copy for that bookie. We remember your choice on this device."
@@ -266,7 +285,7 @@ function slipCard(s,idx){
  '<div class="row" style="align-items:flex-end;margin-top:10px"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(s.odds)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+"</div></div></div>"+
  '<p>'+money(s.stake)+" → <strong>"+money(s.stake*s.odds)+'</strong> potential return if it lands. <span class="dim">That payout is big because the chance is small — read both numbers together.</span></p>'+
  '<h4>Pool\'s riskiest legs</h4><p class="dim small">Highest-odds legs in today\'s researched pool (not necessarily on this slip) — the full slip list loads via the code below.</p>'+
- weakest.map(function(l){return '<div class="legrow"><div class="grow">'+matchLine(l,30)+'<div class="dim">'+esc(selName(l))+" · "+esc(l.market)+", "+kick(l.kickoff)+'</div></div>'+riskChip(l.odds)+'<strong>'+l.odds.toFixed(2)+"</strong></div>"}).join("")+
+ weakest.map(function(l){return pickRow(l,{static:true})}).join("")+
  '<button class="btn full" style="margin-top:12px" onclick="toggleLegs(\''+s.code+'\')">'+(show?"Hide legs":"Show all legs")+"</button>"+
  (show?'<div class="out">This '+s.legs+'-leg slip\'s full leg list is not baked into this public page, and we won\'t invent legs. Load code <strong>'+s.code+'</strong> on SportyBet to see every leg exactly as booked, or copy the slip summary for your bookie.</div>':"")+
  codePanel(s.code,s.code,copyStr,true)+
@@ -370,14 +389,14 @@ function addLive(fi,mi,oi){var f=ovLiveFixtures&&ovLiveFixtures.fixtures[fi];if(
 function liveFixtureCard(f,fi){
  var ex=S.expanded[f.eventId];
  var m1=null,m1i=-1;f.markets.forEach(function(mk,i){if(String(mk.id)==="1"&&m1i<0){m1=mk;m1i=i}});
- var h='<div style="padding:14px 0;border-top:1px solid var(--border)">';
- h+='<div class="row">'+crest(f.home,30)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,30)+"<strong>"+esc(f.away)+"</strong>"+
+ var h='<div class="fxcard">';
+ h+='<div class="row" style="gap:6px">'+crest(f.home,24)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,24)+"<strong>"+esc(f.away)+"</strong>"+
   '<button class="star'+(S.favs.indexOf(f.home)>=0?" on":"")+'" aria-label="Favourite '+esc(f.home)+'" onclick="toggleFav(\''+esc(f.home).replace(/'/g,"\\'")+'\')">'+(S.favs.indexOf(f.home)>=0?"★":"☆")+"</button></div>";
  h+='<div class="dim small">'+esc(leagueTitle(f))+" · "+kick(f.kickoff)+"</div>";
- if(m1)h+='<div class="row" style="margin-top:10px">'+m1.outcomes.map(function(o,oi){
+ if(m1)h+='<div class="row" style="margin-top:6px">'+m1.outcomes.map(function(o,oi){
    var leg={eventId:f.eventId,marketId:String(m1.id),outcomeId:String(o.id)};
    return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+m1i+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,m1,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓ tap to remove":"+ Add")+"</span></button>"}).join("")+"</div>";
- h+='<div class="row" style="margin-top:10px"><button class="btn" onclick="toggleExpand(\''+f.eventId+'\')">'+(ex?"Hide markets":"More markets")+"</button></div>";
+ h+='<div class="row" style="margin-top:6px"><button class="btn" onclick="toggleExpand(\''+f.eventId+'\')">'+(ex?"Hide markets":"More markets")+"</button></div>";
  if(ex){h+=f.markets.map(function(mk,mi){if(mi===m1i)return "";
    return '<div class="small dim" style="margin-top:10px;font-weight:700">'+esc(mk.desc)+(mk.specifier?" · "+esc(mk.specifier.replace("total=","total ")):"")+'</div><div class="row" style="margin-top:6px">'+
     mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),outcomeId:String(o.id)};
@@ -395,12 +414,7 @@ function renderMatchList(){
    (m.league==="all"||m.league.indexOf(l.league)>=0)});
  if(pool.length){
   h+='<div class="fxhead"><h3>Researched free tips</h3><span class="fxmeta">'+dayLabel(targetKey,+m.day||0)+" · "+pool.length+" pick"+(pool.length===1?"":"s")+"</span></div>";
-  h+='<section class="card">'+pool.map(function(l){var i=POOL.indexOf(l);
-   return '<div style="padding:14px 0;border-top:1px solid var(--border)"><div class="row">'+crest(l.home,30)+"<strong>"+esc(l.home)+'</strong><span class="vs">vs</span>'+crest(l.away,30)+"<strong>"+esc(l.away)+"</strong></div>"+
-   '<div class="dim small">'+esc(l.league)+" · "+kick(l.kickoff)+"</div>"+
-   '<div class="row" style="margin-top:8px"><span class="tag solid" style="background:#000;color:#fff;border-color:#000">Free tip: '+esc(selName(l))+'</span><span class="dim small">'+esc(l.market)+"</span>"+riskChip(l.odds)+"</div>"+
-   '<div class="row" style="margin-top:8px"><span class="small dim">Confidence</span><div class="bar"><i style="width:'+(trust(l.odds)*10)+'%"></i></div><span class="small">trust '+trust(l.odds)+"/10 · "+Math.round(prob(l.odds)*100)+"%</span></div>"+
-   '<div class="row" style="margin-top:10px"><button class="outcome'+(inMy(l)?" added":"")+'" onclick="addPool('+i+')"><span class="small dim">'+esc(l.sel)+"</span><b>"+l.odds.toFixed(2)+'</b><span class="small dim">'+(inMy(l)?"Added ✓ tap to remove":"+ Add")+"</span></button></div></div>"}).join("")+"</section>"}
+  h+='<section class="card">'+pool.map(function(l){return pickRow(l,{meta:"Free tip: "+esc(selName(l))+" · "+esc(l.market)+" · "+esc(l.league)+" · "+kick(l.kickoff)+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds)+(inMy(l)?" · Added ✓ tap odds to remove":" · tap odds to add")})}).join("")+"</section>"}
  // Live fixtures for the chosen day, grouped by league section
  if(!ovLiveFixtures||ovLiveFixtures==="loading"){
   h+='<section class="card"><h3>Live fixtures</h3><p class="dim">Loading live SportyBet fixtures for the next two weeks… first load can take a little while; after that, day switching is instant.</p></section>';
@@ -501,7 +515,7 @@ function builderResult(r){
   (r.short?'<p class="amber">Closest honest build: the researched pool runs out before your target. We stopped instead of padding with junk legs.</p>':"")+
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
-  '<h4>Weakest legs</h4>'+weak.map(function(l){return '<div class="legrow"><div class="grow"><strong>'+esc(selName(l))+'</strong><div class="dim small">'+esc(l.home)+" vs "+esc(l.away)+'</div></div>'+riskChip(l.odds)+"<strong>"+l.odds.toFixed(2)+"</strong></div>"}).join("");
+  '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
  if(r.code)h+=codePanel(r.code,r.preset,copyStr,true);
  else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">Copy slip</span></div><p class="dim">Tap Generate live code for a real SportyBet/MSport code, or copy the slip and add the legs on '+esc(S.bookie)+'. Preset targets (2 / 5 / 10 / 100 / 1,000) carry real codes.</p><div id="livecode"></div><div class="row"><button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
@@ -512,11 +526,9 @@ function bankers(){
  var top=sortedPool();
  var h='<div class="label">Bankers & markets</div><h2 class="screen">Highest-trust picks</h2><p class="sub">The strongest researched favourites, ranked by devigged probability. Banker ≠ guaranteed — trust is shown so you can judge.</p>';
  h+='<section class="card"><h3>Live bankers</h3><p class="dim">Top 10 from today\'s researched pool. Tap the odds to add — one pick per match.</p>'+
-  top.slice(0,10).map(function(l){var i=POOL.indexOf(l);
-   return '<div class="legrow"><div class="grow">'+matchLine(l,30)+'<div class="dim">'+esc(selName(l))+", "+esc(l.league)+", "+kick(l.kickoff)+'</div><div class="row" style="margin-top:6px"><div class="bar"><i style="width:'+(trust(l.odds)*10)+'%"></i></div><span class="small dim">trust '+trust(l.odds)+"/10</span></div></div>"+
-   '<div><div class="pct">'+Math.round(prob(l.odds)*100)+'%</div><div class="dim small" style="text-align:right">trust '+trust(l.odds)+'/10</div></div><button class="odds'+(inMy(l)?" added":"")+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button></div>"}).join("")+"</section>";
+  top.slice(0,10).map(function(l){return legRow(l)}).join("")+"</section>";
  h+='<section class="card"><h3>Researched bankers</h3><p class="dim">Same top 10, scored by risk. Lower risk = safer leg, smaller price.</p>'+
-  top.slice(0,10).map(function(l){return '<div class="legrow"><div class="grow"><strong>'+esc(selName(l))+'</strong><div class="dim small">'+esc(l.home)+" vs "+esc(l.away)+" · "+esc(l.market)+'</div></div>'+riskChip(l.odds)+'<span class="dim small">trust '+trust(l.odds)+"/10</span><strong>"+l.odds.toFixed(2)+"</strong></div>"}).join("")+"</section>";
+  top.slice(0,10).map(function(l){return pickRow(l,{static:true})}).join("")+"</section>";
  var boards=[["Over 2.5 goals",function(l){return /Over/.test(l.market)}],["Both teams to score",function(l){return /BTTS|Both/.test(l.market)}],
   ["Double chance",function(l){return l.market==="Double Chance"}],["Corners",function(l){return /Corner/.test(l.market)}],
   ["Scoring teams",function(l){return /Score|Goal/.test(l.market)}]];
@@ -563,7 +575,7 @@ function doctor(){
   '<p>Potential return: <strong id="dret">'+money(S.doc.stake*comb)+'</strong> <span class="dim">(stake included). EV and margin drag say what the payout hides.</span></p>'+
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
-   return '<div class="legrow"><div class="grow"><strong>'+esc(l.home)+" vs "+esc(l.away)+'</strong><div class="dim small">'+esc(l.market)+": "+esc(l.sel)+" · "+esc(l.league||"")+(l.kickoff?" · "+kick(l.kickoff):"")+'</div><div class="small dim">'+Math.round(prob(l.odds)*100)+'% est · trust '+trust(l.odds)+'/10</div></div>'+riskChip(l.odds)+"<strong>"+l.odds.toFixed(2)+'</strong><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'}).join("")+
+   return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
   (bk().mode==='copy'?codePanel(null,null,copyStr,false):'')+'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>'+
   '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
  return h}

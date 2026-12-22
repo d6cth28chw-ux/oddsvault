@@ -233,6 +233,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 html,body{overscroll-behavior-y:auto}
 #ptr{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translate(-50%,-70px);z-index:40;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
 
+.livelabel{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1;vertical-align:middle}
+.scorebox .livelabel{display:flex;width:100%;margin-top:3px}
+.fxmeta.livecount{display:inline-flex;align-items:center;gap:6px;line-height:1}
+.fxhead{align-items:center}
+.quickbtn .qsub.livelabel{color:#ff4d4d}
+.livedot{vertical-align:middle}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -561,7 +567,7 @@ function quickTiles(){
   compare:'<path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 12l4 4-4 4"/><path d="M21 16H8"/>'};
  function tile(cls,onclick,title,sub,extra){return '<button class="quickbtn" onclick="'+onclick+'"><span class="qicon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icons[cls]+'</svg></span><b>'+title+'</b><span class="qsub">'+sub+'</span>'+(extra||"")+'</button>'}
  return '<div class="quickgrid">'+
-  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":liveN+" live now",firstLive?'<span class="qcrests">'+crest(firstLive.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
+  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":'<span class="livelabel"><span class="livedot"></span>'+liveN+' live now</span>',firstLive?'<span class="qcrests">'+crest(firstLive.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
   tile("slips","go('myslips')","My Slips",saved?saved+" saved slip"+(saved>1?"s":"")+" · track legs":"Save slips, track legs")+
   tile("search","go('search')","Search","Team · league · market")+
   tile("compare","compare4Go('ladder',2)","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet")+
@@ -1733,11 +1739,11 @@ function live(){
   var groups={},order=[];
   ovLiveScores.scores.forEach(function(sc){var t=(sc.country?sc.country+" · ":"")+(sc.league||"Live");if(!groups[t]){groups[t]=[];order.push(t)}groups[t].push(sc)});
   order.forEach(function(t){
-   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount"><span class="livedot"></span> '+groups[t].length+' live</span></div><section class="card">'+
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount livelabel"><span class="livedot"></span>'+groups[t].length+' live</span></div><section class="card">'+
    groups[t].map(function(sc){
     return '<div class="liverow"><div class="grow">'+stackedTeams(sc.home,sc.away,S.liveSport,22)++
     '<div class="dim small"><span class="livemin'+minFlashCls(sc)+'">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
-    '<div class="scorebox big'+flashCls(sc)+'"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livedot"></span> LIVE')+"</span></div>"+
+    '<div class="scorebox big'+flashCls(sc)+'"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livelabel"><span class="livedot"></span>LIVE</span>')+"</span></div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
  }
  return h+mySlipBar()}

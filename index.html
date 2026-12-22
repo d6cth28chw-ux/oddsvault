@@ -516,7 +516,7 @@ function addLive(fi,mi,oi){var f=ovLiveFixtures&&ovLiveFixtures.fixtures[fi];if(
   sel:o.desc,odds:o.odds,kickoff:f.kickoff})}
 function liveMarketName(f,mk){var id=String(mk.id),tot=mk.specifier?mk.specifier.replace("total=",""):"";
  if(id==="219"||id==="186")return "Winner";
- if(id==="18"&&f.sport&&f.sport!=="football")return "Total "+(f.sport==="basketball"?"points":f.sport==="tennis"?"games":f.sport==="darts"?"legs":"goals")+" Over/Under "+tot;
+ if((id==="18"||id==="189")&&f.sport&&f.sport!=="football")return "Total "+(f.sport==="basketball"?"points":f.sport==="tennis"?"games":f.sport==="darts"?"legs":"goals")+" Over/Under "+tot;
  if(id==="19")return f.home+" goals Over/Under "+tot;
  if(id==="20")return f.away+" goals Over/Under "+tot;
  if(id==="29")return "Both Teams To Score";
@@ -570,7 +570,7 @@ function predCandidates(f){
    var q=devigProbs(mk);
    if(id==="219"||id==="186"){var fav=q[0]>=q[1]?0:1,favName=fav===0?f.home:f.away,oppName=fav===0?f.away:f.home;
     push("result",mi,fav,q[fav],"Prices make "+favName+" favourites to beat "+oppName+": about "+Math.round(q[fav]*100)+"% on prices. Price-based only — no form research on this sport yet.")}
-   else if(id==="18"){mk.outcomes.forEach(function(o,oi){
+   else if((id==="18"||id==="189")&&f.sport!=="hockey"){mk.outcomes.forEach(function(o,oi){
     push("totals",mi,oi,q[oi],/over/i.test(o.desc)?"The totals market is priced for a high-scoring match.":"The totals market is priced for a low-scoring match.")})}
   })}
  return cands}

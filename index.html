@@ -91,6 +91,7 @@ h1:focus,h2:focus,h3:focus,h4:focus{outline:none}
 .card{padding:14px;border-radius:14px}.hero{padding:16px;border-radius:18px}
 .btn{min-height:44px;padding:9px 14px;font-size:14px;line-height:1.3}
 .chip{min-height:44px;padding:6px 14px;font-size:13.5px;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.quickchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.quickchips .chip{min-height:38px;padding:5px 12px;font-size:13px}.stepper{display:flex;align-items:center;gap:10px}.stepper .stepbtn{width:48px;height:48px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:22px;font-weight:700;color:var(--text)}.stepper .stepval{font-size:20px;font-weight:800;min-width:44px;text-align:center}.autonote{font-size:13px;color:var(--muted,#667);margin:4px 0 0}
 .tag{min-height:32px;font-size:13px}.pilltag{min-height:36px;font-size:13px}
 .menuitem{min-height:48px;font-size:14px;padding:12px 14px}
 .grid2>*{min-width:0}.stat{min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px}
@@ -729,7 +730,7 @@ function toggleMenu(){S.menu=!S.menu;renderShell()}
 var TABS=["home","picks","live","myslips","search","matches","builder","bankers","tools","doctor","record","guide"];
 function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
 function pane(tab){var el=$("pane-"+tab);if(!el){el=document.createElement("div");el.id="pane-"+tab;el.className="tabpane";$("screen").appendChild(el)}return el}
-function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
+function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){if(el.dataset&&el.dataset.auto==="1"&&el.dataset.edited!=="1")return;S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
 function restoreInputs(){Object.keys(S.inputs).forEach(function(id){if(id==="bmaxlegs"||id==="custom"||id==="bmintrust")return;var el=$(id);if(!el)return;if(el.tagName==="DETAILS")el.open=!!S.inputs[id];else if(el.type==="checkbox")el.checked=!!S.inputs[id];else if(el.value!==String(S.inputs[id]))el.value=S.inputs[id]})}
 function restoreLivePanels(){Object.keys(S.livePanels).forEach(function(id){var el=$(id);if(el)el.innerHTML=S.livePanels[id]})}
 function clearLivePanels(){S.livePanels={}}
@@ -1255,11 +1256,11 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
  h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.length+' checked for '+LADDER_DATE+'. <strong>Plus safest-gated live markets:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" picks (goals, BTTS, DNB, team goals, clean sheet, win either half) clearing our bar":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
-  '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Custom e.g. 10k, 1m" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
+  '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Optional custom e.g. 10k" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
   '<p class="dim small">Target odds = total odds you want. <strong>2 to 5 odds is the safest zone.</strong> Bigger targets need more games, and every extra game cuts your chance.</p>'+(b.target>10?'<div class="out"><strong>Warning:</strong> '+fmtO(b.target)+' odds is '+(b.target>=100?'a lottery ticket — not recommended for protecting money':'risky')+'. The estimated chance will be shown on the built slip before any code. Stake very small, or choose 2 to 5 odds instead.</div>':"")+
-  '<div class="grid2"><div><label class="f" for="bsport">Sport</label><select id="bsport" onchange="setB(\'sport\',this.value)">'+["football","basketball","tennis","hockey","darts"].map(function(s){return '<option'+(b.sport===s?" selected":"")+">"+s+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f" for="brisk">Risk</label><select id="brisk" onchange="setB(\'risk\',this.value)">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<option value="'+r[0]+'"'+(b.risk===r[0]?" selected":"")+">"+r[1]+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f" for="bmaxlegs">Max games (legs)</label><input type="number" id="bmaxlegs" min="1" max="40" value="'+b.maxLegs+'" onchange="S.b.maxLegs=Math.max(1,Math.min(40,Math.round(+this.value)||5));S.b.notice=\"Max games set by you to \"+S.b.maxLegs+\". Builder will not use more than that.\";render(false)"></div>'+
+  '<div><label class="f">Sport</label><div class="chips">'+["football","basketball","tennis","hockey","darts"].map(function(s){return '<button class="chip'+(b.sport===s?" on":"")+'" aria-pressed="'+(b.sport===s)+'" onclick="setB(\'sport\',\''+s+'\')">'+chipIcon(s)+s+'</button>'}).join("")+'</div></div>'+
+  '<div class="grid2"><div><label class="f">Risk</label><div class="chips">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<button class="chip'+(b.risk===r[0]?" on":"")+'" aria-pressed="'+(b.risk===r[0])+'" onclick="setB(\'risk\',\''+r[0]+'\')">'+r[1]+'</button>'}).join("")+'</div></div>'+
+  '<div><label class="f">Max games (legs)</label><div class="stepper"><button class="stepbtn" aria-label="Fewer games" onclick="stepLegs(-1)">−</button><span class="stepval" id="bmaxlegs">'+b.maxLegs+'</span><button class="stepbtn" aria-label="More games" onclick="stepLegs(1)">+</button></div><div class="quickchips">'+[3,5,8,10,20].map(function(n){return '<button class="chip'+(b.maxLegs===n?" on":"")+'" onclick="setLegs('+n+')">'+n+'</button>'}).join("")+'</div></div>'+
   '<div><label class="f" for="bleague">League filter</label><select id="bleague" onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div></div>"+
   '<label class="f">Strategy</label><p class="dim small">Strategy decides pick order and wins if it disagrees with Risk. Risk only caps single-leg odds (Safe ≤1.60, Balanced ≤2.50, Bold no cap); Safest/Banker already pick shortest-first. Safest also tries every leg count up to your max and keeps the highest-chance build that reaches at least 85% of target.</p><div class="grid2">'+
   [["safest","Safest (default)","Highest estimated-chance games first, fewest legs. Smallest payout, highest chance."],
@@ -1278,6 +1279,10 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
  if(b.result)h+=builderResult(b.result);
  h+=mySlipBar();return h}
 function setB(k,v){if(k==="target"){applyTarget(v,false)}else{S.b[k]=v}render(false)}
+function setLegs(n){S.b.maxLegs=Math.max(1,Math.min(40,n));S.b.notice="Max games set to "+S.b.maxLegs+". Builder will not use more than that.";render(false)}
+function stepLegs(d){setLegs(S.b.maxLegs+d)}
+function quickSet(id,v){var e=$(id);if(!e)return;e.value=v;e.dataset.edited="1";e.dispatchEvent(new Event("input",{bubbles:true}));calcAll()}
+function pasteCode(id,fn){function done(t){var e=$(id);if(e&&t){e.value=String(t).trim().toUpperCase();fn()}}if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(done).catch(function(){toast("Tap the box and paste your code")})}else toast("Tap the box and paste your code")}
 function toggleType(t){var i=S.b.types.indexOf(t);if(i>=0)S.b.types.splice(i,1);else S.b.types.push(t);render(false)}
 function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S.b.chat=q;
  if(/(^|\s)-\s*\d/.test(q)){S.b.result={error:"Negative odds do not exist — tell me a positive target like \"3 odds safe\" or \"10k safe\"."};render(false);return}
@@ -1486,20 +1491,20 @@ function doctor(){
  "<strong>Risky legs</strong> (under 70% estimated chance) are flagged. Tap <strong>Make safer</strong> to remove them all at once and see your chance before and after.",
  "<strong>Boost</strong> drops the weakest game. <strong>Split</strong> cuts the slip in two. <strong>Optimise</strong> removes high-risk games. <strong>Merge</strong> joins a second code into your slip.",
  "Happy with it? Tap <strong>Generate code</strong>, copy it, paste in your bookie and check every game."]);
-h+='<section class="card">'+cardHead("doctor","pink","Code Doctor & tools","Audit a code, then fix, boost, split or merge it.")+'<label class="f" for="dcode">Booking code</label><div class="row"><div class="grow"><input type="text" id="dcode" onkeydown="if(event.key===\'Enter\')runAudit()" placeholder="e.g. WY4CAN" style="text-transform:uppercase"></div><button class="btn blue" onclick="runAudit()">Audit</button></div>';
+h+='<section class="card">'+cardHead("doctor","pink","Code Doctor & tools","Audit a code, then fix, boost, split or merge it.")+'<label class="f" for="dcode">Booking code — paste it, we audit automatically</label><div class="row"><div class="grow"><input type="text" id="dcode" onkeydown="if(event.key===\'Enter\')runAudit()" onpaste="setTimeout(runAudit,60)" placeholder="Paste code e.g. WY4CAN" style="text-transform:uppercase"></div><button class="btn" onclick="pasteCode(\'dcode\',runAudit)">Paste</button><button class="btn blue" onclick="runAudit()">Audit</button></div>';
  if(S.doc.audit){var a=S.doc.audit;
   if(a.type==="slip")h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(a.est)+'\nWeakness: average game risk '+a.fragility+'/100. '+(a.slip.legs>20?"This is a lottery ticket — the payout is huge because the chance is tiny.":"A researched ticket; still not a guarantee.")+'\nFull leg list loads via the code on SportyBet.</div>';
   else if(a.legs)h+='<div class="out"><strong>Code '+a.code+'</strong> — '+a.legs.length+' legs · combined odds '+fmtO(combined(a.legs))+' · estimated chance '+pct(estProb(a.legs))+'\nWeakest leg: '+esc(selName(a.legs.slice().sort(function(x,y){return y.odds-x.odds})[0]))+'.</div><button class="btn blue" style="margin-top:10px" onclick="loadAudit()">Load & fix this slip</button>';
   else if(a.type==="msport"&&a.slip)h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — MSport code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(slipEst(a.slip.legs,a.slip.odds))+'.</div>';
   else h+='<div class="out">Code <strong>'+esc(a.code)+'</strong> is not a baked OddsVault code. Tap Audit to read it live from '+(S.bookie==="MSport"?"MSport":"SportyBet")+' — we will not invent its legs.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
  h+='<div class="row" style="margin-top:14px"><button class="btn blue" onclick="makeSafer()">Make safer: remove risky legs (&lt;70%)</button><button class="btn" onclick="boost()">Boost: drop weakest leg</button><button class="btn" onclick="splitSlip()">Split slip</button><button class="btn" onclick="optimise()">Optimise</button><button class="btn" onclick="exportSlip()">Export</button><button class="btn" onclick="slipImage()">Slip image</button></div>'+
-  '<label class="f" for="mcode">Merge a second code into my slip</label><div class="row"><div class="grow"><input type="text" id="mcode" onkeydown="if(event.key===\'Enter\')mergeCode()" placeholder="Second booking code" style="text-transform:uppercase"></div><button class="btn" onclick="mergeCode()">Merge</button></div>'+
+  '<label class="f" for="mcode">Merge a second code into my slip</label><div class="row"><div class="grow"><input type="text" id="mcode" onkeydown="if(event.key===\'Enter\')mergeCode()" onpaste="setTimeout(mergeCode,60)" placeholder="Paste second code" style="text-transform:uppercase"></div><button class="btn" onclick="pasteCode(\'mcode\',mergeCode)">Paste</button><button class="btn" onclick="mergeCode()">Merge</button></div>'+
   (S.doc.msg?'<div class="out">'+esc(S.doc.msg)+"</div>":"")+(S.doc.prev?'<button class="btn" style="margin-top:8px" onclick="undoSlip()">Undo — restore previous slip</button>':"")+"</section>";
  h+='<section class="card"><h3>Add a leg by hand</h3><div class="grid2"><div><label class="f" for="mh">Match</label><input type="text" id="mh" placeholder="Home vs Away"></div>'+
   '<div><label class="f" for="mm">Market</label><select id="mm"><option>1X2</option><option>Double Chance</option><option>Over 2.5</option><option>BTTS</option><option>Corners</option><option>Other</option></select></div>'+
-  '<div><label class="f" for="ms">Selection</label><input type="text" id="ms" placeholder="e.g. Home"></div>'+
-  '<div><label class="f" for="mo">Odds</label><input type="number" id="mo" min="1.01" step="0.01" placeholder="1.85"></div>'+
-  '<div style="grid-column:1/-1"><label class="f" for="mp">Your estimated chance % (optional)</label><input type="number" id="mp" min="1" max="99" placeholder="e.g. 55"></div></div>'+
+  '<div><label class="f" for="ms">Selection</label><input type="text" id="ms" value="Home"><div class="quickchips">'+["Home","Draw","Away","Over 2.5","BTTS Yes"].map(function(x){return '<button class="chip" onclick="document.getElementById(\'ms\').value=\''+x+'\'">'+x+'</button>'}).join("")+'</div></div>'+
+  '<div><label class="f" for="mo">Odds</label><input type="number" id="mo" min="1.01" step="0.01" value="1.85"><div class="quickchips">'+[1.2,1.5,1.85,2,3].map(function(x){return '<button class="chip" onclick="document.getElementById(\'mo\').value='+x+'">'+x+'</button>'}).join("")+'</div></div>'+
+  '<div style="grid-column:1/-1"><label class="f" for="mp">Your estimated chance: <span id="mpv">auto from odds</span></label><input type="range" id="mp" min="1" max="99" value="54" oninput="document.getElementById(\'mpv\').textContent=this.value+\'%\';this.dataset.touched=1"><p class="autonote">Leave the slider alone and we estimate chance from the odds automatically.</p></div></div>'+
   '<button class="btn blue" style="margin-top:12px" onclick="manualAdd()">Add leg</button></section>';
  if(!S.my.length){h+='<section class="card"><h3>My slip is empty</h3><p class="dim">Add legs from Matches, Bankers or the Builder, paste a code above, or add a leg by hand — then the Doctor scores it here.</p><div class="row"><button class="btn blue" onclick="go(\'matches\')">Browse matches</button><button class="btn" onclick="go(\'builder\')">Open Builder</button></div></section>';return h}
  h+='<section class="card"><h3>My slip audit — '+S.my.length+' legs</h3><div class="statgrid">'+
@@ -1507,7 +1512,7 @@ h+='<section class="card">'+cardHead("doctor","pink","Code Doctor & tools","Audi
   '<div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(est)+'</b></div>'+
   '<div class="stat"><span class="dim small">Expected value</span><b class="'+(ev>=0?"":"red")+'">'+(ev>=0?"+":"")+(ev*100).toFixed(1)+'%</b></div>'+
   '<div class="stat"><span class="dim small">Bookmaker margin cost</span><b>'+(drag*100).toFixed(1)+"%</b></div></div>"+
-  '<label class="f" for="dstake">Stake (₦)</label><input type="number" id="dstake" min="0" value="'+S.doc.stake+'" oninput="S.doc.stake=+this.value||0;document.getElementById(\'dret\').textContent=money(S.doc.stake*'+comb+')">'+
+  '<label class="f" for="dstake">Stake (₦) — tap an amount</label><div class="quickchips">'+[10,50,100,500,1000,5000].map(function(n){return '<button class="chip'+(S.doc.stake===n?" on":"")+'" onclick="S.doc.stake='+n+';render(false)">₦'+n.toLocaleString()+'</button>'}).join("")+'</div><input type="number" id="dstake" min="0" value="'+S.doc.stake+'" oninput="S.doc.stake=+this.value||0;document.getElementById(\'dret\').textContent=money(S.doc.stake*'+comb+')">'+
   '<p>Potential return: <strong id="dret">'+money(S.doc.stake*comb)+'</strong> <span class="dim">(stake included). Expected value and margin cost show what the payout hides.</span></p>'+
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
@@ -1570,7 +1575,7 @@ function manualAdd(){clearLivePanels();var match=$("mh").value.trim(),odds=parse
  if(!match||!(odds>1)||odds>=1000){toast("Enter a match and odds above 1.00");return}
  var parts=match.split(/\s+vs\.?\s+/i);
  if(parts.length<2||!parts[0].trim()||!parts[1].trim()){toast("Write the match as Home vs Away");return}
- var sel=$("ms").value.trim()||"Home",p=parseFloat($("mp").value);
+ var sel=$("ms").value.trim()||"Home",p=$("mp").dataset.touched?parseFloat($("mp").value):NaN;
  if(p&&!(p>0&&p<100)){toast("Estimated chance must be between 1 and 99%");return}
  var home=parts[0].trim(),away=parts[1].trim();
  if(S.my.some(function(x){return x.home.toLowerCase()===home.toLowerCase()&&x.away.toLowerCase()===away.toLowerCase()})){toast("That match is already on your slip — one pick per match");return}
@@ -1583,15 +1588,23 @@ function saferSwap(i){var cur=S.my[i];if(!cur)return;clearLivePanels();
  S.my[i]=cand;saveMy();S.doc.msg="Swapped "+selName(cur)+" @ "+cur.odds.toFixed(2)+" for safer "+selName(cand)+" @ "+cand.odds.toFixed(2)+" (trust "+trust(cand.odds)+"/10).";render(false)}
 function clearSlip(){clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
 function toolCard(id,title,desc,fields){var m={devig:["percent","blue"],ev:["target","green"],acca:["slips","violet"],conv:["compare","teal"],ret:["calc","amber"],hedge:["shield","pink"],dutch:["chart","orange"],kelly:["sliders","red"]}[id]||["calc","blue"];return '<section class="card">'+cardHead(m[0],m[1],title,"")+'<p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'"></div></section>'}
-function num(id,label,val,step){return '<label class="f" for="'+id+'">'+label+'</label><input type="number" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="calcAll()">'}
-function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" id="'+id+'" value="'+val+'" oninput="calcAll()">'}
+function quickChips(id,vals,fmt){return '<div class="quickchips">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+'</button>'}).join("")+'</div>'}
+function num(id,label,val,step){var extra="";
+ if(/stake|bank/.test(id))extra=quickChips(id,[10,50,100,500,1000,5000],function(v){return "₦"+v.toLocaleString()});
+ else if(/odds|dec|back|lay/.test(id))extra=quickChips(id,[1.5,2,3,5,10]);
+ else if(/prob/.test(id))extra='<input type="range" min="1" max="99" value="'+Math.round(val)+'" aria-label="'+label+' slider" oninput="quickSet(\''+id+'\',this.value)">';
+ else if(/days/.test(id))extra=quickChips(id,[7,14,30]);
+ else if(/frac/.test(id))extra=quickChips(id,[0.1,0.25,0.5]);
+ else if(/comm/.test(id))extra=quickChips(id,[0,2,5],function(v){return v+"%"});
+ return '<label class="f" for="'+id+'">'+label+'</label>'+extra+'<input type="number" data-auto="1" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="this.dataset.edited=1;calcAll()">'}
+function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" data-auto="1" id="'+id+'" value="'+val+'" oninput="this.dataset.edited=1;calcAll()">'}
 /* Compare 4 real-code bookies live. */
 function compareCard(){
- var opts=LADDER.map(function(p){return '<option value="'+p.target+'">Today\'s '+p.target+' odds pick</option>'}).join("");
+ if(!S.cmpTarget)S.cmpTarget=2;if(S.my.length&&S.cmpSource==="ladder"&&!S.cmpTouched)S.cmpSource="my";
+ var opts=LADDER.map(function(p){return '<option value="'+p.target+'"'+(S.cmpTarget===p.target?" selected":"")+'>Today\'s '+p.target+' odds pick</option>'}).join("");
  return '<section class="card" id="compare">'+cardHead("compare","green","Compare 4 real-code bookies — live","SportyBet · MSport · Paripesa · 22Bet")+
  '<p class="dim">Same games, four real prices: <strong>SportyBet, MSport, Paripesa, 22Bet</strong>. Higher combined odds = bigger payout for same stake. We mint/read real codes and show unmatched legs honestly.</p>'+
- '<label class="f" for="cmp-source">Slip to compare</label><select id="cmp-source" onchange="S.cmpSource=this.value">'+
- '<option value="ladder">Today\'s pick below</option><option value="builder">Builder slip</option><option value="my">My current slip</option></select>'+
+ '<label class="f">Slip to compare</label><div class="chips">'+[["ladder","Today's pick"],["builder","Builder slip"],["my","My slip ("+S.my.length+")"]].map(function(o){return '<button class="chip'+(S.cmpSource===o[0]?" on":"")+'" aria-pressed="'+(S.cmpSource===o[0])+'" onclick="S.cmpSource=\''+o[0]+'\';S.cmpTouched=1;render(false)">'+o[1]+'</button>'}).join("")+'</div><select id="cmp-source" hidden><option value="'+S.cmpSource+'" selected>'+S.cmpSource+'</option></select>'+
  '<label class="f" for="cmp-pick">Today\'s pick</label><select id="cmp-pick" onchange="S.cmpTarget=+this.value">'+opts+'</select>'+
  '<div class="row" style="margin-top:10px"><button class="btn blue" onclick="comparePick()">Compare live prices</button></div>'+
  '<div id="cmp-out" style="margin-top:10px"><p class="dim small">Tap Compare — prices and codes are checked live. Other bookies stay copy-slip; we will not invent prices for them.</p></div></section>'}
@@ -1635,8 +1648,13 @@ function comparePick(){
 }
 
 function tools(){
- var h=secHead("calc","amber","Tools","Your odds toolkit","The maths other tip sites hide. Run any price through these before you stake.",hchip("8 calculators","amber")+hchip("Compare 4 bookies","green")+hchip("Answers update as you type","blue"));
- h+=helpBox("tools","Tools are simple calculators. Type numbers, answers update at once. Nothing is staked here.",[
+ var lad2=LADDER.filter(function(x){return x.target===2})[0]||LADDER[0];
+ var autoOdds=S.my.length?+combined(S.my).toFixed(2):lad2.combined;
+ var autoProb=S.my.length?Math.max(1,Math.min(99,Math.round(estProb(S.my)*100))):Math.max(1,Math.min(99,Math.round(100/autoOdds*0.95)));
+ var autoLegs=S.my.length?S.my.map(function(l){return l.odds.toFixed(2)}).join(", "):sortedPool().slice(0,4).map(function(l){return l.odds.toFixed(2)}).join(", ");
+ var autoSrc=S.my.length?"your current slip ("+S.my.length+" legs)":"today's 2-odds safest pick";
+ var h=secHead("calc","amber","Tools","Your odds toolkit","Pre-filled from "+autoSrc+". Tap chips or slide — typing only if you want a custom figure.",hchip("8 calculators","amber")+hchip("Compare 4 bookies","green")+hchip("Auto-filled · tap, don't type","blue"));
+ h+=helpBox("tools","Tools are simple calculators, pre-filled for you. Tap chips or slide; answers update at once. Nothing is staked here.",[
  "<strong>Fair chance:</strong> removes bookmaker margin to show the true chance behind odds.",
  "<strong>Is this price worth it?</strong> compares your chance estimate with the odds. Negative = skip.",
  "<strong>Accumulator chance:</strong> total odds and real chance for a list of games.",
@@ -1650,19 +1668,19 @@ h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(
  h+=toolCard("devig","Fair chance calculator","Bookmaker odds include their margin (profit). Enter every outcome's odds, comma-separated, to see the fair chance of each.",
    txt("dv-odds","Market odds (all outcomes)","1.85, 3.60, 4.20"));
  h+=toolCard("ev","Is this price worth it?","Expected value: on average, does this price make or lose money at your estimated chance? Positive = worth it, negative = skip.",
-   num("ev-odds","Odds",2.10)+num("ev-prob","Your estimated chance %",52)+num("ev-stake","Stake (₦)",1000));
+   num("ev-odds","Odds (auto)",autoOdds)+num("ev-prob","Estimated chance % (auto)",autoProb)+num("ev-stake","Stake (₦)",S.doc.stake||100));
  h+=toolCard("acca","Accumulator chance","Type each game\'s odds. See total odds and the real chance that every game wins.",
-   txt("ac-odds","Leg odds, comma-separated","1.20, 1.35, 1.50, 1.80"));
+   txt("ac-odds","Leg odds (auto from "+autoSrc+")",autoLegs));
  h+=toolCard("conv","Odds converter","Change decimal odds (like 2.50) to fractional and American odds, and see the chance they imply.",
-   num("cv-dec","Decimal odds",2.50));
+   num("cv-dec","Decimal odds (auto)",autoOdds));
  h+=toolCard("ret","Returns calculator","Type your stake and odds. See total return and profit if it wins.",
-   num("rt-stake","Stake (₦)",500)+num("rt-odds","Odds",5.01));
+   num("rt-stake","Stake (₦)",S.doc.stake||100)+num("rt-odds","Odds (auto)",autoOdds));
  h+=toolCard("hedge","Lock in a result (hedge)","Already bet and want to lock in profit either way? This shows the lay stake that balances win and lose.",
    num("hg-stake","Back stake (₦)",1000)+num("hg-back","Back odds",3.00)+num("hg-lay","Lay odds",2.80)+num("hg-comm","Exchange commission %",5));
  h+=toolCard("dutch","Split stake across outcomes","Split one stake across outcomes so the return is the same whichever wins. Also spots true arbitrage (guaranteed profit). ",
    txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",10000));
  h+=toolCard("kelly","How much to stake (Kelly)","Suggests a stake size from your chance estimate. Full Kelly is aggressive — use a small fraction like 0.25.",
-   num("ke-bank","Bankroll (₦)",50000)+num("ke-odds","Odds",2.10)+num("ke-prob","Your estimated chance %",52)+num("ke-frac","Kelly fraction (0–1)",0.25));
+   num("ke-bank","Bankroll (₦)",10000)+num("ke-odds","Odds (auto)",autoOdds)+num("ke-prob","Estimated chance % (auto)",autoProb)+num("ke-frac","Kelly fraction (0–1)",0.25));
  h+=compareCard();
  h+='<section class="card">'+cardHead("chart","violet","Rollover ladder simulator","See the ladder if every day won — and why it usually stops early.")+'<p class="dim">Hypothetical: every day wins, odds taper as the pot grows, and 50% is banked each time the pot crosses ₦100,000 (twice, then banked money stays locked). Real rollovers usually die — that is the point of the taper.</p>'+
   num("ro-start","Starting pot (₦)",70)+num("ro-days","Days",30)+num("ro-odds","Starting daily odds target",5)+

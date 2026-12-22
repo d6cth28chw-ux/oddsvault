@@ -1479,7 +1479,7 @@ function setLiveSport(v){S.liveSport=v;ovLiveScores=null;render(false);fetchLive
 function live(){
  fetchLiveScores(false);
  var sports=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"]];
- var h='<div class="label">Live scores</div><h2 class="screen">Live now</h2><p class="sub">Scores and minutes from the ESPN public scoreboard — major leagues covered best; small leagues may be missing. Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
+ var h='<div class="label">Live scores</div><h2 class="screen">Live now</h2><p class="sub">Scores and minutes from SportyBet live (ESPN backup if it is busy). Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
  h+='<div class="rail">'+sports.map(function(sp){return '<button class="chip'+((S.liveSport||"football")===sp[0]?" on":"")+'" onclick="setLiveSport(\''+sp[0]+'\')">'+sp[1]+"</button>"}).join("")+'</div>';
  h+='<div class="row"><button class="btn blue" onclick="fetchLiveScores(true)">Refresh scores</button><span class="dim small">'+(ovLiveScores&&ovLiveScores.fetchedAt?"Updated "+kick(Date.parse(ovLiveScores.fetchedAt)):"")+"</span></div>";
  var tracked=[];

@@ -262,8 +262,8 @@ function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=St
  if(/goals over\/under/i.test(m)){var tgTeam=m.replace(/goals over\/under/i,"").replace(/[0-9.]+\s*$/,"").trim();var tg=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9.]+)/)||[])[1];if(tg)return /over/i.test(sel)?(tgTeam+" to score "+(Math.floor(+tg)+1)+"+ goals"):(tgTeam+" to score "+Math.floor(+tg)+" or fewer goals")}
  if(/both teams/i.test(m)||/gg\/ng/i.test(m))return /^(yes|gg)$/i.test(sel.trim())?"Both teams to score":"At least one team not to score";
  var tot=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9.]+)/)||[])[1];
- if(/over/i.test(sel)||/over/i.test(m))return tot?("Over "+tot+" goals — "+(Math.floor(+tot)+1)+"+ goals in the match"):sel;
- if(/under/i.test(sel)||/under/i.test(m))return tot?("Under "+tot+" goals — "+Math.floor(+tot)+" or fewer goals in the match"):sel;
+ if(/^under/i.test(sel))return tot?("Under "+tot+" goals — "+Math.floor(+tot)+" or fewer goals in the match"):sel;
+ if(/^over/i.test(sel))return tot?("Over "+tot+" goals — "+(Math.floor(+tot)+1)+"+ goals in the match"):sel;
  if(/both teams/i.test(m)||/btts/i.test(m))return /yes/i.test(sel)?"Both teams to score":"At least one team not to score";
  if(/draw no bet/i.test(m))return selName(l)+" to win (stake back if draw)";
  return selName(l)+(m?" — "+m:"")}

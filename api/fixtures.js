@@ -62,7 +62,7 @@ function mapFixture(e) {
   const picked = all
     .filter((m) => keepId.has(String(m.id)) || (keepSpec[String(m.id)] || []).includes(m.specifier))
     .sort((a, b) => (order[String(a.id)] ?? 99) - (order[String(b.id)] ?? 99))
-    .slice(0, 14);
+    .slice(0, 16);
   return {
     eventId: e.eventId || e.id || null,
     home: e.homeTeamName || (e.homeTeam && e.homeTeam.name) || null,

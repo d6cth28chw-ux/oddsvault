@@ -14,6 +14,13 @@ const ALIAS = {
   "Sporting": "Sporting CP", "Porto": "Porto", "Braga": "SC Braga",
   "Leicester": "Leicester City", "Luton": "Luton Town",
   "Huddersfield": "Huddersfield Town", "Galatasaray Istanbul": "Galatasaray",
+  "Tottenham": "Tottenham Hotspur", "Brighton": "Brighton and Hove Albion",
+  "Brighton & Hove Albion": "Brighton and Hove Albion", "Leeds": "Leeds United",
+  "Newcastle": "Newcastle United", "Nottm Forest": "Nottingham Forest",
+  "West Ham": "West Ham United", "Ipswich": "Ipswich Town",
+  "Bournemouth": "AFC Bournemouth", "Man United": "Manchester United",
+  "Sheff Utd": "Sheffield United", "Sheff Wed": "Sheffield Wednesday",
+  "QPR": "Queens Park Rangers", "Spurs": "Tottenham Hotspur",
 };
 const SPORT_DB = { // OddsVault sport -> TheSportsDB strSport values accepted
   football: ["Soccer"], basketball: ["Basketball"], hockey: ["Ice Hockey"],
@@ -28,6 +35,7 @@ const SPORT_DB = { // OddsVault sport -> TheSportsDB strSport values accepted
 const COLLEGE_SPORTS = ["Basketball", "American Football", "Ice Hockey", "Baseball"];
 const PLAYER_SPORTS = { tennis: "Tennis", darts: "Darts", golf: "Golf", snooker: "Snooker", mma: "Fighting", boxing: "Fighting", badminton: "Badminton", "table tennis": "Table Tennis" };
 const ESPN_TEAMS = {
+  football: ["soccer/eng.1", "soccer/eng.2", "soccer/esp.1", "soccer/ita.1", "soccer/ger.1", "soccer/fra.1"],
   basketball: ["basketball/nba", "basketball/mens-college-basketball", "basketball/womens-college-basketball", "basketball/wnba"],
   hockey: ["hockey/nhl"],
   baseball: ["baseball/mlb"],
@@ -132,7 +140,7 @@ async function lookup(name, sport) {
     return null; // never fall back to a team badge for a player sport
   }
   // ESPN exact logo (covers NCAA nicknames TheSportsDB lacks).
-  const espn = await espnLogo(sport, name).catch(() => null);
+  const espn = await espnLogo(sport, query).catch(() => null) || await espnLogo(sport, name).catch(() => null);
   if (espn) return { ...espn, kind: "team" };
   const accepted = SPORT_DB[sport] || null;
   const tries = [query, query.replace(/\s+(FC|SK|SC|AFC)$/i, "")];

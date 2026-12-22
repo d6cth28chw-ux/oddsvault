@@ -107,8 +107,8 @@ module.exports = async (req, res) => {
     }
     fromKey = toKey = dateParam;
   } else if (daysParam) {
-    const days = Math.max(1, Math.min(14, parseInt(daysParam, 10) || 0));
-    if (!days) return send(res, 400, { ok: false, error: "days must be 1-14." });
+    const days = Math.max(1, Math.min(15, parseInt(daysParam, 10) || 0));
+    if (!days) return send(res, 400, { ok: false, error: "days must be 1-15." });
     fromKey = todayKey;
     toKey = watDayKey(watDayStartMs(todayKey) + (days - 1) * 864e5);
   }

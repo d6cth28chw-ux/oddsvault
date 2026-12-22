@@ -11,7 +11,7 @@
 <style>
 :root{--bg:#05070d;--surface:#101827;--surface2:#16223a;--text:#f7fafd;--dim:#b9c8e2;--border:#22304d;--accent:#2f7bff;--accent-text:#7fb0ff;--on-accent:#05070d;--amber:#f0b35e;--red:#ff9a86;--panel:#000;--panel2:#22304d;--panel-dim:#bccdf0;--nav:rgba(10,16,29,.97)}
 @media(prefers-color-scheme:light){:root{--bg:#fff;--surface:#fff;--surface2:#eef3fb;--text:#0a1220;--dim:#46587a;--border:#c9d6ec;--accent-text:#1d4ed8;--amber:#9a5b00;--red:#c2410c;--panel:#05070d;--nav:rgba(255,255,255,.97)} .risk.lo{color:#15803d}}
-*{box-sizing:border-box}html{color-scheme:dark light;scroll-behavior:smooth}
+*{box-sizing:border-box}html{color-scheme:dark light;scroll-behavior:auto}
 html,body{overflow-x:clip;max-width:100%}body{margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--text);font-family:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
 h1,h2,h3,.brand{font-family:"Bricolage Grotesque","Familjen Grotesk",system-ui,sans-serif;letter-spacing:-.01em}
 a{color:var(--accent-text)}button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
@@ -122,6 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .fxcard{padding:9px 0;border-top:1px solid var(--border)}
 .fxcard .outcome{min-height:62px;padding:7px 6px;gap:1px}
 .fxcard .outcome b{font-size:15px}
+.tabpane[hidden]{display:none}.helpbox summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center}.helpbox ul{margin:8px 0;padding-left:20px}.helpbox li{margin:6px 0;line-height:1.5}.infonote{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 12px;line-height:1.55}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -161,7 +162,7 @@ var SLIPS=[
 {title:"Long-odds accumulator 4",legs:35,odds:37695.47,code:"W0AHBX",stake:10},
 {title:"Long-odds accumulator 5",legs:37,odds:102619.54,code:"WRDHEP",stake:10}];
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lsSet(k,v){try{lsSet(k,v)}catch(e){}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsArr(k){try{var v=JSON.parse(lsGet(k)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&typeof l.away==="string"&&typeof l.odds==="number"&&l.odds>1&&l.eventId}
 var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
@@ -169,10 +170,11 @@ var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
  b:{target:10,custom:"",source:"live",sport:"football",risk:"balanced",maxLegs:12,league:"all",strategy:"balanced",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
- doc:{audit:null,msg:"",stake:100}};
+ doc:{audit:null,msg:"",stake:100},inputs:{},scroll:{},dirty:{},livePanels:{}};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function bk(){return BOOKIES.filter(function(x){return x.name===S.bookie})[0]||BOOKIES[0]}
+function helpBox(id,intro,items){return '<details class="card helpbox" id="help-'+id+'" ontoggle="S.inputs[this.id]=this.open"><summary>How to use this page</summary><p class="dim">'+intro+'</p><ul>'+items.map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></details>"}
 function prob(o){return Math.min(.99,1/(o*1.05))}
 function trust(o){return Math.max(1,Math.min(10,Math.round(prob(o)*10)))}
 function risk(o){return Math.round((1-prob(o))*100)}
@@ -211,7 +213,7 @@ function copyText(t,msg){function done(){toast(msg||"Copied")}
  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{if(document.execCommand("copy"))done();else toast("Copy failed — long-press to copy manually")}catch(e){toast("Copy failed — long-press to copy manually")}document.body.removeChild(ta)}}
 function legText(l,i){return (i+1)+". "+l.home+" vs "+l.away+" — "+l.market+": "+l.sel+" @ "+l.odds.toFixed(2)+" ("+l.league+", "+kick(l.kickoff)+")"}
 function slipText(title,legs,code){var t="OddsVault — "+title+"\n"+legs.map(legText).join("\n")+"\nCombined odds: "+fmtO(combined(legs))+" | Estimated chance: "+pct(estProb(legs))+(code?"\nBooking code: "+code:"")+"\nResearch, not a guarantee. 18+.";return t}
-function addLeg(l){var i=S.my.findIndex(function(x){return x.eventId===l.eventId});
+function addLeg(l){clearLivePanels();var i=S.my.findIndex(function(x){return x.eventId===l.eventId});
  if(i>=0&&inMy(l)){S.my.splice(i,1);toast("Removed from my slip")}
  else if(i>=0){S.my[i]=l;toast("Swapped — one pick per match")}
  else{S.my.push(l);toast("Added — "+S.my.length+" leg"+(S.my.length>1?"s":"")+" in my slip")}
@@ -233,13 +235,13 @@ function pickRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x
 function legRow(l,opts){return pickRow(l,opts)}
 function renderShell(){
  var b=bk();S.bookie=b.name;var real=b.mode!=="copy";
- var expl=b.name==="SportyBet"?"Today's slips carry real SportyBet codes, and custom slips can generate a live code. Pick another bookie and slips switch to one-tap copy for that bookie. We remember your choice on this device."
-  :b.name==="MSport"?"OddsVault has real MSport booking codes for today's baked slips and builder presets. For custom slips with no MSport code, every slip gets a one-tap \"Copy slip for MSport\" plus a direct link — never a fake code. We remember your choice on this device."
+ var expl=b.name==="SportyBet"?"Today\'s slips carry real SportyBet codes, and custom slips can generate a live code. Pick another bookie and slips switch to one-tap copy for that bookie. We remember your choice on this device."
+  :b.name==="MSport"?"OddsVault has real MSport booking codes for today\'s slips and builder presets. For custom slips with no MSport code, every slip gets a one-tap \"Copy slip for MSport\" plus a direct link — never a fake code. We remember your choice on this device."
   :"OddsVault can't create a real "+b.name+" code yet, so no fake codes: every slip gets a one-tap \"Copy slip for "+b.name+"\" plus a direct link. SportyBet and MSport carry real codes; other bookies use copy slip. We remember your choice on this device.";
  $("bookie").innerHTML='<section class="card" aria-label="My bookie"><div class="row"><label for="bookiesel" style="font-weight:700">My bookie</label><div class="grow"><select id="bookiesel" onchange="setBookie(this.value)">'+
   BOOKIES.map(function(x){return '<option value="'+x.name+'"'+(x.name===S.bookie?" selected":"")+">"+x.name+(x.mode==="copy"?" — copy slip":" — real code")+"</option>"}).join("")+
   '</select></div></div><div class="row" style="margin-top:12px"><span class="tag'+(real?" solid":"")+'">'+(real?"Real code":"Copy slip")+'</span><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div><p class="tiny dim" style="margin:12px 0 0">'+esc(expl)+"</p></section>";
- var items=[["home","Today's slips"],["matches","All matches"],["builder","Bet builder"],["bankers","Top picks and bankers"],["doctor","Slip Doctor"],["tools","Odds tools"],["record","Track record"],["record","Track record"]];
+ var items=[["home","Home — today\'s slips"],["matches","Matches — games by day and league"],["builder","Builder — make your own slip"],["bankers","Bankers — safest picks"],["tools","Tools — odds calculators"],["doctor","Slip Doctor — check a slip"],["record","Track record — our results"],["guide","How to use OddsVault"]];
  $("menu").innerHTML=S.menu?'<section class="card menu"><h3>Explore OddsVault</h3><button class="btn blue full" style="justify-content:space-between;text-align:left" onclick="go(\'guide\')"><span>How to use OddsVault<br><span class="small">New here or confused? Start with this guide</span></span><span>→</span></button><div class="grid2" style="margin-top:12px">'+
   items.map(function(x){return '<button class="menuitem" onclick="go(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";
@@ -260,19 +262,31 @@ function setBookie(v){S.bookie=v;lsSet("ov-bookie",v);render(false);toast("Booki
 function toggleMenu(){S.menu=!S.menu;renderShell()}
 var TABS=["home","matches","builder","bankers","tools","doctor","record","guide"];
 function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
+function pane(tab){var el=$("pane-"+tab);if(!el){el=document.createElement("div");el.id="pane-"+tab;el.className="tabpane";$("screen").appendChild(el)}return el}
+function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
+function restoreInputs(){Object.keys(S.inputs).forEach(function(id){var el=$(id);if(!el)return;if(el.tagName==="DETAILS")el.open=!!S.inputs[id];else if(el.type==="checkbox")el.checked=!!S.inputs[id];else if(el.value!==String(S.inputs[id]))el.value=S.inputs[id]})}
+function restoreLivePanels(){Object.keys(S.livePanels).forEach(function(id){var el=$(id);if(el)el.innerHTML=S.livePanels[id]})}
+function clearLivePanels(){S.livePanels={}}
+function markDirty(){TABS.forEach(function(t){if(t!==S.tab)S.dirty[t]=1})}
+function renderTab(tab){captureInputs();var f={home:home,matches:matches,builder:builder,bankers:bankers,tools:tools,doctor:doctor,record:record,guide:guide}[tab]||home;var el=pane(tab);
+ try{el.innerHTML=f()}catch(e){el.innerHTML='<section class="card"><h3>Something broke loading this page.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
+ restoreInputs();restoreLivePanels();hydrateCrests();if(tab==="tools")calcAll();if(tab==="matches")renderMatchList();S.dirty[tab]=0}
+function showTab(tab,scrollPos){captureInputs();if(tab!==S.tab)S.scroll[S.tab]=window.scrollY;
+ TABS.forEach(function(t){pane(t).hidden=t!==tab});S.tab=tab;renderShell();
+ if(!pane(tab).innerHTML||S.dirty[tab])renderTab(tab);
+ window.scrollTo(0,scrollPos!=null?scrollPos:(S.scroll[tab]||0))}
 function go(tab){if(TABS.indexOf(tab)<0)tab="home";
+ if(tab===S.tab){S.menu=false;renderShell();return}
+ captureInputs();S.scroll[S.tab]=window.scrollY;
  try{history.replaceState({tab:S.tab,scroll:window.scrollY},"","#"+S.tab)}catch(e){}
- S.tab=tab;S.menu=false;lsSet("ov-tab",tab);
- if(location.hash!=="#"+tab){try{history.pushState({tab:tab,scroll:0},"","#"+tab)}catch(e){location.hash=tab}}
- render(true)}
-function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.tab=t;S.menu=false;lsSet("ov-tab",t);
- var sc=(history.state&&history.state.tab===t&&history.state.scroll)||0;render(false);
- requestAnimationFrame(function(){window.scrollTo(0,sc)})}
+ S.menu=false;lsSet("ov-tab",tab);
+ if(location.hash!=="#"+tab){try{history.pushState({tab:tab,scroll:S.scroll[tab]||0},"","#"+tab)}catch(e){location.hash=tab}}
+ showTab(tab)}
+function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.menu=false;lsSet("ov-tab",t);
+ var sc=(history.state&&history.state.tab===t&&history.state.scroll!=null)?history.state.scroll:null;showTab(t,sc)}
 window.addEventListener("hashchange",routeFromHash);
 window.addEventListener("popstate",routeFromHash);
-function render(scroll){renderShell();var f={home:home,matches:matches,builder:builder,bankers:bankers,tools:tools,doctor:doctor,record:record,guide:guide}[S.tab]||home;
- try{$("screen").innerHTML=f();hydrateCrests()}catch(e){$("screen").innerHTML='<section class="card"><h3>Something broke loading this screen.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
- if(S.tab==="tools")calcAll();if(S.tab==="matches")renderMatchList();if(scroll)window.scrollTo(0,0)}
+function render(scroll){var y=window.scrollY;markDirty();renderShell();renderTab(S.tab);window.scrollTo(0,y)}
 function sortedPool(){return POOL.slice().sort(function(a,b){return a.odds-b.odds})}
 function slipCard(s,idx){
  var est=slipEst(s.legs,s.odds),avgRisk=Math.round((1-Math.pow(est,1/s.legs))*100);
@@ -284,10 +298,10 @@ function slipCard(s,idx){
  '<div class="row" style="margin-top:8px"><span class="tag">'+s.legs+' legs</span><span class="dim">avg risk '+avgRisk+"</span></div>"+
  '<div class="row" style="align-items:flex-end;margin-top:10px"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(s.odds)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+"</div></div></div>"+
  '<p>'+money(s.stake)+" → <strong>"+money(s.stake*s.odds)+'</strong> potential return if it lands. <span class="dim">That payout is big because the chance is small — read both numbers together.</span></p>'+
- '<h4>Pool\'s riskiest legs</h4><p class="dim small">Highest-odds legs in today\'s researched pool (not necessarily on this slip) — the full slip list loads via the code below.</p>'+
+ '<h4>Riskiest researched games</h4><p class="dim small">Highest-odds games from today\'s researched games (not necessarily on this slip) — the full slip list loads via the code below.</p>'+
  weakest.map(function(l){return pickRow(l,{static:true})}).join("")+
  '<button class="btn full" style="margin-top:12px" onclick="toggleLegs(\''+s.code+'\')">'+(show?"Hide legs":"Show all legs")+"</button>"+
- (show?'<div class="out">This '+s.legs+'-leg slip\'s full leg list is not baked into this public page, and we won\'t invent legs. Load code <strong>'+s.code+'</strong> on SportyBet to see every leg exactly as booked, or copy the slip summary for your bookie.</div>':"")+
+ (show?'<div class="out">This '+s.legs+'-leg slip\'s full leg list is not saved on this page, and we won\'t invent legs. Load code <strong>'+s.code+'</strong> on SportyBet to see every leg exactly as booked, or copy the slip summary for your bookie.</div>':"")+
  codePanel(s.code,s.code,copyStr,true)+
  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+s.code+'\')">🩺 Doctor it</button></div></section>'}
 function toggleLegs(c){S.showLegs[c]=!S.showLegs[c];render(false)}
@@ -295,35 +309,41 @@ function doctorCode(c){S.doc.audit=auditCode(c);go("doctor")}
 function home(){
  var top=sortedPool(),feat=top[0],fi=POOL.indexOf(feat);
  var steps=bk().mode==="copy"?[
-  ["Pick a slip","Choose from today's researched slips below, or build your own in the Builder. Every slip shows its estimated chance, not just the payout."],
-  ["Copy the slip for "+S.bookie,"Tap \"Copy slip for "+S.bookie+"\" on any slip. No fake codes — builder and custom slips copy the full leg list; today's baked slips copy a summary plus the code to read the legs."],
+  ["Pick a slip","Choose from today\'s researched slips below, or build your own in the Builder. Every slip shows its estimated chance, not just the payout."],
+  ["Copy the slip for "+S.bookie,"Tap \"Copy slip for "+S.bookie+"\" on any slip. No fake codes — builder and custom slips copy the full leg list; today\'s slips copy a summary plus the code to read the legs."],
   ["Add the legs in "+S.bookie,"Open "+S.bookie+" and add each leg from the copied list, then check the combined odds still match before you stake."]]:[
-  ["Pick a slip","Choose from today's researched slips below, or build your own in the Builder. Every slip shows its estimated chance, not just the payout."],
-  ["Generate and copy the code","Today's slips carry real "+S.bookie+" booking codes (rollover is SportyBet-only). Tap Copy code — that is the whole job."],
+  ["Pick a slip","Choose from today\'s researched slips below, or build your own in the Builder. Every slip shows its estimated chance, not just the payout."],
+  ["Generate and copy the code","Today\'s slips carry real "+S.bookie+" booking codes (rollover is SportyBet-only). Tap Copy code — that is the whole job."],
   ["Paste it in "+S.bookie,"Open "+S.bookie+", paste the code in the booking-code box, check the legs and odds, then stake only what you can afford to lose."]];
  var voteRows=[["home",feat.home,feat.sel==="Home"?prob(feat.odds):null],["draw","Draw",null],["away",feat.away,feat.sel==="Away"?prob(feat.odds):null]];
  var h='<section class="hero"><h1>Research first.<br><span class="ink">Code in one tap.</span></h1>'+
  '<p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Every slip shows its estimated chance of landing — not just the payout. Build yours, then generate a real code for your bookie where supported, copy it, done.</p>'+
- '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+POOL.length+' researched legs available</span><span class="pilltag">Free, no paywall</span></div></section>';
+ '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+POOL.length+' researched games — ready for a real code</span><span class="pilltag">Free, no paywall</span></div></section>';
  h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
    return '<div class="step"><div class="stepn">'+(i+1)+'</div><div><strong>'+esc(s[0])+'</strong><p class="dim" style="margin:4px 0 0">'+esc(s[1])+"</p></div></div>"}).join("")+"</section>";
- h+='<section class="card"><div class="label" style="margin-top:0">Featured match</div><h3>Featured match, model probabilities (devigged market baseline)</h3>'+
+ h+=helpBox("home","Home shows today\'s ready-made slips. You do not need to build anything here.",[
+ "<strong>Pick a slip:</strong> read its estimated chance first, payout second. Big payout = small chance.",
+ "<strong>Copy the code</strong> on the slip, paste it in your bookie, check every game and the odds, then stake small.",
+ "<strong>Rollover</strong> is one researched ticket a day. <strong>Long-odds slips</strong> (35+ games) are lottery tickets.",
+ "<strong>Top picks</strong> below are the safest researched games. Tap odds to add a game to your own slip.",
+ "Switching pages will not lose your work - come back and everything is where you left it."]);
+h+='<section class="card"><div class="label" style="margin-top:0">Featured match</div><h3>Featured match — estimated chances</h3>'+
   '<div class="row" style="justify-content:space-between;text-align:center"><div class="grow">'+crest(feat.home,52)+'<div><strong>'+esc(feat.home)+'</strong></div></div><div class="vs">vs</div><div class="grow">'+crest(feat.away,52)+'<div><strong>'+esc(feat.away)+'</strong></div></div></div>'+
   '<p class="dim" style="text-align:center">'+esc(feat.league)+" · "+kick(feat.kickoff)+"</p>"+
   '<div class="outcomes">'+[["Home",feat.home],["Draw","Draw"],["Away",feat.away]].map(function(o){
     if(feat.sel===o[0])return '<button class="outcome'+(inMy(feat)?" added":"")+'" onclick="addPool('+fi+')"><span class="small dim">'+o[0]+'</span><b>'+Math.round(prob(feat.odds)*100)+'%</b>@ '+feat.odds.toFixed(2)+'<div class="small dim">trust '+trust(feat.odds)+"/10 · tap to add</div></button>";
-    return '<button class="outcome" disabled><span class="small dim">'+o[0]+'</span><b>—</b><div class="small dim">not in researched pool</div></button>' }).join("")+"</div>"+
+    return '<button class="outcome" disabled><span class="small dim">'+o[0]+'</span><b>—</b><div class="small dim">not researched</div></button>' }).join("")+"</div>"+
   '<h4>Community vs model — who wins?</h4><p class="dim small">Votes are counted on this device only on the public site — no fake crowd numbers.</p>'+
   voteRows.map(function(v){var mine=S.vote===v[0],crowd=S.vote?(mine?100:0):0;
    return '<div class="voterow"><button class="votebtn'+(mine?" on":"")+'" onclick="vote(\''+v[0]+'\')">'+esc(v[1])+'</button><div class="bar"><i style="width:'+crowd+'%"></i></div><span class="votestat">crowd '+(S.vote?crowd+"%":"—")+"<br>model "+(v[2]==null?"—":Math.round(v[2]*100)+"%")+"</span></div>"}).join("")+
   (S.vote?'<p class="small dim">Your vote is saved on this device. Tap another team to change it.</p>':"")+"</section>";
- h+='<section class="card"><h3>Top picks and bankers</h3><p class="dim">Strongest favourites by devigged probability. Banker ≠ guaranteed — trust is shown so you can judge.</p>'+
+ h+='<section class="card"><h3>Top picks and bankers</h3><p class="dim">Strongest favourites by estimated chance (bookmaker margin removed). A banker is not guaranteed — trust shows how strong the pick looks.</p>'+
   top.slice(0,6).map(function(l){return legRow(l)}).join("")+
   '<button class="btn full" style="margin-top:12px" onclick="go(\'bankers\')">See all bankers & markets</button></section>';
  h+=mySlipBar();
  h+='<div class="label">Daily research</div><div class="row"><h2 class="screen grow" style="margin:0">Today\'s slips</h2><span class="dim">Tue 22 Dec</span></div>';
- h+='<section class="card" style="margin-top:12px"><h3>🔧 Slate report</h3>'+
-  '<h4>Slate</h4><ul><li>A thin Christmas-week slate: few top-flight fixtures today, so researched legs span 22–30 Dec instead of forcing weak same-day picks.</li><li>'+POOL.length+' legs survived research across '+new Set(POOL.map(function(l){return l.league})).size+' leagues.</li></ul>'+
+ h+='<section class="card" style="margin-top:12px"><h3>Today\'s games — what we found</h3>'+
+  '<h4>Today\'s games</h4><ul><li>Few games this Christmas week: few top-flight fixtures today, so researched legs span 22–30 Dec instead of forcing weak same-day picks.</li><li>'+POOL.length+' researched games passed our checks across '+new Set(POOL.map(function(l){return l.league})).size+' leagues.</li></ul>'+
   '<h4>What we picked</h4><ul><li>Core favourites doing the heavy lifting: Sporting, Galatasaray, Celtic, Rangers, Porto and Club Brugge among the shortest-priced researched legs.</li><li>Mostly straight wins and double-chance cover on strong home sides; every leg priced 1.10–1.76.</li></ul>'+
   '<h4>Traps avoided</h4><ul><li>Anderlecht at 1.88 was cut — too short for the risk on a rotated cup side.</li><li>No correct-score, first-scorer or exact-margin legs: high margin, no research edge.</li><li>One pick per match, so one bad game can only kill a slip once.</li></ul>'+
   '<h4>Odds source</h4><ul><li>Odds are SportyBet prices at booking time. They may move, or differ on your bookmaker — always check the loaded slip before staking.</li></ul>'+
@@ -331,8 +351,8 @@ function home(){
  h+='<p class="label">Rollover first</p>'+slipCard(SLIPS[0],0);
  h+='<p class="label">Separate set, long-odds accumulators, 35+ legs, tiny hit rate</p>'+SLIPS.slice(1).map(slipCard).join("");
  h+='<section class="card"><h3>How to read an OddsVault slip</h3><ul>'+
-  '<li><strong>Risk</strong> scores each leg 0–100 from its devigged probability. Higher risk = more likely to be the leg that kills the slip.</li>'+
-  '<li><strong>Estimated chance</strong> is the whole slip\'s modelled chance of landing, using a flat 5%-per-leg margin removal from the odds. It is an estimate from prices, not a promise. Compare it with the payout, always.</li>'+
+  '<li><strong>Risk</strong> scores each game 0–100. Higher risk = more likely to be the game that kills the slip. <strong>Trust</strong> is 1–10: higher = stronger pick.</li>'+
+  '<li><strong>Estimated chance</strong> is the whole slip\'s modelled chance of landing, after removing about 5% bookmaker margin from each game\'s odds. It is an estimate from prices, not a promise. Compare it with the payout, always.</li>'+
   '<li><strong>Odds move.</strong> Prices are from when we checked; the loaded slip on your bookie is the truth.</li>'+
   '<li><strong>Codes expire</strong> — a booking code dies at the first kickoff on the slip, and can stop loading if odds move too far.</li>'+
   '<li><strong>Your bookie</strong> decides what you get: a real code on SportyBet (and MSport for today\'s slips), a one-tap copy slip everywhere else. Never a fake code.</li></ul>'+
@@ -357,7 +377,14 @@ function leagueTitle(f){return (f.country?f.country+" · ":"")+(f.league||"Other
 function matches(){
  var m=S.m,today=watToday();
  var h='<div class="label">Matches</div><h2 class="screen">Fixtures & free tips</h2><p class="sub">Pick a day — today, tomorrow, next week. Live SportyBet fixtures and odds by league, plus our researched free tips. Tap any odds to add it to your slip; one pick per match.</p>';
- h+='<div class="rail" role="tablist">'+["football","basketball","tennis","hockey"].map(function(s){
+ h+=helpBox("matches","Matches shows real games by day and league, with live odds.",[
+ "<strong>Pick a day</strong> at the top: Today, Tomorrow, up to Next week and +14 days. Times are Nigeria time (WAT).",
+ "<strong>Leagues</strong> have their own sections - Premier League, LaLiga, Serie A and others first, then smaller leagues.",
+ "<strong>Tap odds</strong> (1, X or 2) to add that game to your slip. One pick per match - tapping again removes it.",
+ "<strong>More markets</strong> opens other bet types for that game, like Over/Under goals and Double Chance.",
+ "<strong>Search</strong> finds a team or league. <strong>Star</strong> a team to save it as a favourite.",
+ "Arrows show odds moved since your last visit. Always check odds again in your bookie before staking."]);
+h+='<div class="rail" role="tablist">'+["football","basketball","tennis","hockey"].map(function(s){
    return '<button class="chip'+(m.sport===s?" on":"")+'" onclick="setM(\'sport\',\''+s+'\')">'+s[0].toUpperCase()+s.slice(1)+"</button>"}).join("")+"</div>";
  if(m.sport!=="football")return h+'<section class="card"><h3>No '+m.sport+' fixtures loaded</h3><p class="dim">Live fixture browsing is football for now. We won\'t invent '+m.sport+' fixtures or odds.</p></section>'+mySlipBar();
  var offsets=[0,1,2,3,4,5,6,7,14];
@@ -440,17 +467,25 @@ function renderMatchList(){
 function builder(){
  var b=S.b;
  var h='<div class="label">Bet slip generator</div><h2 class="screen">Build your slip</h2><p class="sub">Set a target, pick a strategy, and we build from researched legs — one pick per match, estimated chance shown before any code.</p>';
- h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div class="grow"><input type="text" id="chat" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe football acca, max 8 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
+ h+=helpBox("builder","Builder makes a slip for you from today\'s researched games.",[
+ "<strong>Easy way:</strong> type what you want, like \"10 odds safe, max 8 legs\", and tap Build it.",
+ "<strong>Or set it yourself:</strong> target odds, strategy, max games, league and bet types, then tap Build.",
+ "<strong>Target odds:</strong> 2, 5 and 10 are normal. 100+ is hard. <strong>10,000+ works</strong> but needs about 24-36 games and its chance is tiny - lottery ticket, stake very small.",
+ "<strong>Strategy:</strong> Safest = shortest odds, best chance. Balanced = mix. Value Hunter = longer odds. Banker Led = strongest favourites only.",
+ "<strong>Trust</strong> 1-10: higher = stronger pick. Raising minimum trust removes weaker games.",
+ "We stop rather than add weak games just to reach your target. Fewer good games beats many weak ones.",
+ "When built: tap <strong>Generate code</strong>, copy the code, paste it in your bookie and check the games."]);
+h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div class="grow"><input type="text" id="chat" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe football acca, max 8 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips">'+["2 odds safe, max 6 legs","10 odds balanced acca","100 odds bold, max 20 legs","5 odds bankers only"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
- h+='<section class="card"><h3>Slip settings</h3><label class="f">Source</label><div class="chips">'+
-  [["live","Live-code ready legs"],["pool","Researched pool"]].map(function(x){return '<button class="chip'+(b.source===x[0]?" on":"")+'" onclick="setB(\'source\',\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+"</div>"+
+ h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> the '+POOL.length+' games we checked today (form, odds, risk). <strong>Ready for a real code:</strong> every one of them can be put into a real SportyBet/MSport booking code — that is what the Builder uses. No other games are added.</div>'+
   '<label class="f">Target odds</label><div class="chips">'+[1.5,2,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+"+</button>"}).join("")+
-  '<input type="number" id="custom" min="1.1" step="0.1" placeholder="Custom target" value="'+esc(b.custom)+'" style="max-width:170px" onchange="S.b.custom=this.value;S.b.target=parseFloat(this.value)||S.b.target;render(false)"></div>'+
+  '<input type="number" id="custom" min="1.1" step="0.1" placeholder="Custom target" value="'+esc(b.custom)+'" style="max-width:170px" oninput="S.b.custom=this.value" onchange="S.b.custom=this.value;if(parseFloat(this.value)>1)setB(\'target\',parseFloat(this.value))"></div>'+
+  '<p class="dim small">Target odds = total odds you want. <strong>10,000+ works</strong>, but it needs about 24-36 games, so we raise Max games for you when you tap it. Its chance is tiny - treat it as a lottery ticket, stake very small.</p>'+
   '<div class="grid2"><div><label class="f">Sport</label><select onchange="setB(\'sport\',this.value)">'+["football","basketball","tennis","hockey"].map(function(s){return '<option'+(b.sport===s?" selected":"")+">"+s+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Risk</label><select onchange="setB(\'risk\',this.value)">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<option value="'+r[0]+'"'+(b.risk===r[0]?" selected":"")+">"+r[1]+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f">Max legs</label><input type="number" min="1" max="40" value="'+b.maxLegs+'" onchange="S.b.maxLegs=Math.max(1,Math.min(40,+this.value||12))"></div>'+
+  '<div><label class="f">Max games (legs)</label><input type="number" id="bmaxlegs" min="1" max="40" value="'+b.maxLegs+'" oninput="S.b.maxLegs=Math.max(1,Math.min(40,+this.value||12))"></div>'+
   '<div><label class="f">League filter</label><select onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div></div>"+
   '<label class="f">Strategy</label><div class="grid2">'+
   [["safest","Safest","Shortest prices first. Smallest payout, highest chance."],
@@ -469,7 +504,7 @@ function builder(){
   '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">🎲 Build '+fmtO(b.target)+' odds slip</button></section>';
  if(b.result)h+=builderResult(b.result);
  h+=mySlipBar();return h}
-function setB(k,v){S.b[k]=v;render(false)}
+function setB(k,v){S.b[k]=v;if(k==='target'){if(v>=10000)S.b.maxLegs=Math.max(S.b.maxLegs,36);else if(v>=1000)S.b.maxLegs=Math.max(S.b.maxLegs,30);else if(v>=100)S.b.maxLegs=Math.max(S.b.maxLegs,24)}render(false)}
 function toggleType(t){var i=S.b.types.indexOf(t);if(i>=0)S.b.types.splice(i,1);else S.b.types.push(t);render(false)}
 function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase();S.b.chat=q;
  var m=q.match(/([\d,]+(?:\.\d+)?)\s*(?:odds|x)/);if(m)S.b.target=parseFloat(m[1].replace(/,/g,""));
@@ -478,10 +513,10 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase();S.b.chat
  if(/bold|risky|long/.test(q)){S.b.risk="bold";S.b.strategy="value"}
  if(/basketball|tennis|hockey/.test(q))S.b.sport=q.match(/basketball|tennis|hockey/)[0];else if(/football|acca/.test(q))S.b.sport="football";
  buildSlip()}
-function buildSlip(){
+function buildSlip(){clearLivePanels();
  var b=S.b;
  if(!(b.target>1)){b.result={error:"Target odds must be above 1.00 — try 2, 5 or 10."};render(false);return}
- if(b.sport!=="football"){b.result={error:"No "+b.sport+" legs in today's researched pool — we won't invent fixtures or odds. Pick football, or check back when a researched "+b.sport+" slate is published."};render(false);return}
+ if(b.sport!=="football"){b.result={error:"No "+b.sport+" games researched today — we won't invent games or odds. Pick football for now."};render(false);return}
  var presetKey=String(b.target);
  var clean=b.league==="all"&&!b.types.length&&b.minTrust<=1&&b.window==="all"&&b.perPick==="any"&&!b.important&&!b.fewest&&b.kickoff==="any"&&b.strategy==="balanced"&&b.risk==="balanced"&&PRESETS[presetKey]&&PRESETS[presetKey].legs.length<=b.maxLegs;
  if(clean){b.result={legs:PRESETS[presetKey].legs,code:PRESETS[presetKey].code,preset:presetKey};render(false);return}
@@ -505,38 +540,44 @@ function buildSlip(){
  var legs=[],seen={},maxLegs=b.maxLegs;
  for(var i=0;i<pool.length&&legs.length<maxLegs&&combined(legs)<b.target;i++){
   var l=pool[i];if(seen[l.eventId])continue;seen[l.eventId]=1;legs.push(l)}
- if(!legs.length){b.result={error:"No researched legs match those filters. Loosen the league, bet types or minimum trust and build again."};render(false);return}
+ if(!legs.length){b.result={error:"No researched games match those settings. Loosen the league, bet types or minimum trust and build again."};render(false);return}
  b.result={legs:legs,code:null,short:combined(legs)<b.target};render(false)}
 function builderResult(r){
  if(r.error)return '<section class="card"><h3>Couldn\'t build that</h3><p class="dim">'+esc(r.error)+"</p></section>";
  var legs=r.legs,weak=legs.slice().sort(function(a,b){return b.odds-a.odds}).slice(0,3);
  var copyStr=slipText("Builder slip — "+fmtO(combined(legs))+" odds",legs,r.code);
  var h='<section class="card"><h3>Your slip — '+legs.length+' legs</h3>'+
-  (r.short?'<p class="amber">Closest honest build: the researched pool runs out before your target. We stopped instead of padding with junk legs.</p>':"")+
+  (r.short?'<p class="amber">Closest honest build: we ran out of researched games before your target. We stopped instead of padding with junk legs.</p>':"")+
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
  if(r.code)h+=codePanel(r.code,r.preset,copyStr,true);
- else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">Copy slip</span></div><p class="dim">Tap Generate live code for a real SportyBet/MSport code, or copy the slip and add the legs on '+esc(S.bookie)+'. Preset targets (2 / 5 / 10 / 100 / 1,000) carry real codes.</p><div id="livecode"></div><div class="row"><button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
+ else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">Copy slip</span></div><p class="dim">Tap Generate live code for a real SportyBet/MSport code, or copy the slip and add the legs on '+esc(S.bookie)+'. Tap Generate code and you get a real code — this works for 10,000+ too.</p><div id="livecode"></div><div class="row"><button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
  return h}
-function useAsMySlip(){if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
+function useAsMySlip(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
 function auditLegs(){if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy()}go("doctor")}
 function bankers(){
  var top=sortedPool();
- var h='<div class="label">Bankers & markets</div><h2 class="screen">Highest-trust picks</h2><p class="sub">The strongest researched favourites, ranked by devigged probability. Banker ≠ guaranteed — trust is shown so you can judge.</p>';
- h+='<section class="card"><h3>Live bankers</h3><p class="dim">Top 10 from today\'s researched pool. Tap the odds to add — one pick per match.</p>'+
+ var h='<div class="label">Bankers & markets</div><h2 class="screen">Highest-trust picks</h2><p class="sub">The strongest researched favourites, ranked by estimated chance (bookmaker margin removed). A banker is not guaranteed — trust shows how strong the pick looks.</p>';
+ h+=helpBox("bankers","Bankers are the safest researched picks - the strongest favourites.",[
+ "Each row: both clubs, <strong>percent</strong> (estimated chance), <strong>odds</strong> on the same line.",
+ "<strong>Trust</strong> 1-10: higher is stronger. <strong>Risk</strong> 0-100: lower is safer.",
+ "Tap the odds to add the game to your slip. One pick per match.",
+ "A banker is <strong>not guaranteed</strong>. Even a 90% pick loses about 1 time in 10.",
+ "Below: same picks by risk, and picks grouped by bet type."]);
+h+='<section class="card"><h3>Top researched picks</h3><p class="dim">Top 10 of today\'s researched games. Tap the odds to add a game to your slip — one pick per match.</p>'+
   top.slice(0,10).map(function(l){return legRow(l)}).join("")+"</section>";
- h+='<section class="card"><h3>Researched bankers</h3><p class="dim">Same top 10, scored by risk. Lower risk = safer leg, smaller price.</p>'+
+ h+='<section class="card"><h3>Same picks, by risk</h3><p class="dim">Same top 10, scored by risk. Lower risk = safer leg, smaller price.</p>'+
   top.slice(0,10).map(function(l){return pickRow(l,{static:true})}).join("")+"</section>";
  var boards=[["Over 2.5 goals",function(l){return /Over/.test(l.market)}],["Both teams to score",function(l){return /BTTS|Both/.test(l.market)}],
   ["Double chance",function(l){return l.market==="Double Chance"}],["Corners",function(l){return /Corner/.test(l.market)}],
   ["Scoring teams",function(l){return /Score|Goal/.test(l.market)}]];
- h+='<section class="card"><h3>Market boards</h3><p class="dim">Qualifying researched legs per market, with the safest leg in each. Empty boards stay empty — no invented legs.</p><div class="grid2">'+
+ h+='<section class="card"><h3>Picks by bet type</h3><p class="dim">Researched games for each bet type, with the safest one in each. If a type is empty, we found no good game for it — we never invent games.</p><div class="grid2">'+
   boards.map(function(bd){var q=POOL.filter(bd[1]).sort(function(a,c){return a.odds-c.odds});
-   return '<div class="stat"><strong>'+bd[0]+'</strong><b>'+q.length+' leg'+(q.length===1?"":"s")+"</b>"+(q.length?'<span class="dim small">Safest: '+esc(selName(q[0]))+" @ "+q[0].odds.toFixed(2)+", trust "+trust(q[0].odds)+"/10</span>":'<span class="dim small">No qualifying leg today</span>')+"</div>"}).join("")+"</div></section>";
+   return '<div class="stat"><strong>'+bd[0]+'</strong><b>'+q.length+' game'+(q.length===1?"":"s")+"</b>"+(q.length?'<span class="dim small">Safest: '+esc(selName(q[0]))+" @ "+q[0].odds.toFixed(2)+", trust "+trust(q[0].odds)+"/10</span>":'<span class="dim small">No good game today</span>')+"</div>"}).join("")+"</div></section>";
  h+=mySlipBar();
- h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>Track record →</h3><p class="dim" style="margin:0">Settled slips, hit rate, ROI and calibration — no invented accuracy. Today\'s slips are pending.</p></button>';
+ h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>Track record →</h3><p class="dim" style="margin:0">Settled slips, wins, profit/loss and chance check — no invented accuracy. Today\'s slips are pending.</p></button>';
  return h}
 function auditCode(raw){
  var code=String(raw||"").trim().toUpperCase();if(!code)return null;
@@ -549,13 +590,20 @@ function doctor(){
  var legs=S.my.slice().sort(function(a,b){return b.odds-a.odds});
  var comb=combined(S.my),est=estProb(S.my),ev=S.my.length?est*comb-1:0,drag=S.my.length?1-Math.pow(1/1.05,S.my.length):0;
  var copyStr=S.my.length?slipText("My slip",S.my,null):"";
- var h='<div class="label">Slip Doctor</div><h2 class="screen">Slip Doctor</h2><p class="sub">Paste a code or build a slip by hand. We audit the maths, flag the fragile legs, and help you fix it — honestly.</p>';
- h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcode">Booking code</label><div class="row"><div class="grow"><input type="text" id="dcode" onkeydown="if(event.key===\'Enter\')runAudit()" placeholder="e.g. WY4CAN" style="text-transform:uppercase"></div><button class="btn blue" onclick="runAudit()">Audit</button></div>';
+ var h='<div class="label">Slip Doctor</div><h2 class="screen">Slip Doctor</h2><p class="sub">Paste a code or build a slip by hand. We audit the maths, flag the weakest games, and help you fix it — honestly.</p>';
+ h+=helpBox("doctor","Slip Doctor checks a slip before you stake - where it is weak and what it really chances are.",[
+ "<strong>Paste a booking code</strong> and tap Check: we load its games and score the slip.",
+ "Or add games from Matches, Bankers or Builder, or add a game by hand below.",
+ "<strong>Estimated chance</strong> = chance every game wins. <strong>Expected value</strong> = average profit or loss. Negative means the price is not worth it.",
+ "<strong>Weakest games first:</strong> drop them, or tap Safer swap to replace one with a safer researched game.",
+ "<strong>Boost</strong> drops the weakest game. <strong>Split</strong> cuts the slip in two. <strong>Optimise</strong> removes high-risk games. <strong>Merge</strong> joins a second code into your slip.",
+ "Happy with it? Tap <strong>Generate code</strong>, copy it, paste in your bookie and check every game."]);
+h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcode">Booking code</label><div class="row"><div class="grow"><input type="text" id="dcode" onkeydown="if(event.key===\'Enter\')runAudit()" placeholder="e.g. WY4CAN" style="text-transform:uppercase"></div><button class="btn blue" onclick="runAudit()">Audit</button></div>';
  if(S.doc.audit){var a=S.doc.audit;
-  if(a.type==="slip")h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(a.est)+'\nFragility: avg leg risk '+a.fragility+'/100. '+(a.slip.legs>20?"This is a lottery ticket — the payout is huge because the chance is tiny.":"A researched ticket; still not a guarantee.")+'\nFull leg list loads via the code on SportyBet.</div>';
+  if(a.type==="slip")h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(a.est)+'\nWeakness: average game risk '+a.fragility+'/100. '+(a.slip.legs>20?"This is a lottery ticket — the payout is huge because the chance is tiny.":"A researched ticket; still not a guarantee.")+'\nFull leg list loads via the code on SportyBet.</div>';
   else if(a.legs)h+='<div class="out"><strong>Code '+a.code+'</strong> — '+a.legs.length+' legs · combined odds '+fmtO(combined(a.legs))+' · estimated chance '+pct(estProb(a.legs))+'\nWeakest leg: '+esc(selName(a.legs.slice().sort(function(x,y){return y.odds-x.odds})[0]))+'.</div><button class="btn blue" style="margin-top:10px" onclick="loadAudit()">Load & fix this slip</button>';
   else if(a.type==="msport"&&a.slip)h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — MSport code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(slipEst(a.slip.legs,a.slip.odds))+'.</div>';
-  else h+='<div class="out">We can\'t read code <strong>'+esc(a.code)+'</strong> on the public site — only today\'s baked OddsVault codes audit offline, and we won\'t invent its legs.\nOpen it on SportyBet to see the real slip, then add the legs below by hand for a full audit.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
+  else h+='<div class="out">We can\'t read code <strong>'+esc(a.code)+'</strong> on the public site — only OddsVault codes check offline, and we won\'t invent its legs.\nOpen it on SportyBet to see the real slip, then add the legs below by hand for a full audit.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
  h+='<div class="row" style="margin-top:14px"><button class="btn" onclick="boost()">Boost: drop weakest leg</button><button class="btn" onclick="splitSlip()">Split slip</button><button class="btn" onclick="optimise()">Optimise</button><button class="btn" onclick="exportSlip()">Export</button><button class="btn" onclick="slipImage()">Slip image</button></div>'+
   '<label class="f" for="mcode">Merge a second code into my slip</label><div class="row"><div class="grow"><input type="text" id="mcode" onkeydown="if(event.key===\'Enter\')mergeCode()" placeholder="Second booking code" style="text-transform:uppercase"></div><button class="btn" onclick="mergeCode()">Merge</button></div>'+
   (S.doc.msg?'<div class="out">'+esc(S.doc.msg)+"</div>":"")+"</section>";
@@ -570,9 +618,9 @@ function doctor(){
   '<div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(comb)+'</b></div>'+
   '<div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(est)+'</b></div>'+
   '<div class="stat"><span class="dim small">Expected value</span><b class="'+(ev>=0?"":"red")+'">'+(ev>=0?"+":"")+(ev*100).toFixed(1)+'%</b></div>'+
-  '<div class="stat"><span class="dim small">Margin drag</span><b>'+(drag*100).toFixed(1)+"%</b></div></div>"+
+  '<div class="stat"><span class="dim small">Bookmaker margin cost</span><b>'+(drag*100).toFixed(1)+"%</b></div></div>"+
   '<label class="f">Stake (₦)</label><input type="number" id="dstake" min="0" value="'+S.doc.stake+'" oninput="S.doc.stake=+this.value||0;document.getElementById(\'dret\').textContent=money(S.doc.stake*'+comb+')">'+
-  '<p>Potential return: <strong id="dret">'+money(S.doc.stake*comb)+'</strong> <span class="dim">(stake included). EV and margin drag say what the payout hides.</span></p>'+
+  '<p>Potential return: <strong id="dret">'+money(S.doc.stake*comb)+'</strong> <span class="dim">(stake included). Expected value and margin cost show what the payout hides.</span></p>'+
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
    return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
@@ -584,17 +632,17 @@ function runAudit(){var v=$("dcode").value;S.doc.audit=auditCode(v);if(!S.doc.au
   liveReadCode(code).then(function(d){
    if(d.ok&&d.legs&&d.legs.length){var seenEv={};S.my=d.legs.filter(function(l){return l.odds&&!seenEv[l.eventId]&&(seenEv[l.eventId]=1)});saveMy();S.doc.audit={type:"live",code:code,legs:S.my};S.doc.msg="Loaded "+S.my.length+" legs from code "+code+" live. Audit below, riskiest first."}
    else S.doc.msg=(d.error||"Could not read that code.")+" Open it on SportyBet and add legs by hand if needed.";
-   render(false);
-  }).catch(function(){S.doc.msg="Live code reader unreachable — only baked OddsVault codes audit offline. Open the code on SportyBet instead.";render(false)});
+   if(S.tab==="doctor")render(false);else{S.dirty.doctor=1;markDirty()}
+  }).catch(function(){S.doc.msg="Live code reader unreachable — only OddsVault codes check offline. Open the code on SportyBet instead.";render(false)});
   return}
  render(false)}
 
-function loadAudit(){if(S.doc.audit&&S.doc.audit.legs){S.my=S.doc.audit.legs.slice();saveMy();S.doc.msg="Loaded "+S.my.length+" legs. Riskiest first below — drop or swap the fragile ones.";render(false)}}
-function mergeCode(){var a=auditCode($("mcode").value);
+function loadAudit(){clearLivePanels();if(S.doc.audit&&S.doc.audit.legs){S.my=S.doc.audit.legs.slice();saveMy();S.doc.msg="Loaded "+S.my.length+" legs. Riskiest first below — drop or swap the weakest ones.";render(false)}}
+function mergeCode(){clearLivePanels();var a=auditCode($("mcode").value);
  if(a&&a.legs){var added=0;a.legs.forEach(function(l){if(!S.my.some(function(x){return x.eventId===l.eventId})){S.my.push(l);added++}});saveMy();S.doc.msg="Merged code "+a.code+": "+added+" new legs added (one pick per match kept)."}
- else S.doc.msg="Couldn't merge that code here — only today's baked preset codes merge offline. Open it on SportyBet and add its legs by hand.";
+ else S.doc.msg="Couldn't merge that code here — only preset codes merge offline. Open it on SportyBet and add its legs by hand.";
  render(false)}
-function boost(){if(!S.my.length){toast("My slip is empty");return}
+function boost(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
  var w=S.my.slice().sort(function(a,b){return b.odds-a.odds})[0];
  S.my=S.my.filter(function(l){return l!==w});saveMy();
  S.doc.msg=S.my.length?("Dropped weakest leg: "+selName(w)+" @ "+w.odds.toFixed(2)+". New estimated chance "+pct(estProb(S.my))+" at "+fmtO(combined(S.my))+" odds."):"Dropped the only leg — slip is now empty. Add legs from Matches or the Builder.";render(false)}
@@ -602,9 +650,9 @@ function splitSlip(){if(S.my.length<2){toast("Need at least 2 legs to split");re
  var half=Math.ceil(S.my.length/2),a=S.my.slice(0,half),b=S.my.slice(half);
  copyText(slipText("Split A",a,null)+"\n\n"+slipText("Split B",b,null),"Both split slips copied");
  S.doc.msg="Split into A ("+a.length+" legs, "+fmtO(combined(a))+" odds, "+pct(estProb(a))+") and B ("+b.length+" legs, "+fmtO(combined(b))+" odds, "+pct(estProb(b))+"). Both copied — staking both halves risks double; splitting only helps if you stake less per half.";render(false)}
-function optimise(){if(!S.my.length){toast("My slip is empty");return}
+function optimise(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
  var before=S.my.length;S.my=S.my.filter(function(l){return risk(l.odds)<=50});saveMy();
- S.doc.msg=S.my.length?("Optimised: removed "+(before-S.my.length)+" leg(s) with risk over 50. Now "+S.my.length+" legs, "+fmtO(combined(S.my))+" odds, "+pct(estProb(S.my))+" estimated chance."):"Optimised removed every leg (all risk over 50) — slip is empty. Add safer legs from Bankers.";render(false)}
+ S.doc.msg=S.my.length?("Optimised: removed "+(before-S.my.length)+" leg(s) with risk over 50. Now "+S.my.length+" legs, "+fmtO(combined(S.my))+" odds, "+pct(estProb(S.my))+" estimated chance."):"Optimised removed every leg (all risk over 50) — slip is empty. Add safer games from Bankers.";render(false)}
 function exportSlip(){if(!S.my.length){toast("My slip is empty");return}
  var blob=new Blob([slipText("My slip",S.my,null)],{type:"text/plain"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="oddsvault-slip.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);toast("Slip exported")}
@@ -619,40 +667,48 @@ function slipImage(){if(!S.my.length){toast("My slip is empty");return}
  S.my.forEach(function(l,i){x.fillText((i+1)+". "+l.home+" vs "+l.away+" — "+l.sel+" @ "+l.odds.toFixed(2),36,152+i*54)});
  x.fillStyle="#f0b35e";x.font="20px sans-serif";x.fillText("Research, not a guarantee. 18+. Bet responsibly.",36,c.height-28);
  toast("Slip image downloaded")}
-function manualAdd(){var match=$("mh").value.trim(),odds=parseFloat($("mo").value);
+function manualAdd(){clearLivePanels();var match=$("mh").value.trim(),odds=parseFloat($("mo").value);
  if(!match||!(odds>1)){toast("Enter a match and odds above 1.00");return}
  var parts=match.split(/\s+vs\s+/i),sel=$("ms").value.trim()||"Home",p=parseFloat($("mp").value);
  if(S.my.some(function(x){return x.home===parts[0]&&x.away===(parts[1]||"")&&x.sel===sel})){toast("That manual leg is already on your slip");return}
  S.my.push({eventId:"manual:"+Date.now(),marketId:"m",outcomeId:"m",home:parts[0]||match,away:parts[1]||"",league:"Manual leg",market:$("mm").value,sel:sel,odds:odds,kickoff:Date.now(),userProb:p>0?p/100:null});
  saveMy();render(false);toast("Leg added")}
-function removeLeg(i){S.my.splice(i,1);saveMy();render(false)}
-function saferSwap(i){var cur=S.my[i];
+function removeLeg(i){clearLivePanels();S.my.splice(i,1);saveMy();render(false)}
+function saferSwap(i){clearLivePanels();var cur=S.my[i];
  var cand=sortedPool().filter(function(l){return l.odds<cur.odds&&!S.my.some(function(x){return x.eventId===l.eventId})})[0];
- if(!cand){toast("No safer researched leg available — this leg is already among the safest");return}
+ if(!cand){toast("No safer researched game available — this game is already among the safest");return}
  S.my[i]=cand;saveMy();S.doc.msg="Swapped "+selName(cur)+" @ "+cur.odds.toFixed(2)+" for safer "+selName(cand)+" @ "+cand.odds.toFixed(2)+" (trust "+trust(cand.odds)+"/10).";render(false)}
-function clearSlip(){S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
+function clearSlip(){clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
 function toolCard(id,title,desc,fields){return '<section class="card"><h3>'+title+'</h3><p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'"></div></section>'}
 function num(id,label,val,step){return '<label class="f" for="'+id+'">'+label+'</label><input type="number" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="calcAll()">'}
 function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" id="'+id+'" value="'+val+'" oninput="calcAll()">'}
 function tools(){
  var h='<div class="label">Tools</div><h2 class="screen">Your odds toolkit</h2><p class="sub">The maths other tip sites hide. Run any price through these before you stake.</p>';
- h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')"><div style="font-size:20px;line-height:1.2">🩺</div><h3>Slip Doctor</h3><p class="dim" style="margin:0">Paste a code: audit, fix, merge, split, optimise, convert</p></button>'+
-  '<button class="card" style="text-align:left" onclick="go(\'record\')"><div style="font-size:20px;line-height:1.2">↺</div><h3>Track Record</h3><p class="dim" style="margin:0">Settled slips, hit rate, ROI, calibration — no invented accuracy</p></button></div>';
- h+=toolCard("devig","Devig calculator","Strip the bookmaker margin (Shin approximation) to see fair probabilities. Enter every outcome's odds, comma-separated.",
+ h+=helpBox("tools","Tools are simple calculators. Type numbers, answers update at once. Nothing is staked here.",[
+ "<strong>Fair chance:</strong> removes bookmaker margin to show the true chance behind odds.",
+ "<strong>Is this price worth it?</strong> compares your chance estimate with the odds. Negative = skip.",
+ "<strong>Accumulator chance:</strong> total odds and real chance for a list of games.",
+ "<strong>Returns:</strong> what a stake pays. <strong>Odds converter:</strong> decimal to fractional/American.",
+ "<strong>Lock in a result</strong> and <strong>Split stake</strong> balance profit across outcomes.",
+ "<strong>How much to stake (Kelly):</strong> a guide only - always stake small and never chase losses.",
+ "<strong>Rollover simulator:</strong> shows the ladder if every day won. Real rollovers usually stop early."]);
+h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')"><div style="font-size:20px;line-height:1.2">🩺</div><h3>Slip Doctor</h3><p class="dim" style="margin:0">Paste a code: audit, fix, merge, split, optimise, convert</p></button>'+
+  '<button class="card" style="text-align:left" onclick="go(\'record\')"><div style="font-size:20px;line-height:1.2">↺</div><h3>Track Record</h3><p class="dim" style="margin:0">Settled slips, wins, profit/loss, chance check — no invented accuracy</p></button></div>';
+ h+=toolCard("devig","Fair chance calculator","Bookmaker odds include their margin (profit). Enter every outcome's odds, comma-separated, to see the fair chance of each.",
    txt("dv-odds","Market odds (all outcomes)","1.85, 3.60, 4.20"));
- h+=toolCard("ev","EV / edge calculator","Expected value: is this price worth it at your estimated chance?",
+ h+=toolCard("ev","Is this price worth it?","Expected value: on average, does this price make or lose money at your estimated chance? Positive = worth it, negative = skip.",
    num("ev-odds","Odds",2.10)+num("ev-prob","Your estimated chance %",52)+num("ev-stake","Stake (₦)",1000));
- h+=toolCard("acca","Accumulator probability","Combined odds and the real chance of every leg landing (margin removed per leg).",
+ h+=toolCard("acca","Accumulator chance","Type each game\'s odds. See total odds and the real chance that every game wins.",
    txt("ac-odds","Leg odds, comma-separated","1.20, 1.35, 1.50, 1.80"));
- h+=toolCard("conv","Odds converter","Decimal to fractional, American and implied probability.",
+ h+=toolCard("conv","Odds converter","Change decimal odds (like 2.50) to fractional and American odds, and see the chance they imply.",
    num("cv-dec","Decimal odds",2.50));
- h+=toolCard("ret","Returns calculator","What a stake returns — and what it profits — at any price.",
+ h+=toolCard("ret","Returns calculator","Type your stake and odds. See total return and profit if it wins.",
    num("rt-stake","Stake (₦)",500)+num("rt-odds","Odds",5.01));
- h+=toolCard("hedge","Hedge calculator","Lock in a result: lay stake that equalises profit win or lose.",
+ h+=toolCard("hedge","Lock in a result (hedge)","Already bet and want to lock in profit either way? This shows the lay stake that balances win and lose.",
    num("hg-stake","Back stake (₦)",1000)+num("hg-back","Back odds",3.00)+num("hg-lay","Lay odds",2.80)+num("hg-comm","Exchange commission %",5));
- h+=toolCard("dutch","Dutching & arbitrage","Split a stake across outcomes for the same return either way — and spot true arbitrage.",
+ h+=toolCard("dutch","Split stake across outcomes","Split one stake across outcomes so the return is the same whichever wins. Also spots true arbitrage (guaranteed profit). ",
    txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",10000));
- h+=toolCard("kelly","Kelly calculator","Stake sizing from your edge. Full Kelly is aggressive — most people use a fraction.",
+ h+=toolCard("kelly","How much to stake (Kelly)","Suggests a stake size from your chance estimate. Full Kelly is aggressive — use a small fraction like 0.25.",
    num("ke-bank","Bankroll (₦)",50000)+num("ke-odds","Odds",2.10)+num("ke-prob","Your estimated chance %",52)+num("ke-frac","Kelly fraction (0–1)",0.25));
  h+='<section class="card"><h3>Compare bookies — coming soon</h3><p class="dim">Side-by-side prices across SportyBet, MSport and copy-slip bookies. Until live prices can be shown honestly, compare on the bookie apps — never trust a stale comparison table.</p></section>';
  h+='<section class="card"><h3>Rollover ladder simulator</h3><p class="dim">Hypothetical: every day wins, odds taper as the pot grows, and 50% is banked each time the pot crosses ₦100,000 (twice, then banked money stays locked). Real rollovers usually die — that is the point of the taper.</p>'+
@@ -673,12 +729,12 @@ function calcAll(){
   var dv=parseOdds($("dv-odds").value);
   if(dv.length<2){setOut("devig","Enter at least two outcomes\' odds, comma-separated — one price alone has no margin to strip.")}else{
   var p=shin(dv),over=dv.reduce(function(a,o){return a+1/o},0);
-  setOut("devig","Overround: "+(over*100).toFixed(1)+"% (margin "+((over-1)*100).toFixed(1)+"%)\n"+dv.map(function(o,i){return "Outcome "+(i+1)+" @ "+o.toFixed(2)+" → fair "+(p[i]*100).toFixed(1)+"% (fair odds "+(1/p[i]).toFixed(2)+")"}).join("\n"));
+  setOut("devig","Total implied chance: "+(over*100).toFixed(1)+"% (margin "+((over-1)*100).toFixed(1)+"%)\n"+dv.map(function(o,i){return "Outcome "+(i+1)+" @ "+o.toFixed(2)+" → fair "+(p[i]*100).toFixed(1)+"% (fair odds "+(1/p[i]).toFixed(2)+")"}).join("\n"));
   }
   var eo=val("ev-odds"),ep=Math.max(0,Math.min(1,val("ev-prob")/100||0)),es=Math.max(0,val("ev-stake")||0),ev=eo>1?ep*eo-1:NaN;
   setOut("ev",eo>1?("Edge: "+(ev*100).toFixed(1)+"% per bet\nExpected profit on "+money(es)+": "+(ev*es>=0?"+":"−")+money(Math.abs(ev*es))+"\nBreak-even chance at "+eo.toFixed(2)+": "+(100/eo).toFixed(1)+"%"+(ev<0?"\nNegative EV — the price does not pay for the risk.":"")):"Enter odds above 1.00.");
   var ac=parseOdds($("ac-odds").value),comb=ac.reduce(function(a,o){return a*o},1),est=ac.reduce(function(a,o){return a*prob(o)},1);
-  setOut("acca",ac.length?(ac.length+" legs · combined odds "+fmtO(comb)+"\nEstimated chance: "+pct(est)+" (margin drag "+((1-Math.pow(1/1.05,ac.length))*100).toFixed(1)+"%)\n₦100 returns "+money(100*comb)+" if it lands."):"Enter at least one leg\'s odds above 1.00.");
+  setOut("acca",ac.length?(ac.length+" legs · combined odds "+fmtO(comb)+"\nEstimated chance: "+pct(est)+" (margin cost "+((1-Math.pow(1/1.05,ac.length))*100).toFixed(1)+"%)\n₦100 returns "+money(100*comb)+" if it lands."):"Enter at least one leg\'s odds above 1.00.");
   var d=val("cv-dec");
   if(!(d>1))setOut("conv","Enter decimal odds above 1.00.");
   else{var frac=d-1,g=gcd(Math.round(frac*100),100);
@@ -709,32 +765,45 @@ function rolloverSim(){
  $("out-roll").innerHTML='<p>After '+days+' winning days: pot <strong>'+money(pot)+'</strong>, banked & locked <strong>'+money(banked)+'</strong>. One loss ends the run — the chance of '+days+' straight wins is tiny, which is why stakes start small.</p><div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th><th>Banked</th><th></th></tr>'+rows+"</table></div>"}
 function record(){
  var h='<div class="label">Track record</div><h2 class="screen">Track Record</h2><p class="sub">Every published slip, settled in the open. No deleted losers, no invented accuracy.</p>';
- h+='<div class="statgrid"><div class="stat"><span class="dim small">Slips tracked</span><b>'+SLIPS.length+'</b></div><div class="stat"><span class="dim small">Settled</span><b>0</b></div><div class="stat"><span class="dim small">Pending</span><b>'+SLIPS.length+'</b></div><div class="stat"><span class="dim small">Hit rate</span><b>—</b></div><div class="stat"><span class="dim small">ROI</span><b>—</b></div></div>';
- h+='<section class="card"><h3>No settled slips yet</h3><p class="dim">Today\'s slips span 22–30 Dec, so nothing has settled. Hit rate and ROI stay blank until results are real — a track record with invented numbers is marketing, not maths.</p></section>';
- h+='<section class="card"><h3>Calibration</h3><p class="dim">When slips settle, estimated chance is compared with what actually landed, bucket by bucket.</p><table><tr><th>Estimated chance</th><th>Slips</th><th>Landed</th><th>Actual rate</th></tr>'+
+ h+=helpBox("record","Track Record shows every slip we published and what happened. Nothing is deleted.",[
+ "<strong>Pending</strong> = games not finished yet. <strong>Settled</strong> = finished, win or lose.",
+ "Wins and profit/loss stay blank until slips really finish - we never invent results.",
+ "<strong>Chance check</strong> compares our estimated chance with what actually landed.",
+ "Judge us by this page over many slips, not by one big win."]);
+h+='<div class="statgrid"><div class="stat"><span class="dim small">Slips tracked</span><b>'+SLIPS.length+'</b></div><div class="stat"><span class="dim small">Settled</span><b>0</b></div><div class="stat"><span class="dim small">Pending</span><b>'+SLIPS.length+'</b></div><div class="stat"><span class="dim small">Hit rate</span><b>—</b></div><div class="stat"><span class="dim small">ROI</span><b>—</b></div></div>';
+ h+='<section class="card"><h3>No settled slips yet</h3><p class="dim">Today\'s slips span 22–30 Dec, so nothing has settled. Wins and profit/loss stay blank until results are real — a track record with invented numbers is marketing, not maths.</p></section>';
+ h+='<section class="card"><h3>Chance check</h3><p class="dim">When slips settle, estimated chance is compared with what actually landed, bucket by bucket.</p><table><tr><th>Estimated chance</th><th>Slips</th><th>Landed</th><th>Actual rate</th></tr>'+
   ["Under 1%","1–10%","10–30%","30–60%","Over 60%"].map(function(b){return "<tr><td>"+b+"</td><td>0</td><td>0</td><td>—</td></tr>"}).join("")+"</table></section>";
  h+='<section class="card"><h3>Published slips</h3>'+SLIPS.map(function(s){
    return '<div class="legrow"><div class="grow"><strong>'+esc(s.title)+'</strong><div class="dim small">Tue 22 Dec · '+s.legs+' legs · '+fmtO(s.odds)+' odds · est. '+pct(slipEst(s.legs,s.odds))+'</div></div><span class="tag">Pending</span><strong>'+s.code+"</strong></div>"}).join("")+"</section>";
  return h}
 function guide(){
  var secs=[
- ["pick","1. Pick a slip","Start on Home: today's researched slips, each with its estimated chance beside the payout. Long-odds accumulators are lottery tickets; the rollover is the daily researched ticket.","See today's slips","home",
-  ["Read estimated chance first, payout second.","The pool's riskiest legs are named on every card — that is where slips usually die.","Skipping a day is always a valid pick."]],
- ["code","2. Generate and copy the code","On SportyBet every slip already carries a real booking code. Tap Copy code, or Load on SportyBet to open it pre-filled.","Open Builder","builder",
-  ["MSport has real codes for today's slips and builder presets.","Other bookies get a one-tap copy slip — never a fake code.","Codes expire at the first kickoff on the slip."]],
- ["paste","3. Paste it in your bookie","Open your bookie, paste the code into the booking-code box, and check every leg and the combined odds before staking.","Browse matches","matches",
-  ["Odds may have moved since booking — the loaded slip is the truth.","If a leg is missing or odds collapsed, don't force it. Skip or rebuild.","Stake only what you can afford to lose."]],
- ["read","4. Read chance, risk and trust","Estimated chance is the modelled probability after removing bookmaker margin. Risk scores each leg 0–100; trust is 1–10 confidence in the pick.","See bankers","bankers",
-  ["Banker ≠ guaranteed. A 90% leg still loses 1 time in 10.","Margin drag grows with every leg — long slips pay the bookie many times over.","Compare estimated chance with payout, always together."]],
- ["builder","5. Build your own","Set a target (2 to 10,000+), a strategy and filters, or just ask in plain English. One pick per match, always.","Build a slip","builder",
-  ["Preset targets 2 / 5 / 10 / 100 / 1,000 carry real codes.","Custom slips generate a real live code for SportyBet/MSport; other bookies copy as text.","The builder stops rather than padding with junk legs."]],
- ["doctor","6. Doctor a slip","Paste a code to audit it, drop the weakest leg, merge two slips, split, optimise, export or save a slip image.","Open Slip Doctor","doctor",
-  ["EV and margin drag show what the payout hides.","Safer swap replaces a fragile leg with a researched banker.","Unknown codes open in SportyBet — we never invent their legs."]],
- ["bookie","7. Your bookie","Pick your bookie once and OddsVault remembers it on this device. Slips switch between real codes and copy slips automatically.","","",
-  ["SportyBet: real code on every slip.","MSport: real codes for today's slips and presets.","1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner: one-tap copy slip."]],
- ["tools","8. Tools and track record","Devig, EV, Kelly, hedging, dutching and the rollover simulator — plus a track record that stays blank until slips really settle.","Open tools","tools",
-  ["Run any price through the EV calculator before staking.","Calibration compares estimated chance with what landed.","No invented accuracy, ever."]]];
- var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Research first, code in one tap — and the honest maths behind every slip, in eight short steps.</p></section>';
+ ["start","1. Start here - the simple idea","OddsVault researches games, shows the honest chance of each slip, and gives you a real booking code to copy into your bookie. Free, no sign-up.","See today\'s slips","home",
+  ["<strong>Home</strong> = ready-made slips for today.","<strong>Matches</strong> = all games by day and league.","<strong>Builder</strong> = make your own slip. <strong>Bankers</strong> = safest picks.","<strong>Slip Doctor</strong> (in menu and Tools) = check a slip. <strong>Tools</strong> = calculators.","Every page has a <strong>How to use this page</strong> box at the top.","Switching pages never loses your work. Go anywhere, come back, it is still there."]],
+ ["pick","2. Pick a slip on Home","Today\'s researched slips, each with estimated chance beside the payout. Read chance first, payout second.","See today\'s slips","home",
+  ["<strong>Rollover</strong> = one researched ticket a day, winnings roll to the next day.","<strong>Long-odds slips</strong> (35+ games, 10,000+ odds) are lottery tickets: tiny chance, huge payout.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick."]],
+ ["code","3. Copy the code, paste in your bookie","SportyBet and MSport slips carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
+  ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> instead. Never a fake code."]],
+ ["read","4. Read percent, trust and risk","These three numbers tell you how strong a pick is. Learn them once, use them everywhere.","See bankers","bankers",
+  ["<strong>Percent</strong> = estimated chance the pick wins. 87% wins about 87 times in 100.","<strong>Trust</strong> 1-10: higher = stronger pick.","<strong>Risk</strong> 0-100: lower = safer. High risk games kill slips.","<strong>Estimated chance</strong> of a whole slip = chance every game wins, after removing bookmaker margin.","More games = bigger payout but much smaller chance. That trade is the whole game."]],
+ ["matches","5. Matches - games by day and league","Real fixtures with live odds, today up to next week and beyond. Build your own slip game by game.","Browse matches","matches",
+  ["Pick a <strong>day</strong> at the top. Times are Nigeria time (WAT).","Each <strong>league</strong> has its own section, big leagues first.","Tap <strong>odds</strong> to add a game to your slip. One pick per match.","<strong>More markets</strong> = other bet types like Over/Under goals, Double Chance, Both Teams Score.","Search a team, star favourites, and watch arrows for odds movement since your last visit.","Your slip bar at the bottom shows your games and total odds. Tap it to check or get a code."]],
+ ["builder","6. Builder - make your own slip","Tell us the total odds you want. We build from researched games only - one pick per match.","Build a slip","builder",
+  ["Easy way: type it, like \"10 odds safe, max 8 legs\".","<strong>Researched games</strong> = games we checked today. Every one is <strong>ready for a real code</strong> on SportyBet/MSport.","<strong>Target odds:</strong> 2, 5, 10 normal. 100 hard. <strong>10,000+ works</strong> - it needs about 24-36 games, chance is tiny, stake very small.","<strong>Strategy:</strong> Safest, Balanced, Value Hunter or Banker Led. <strong>Minimum trust</strong> removes weaker games.","We stop instead of adding weak games to reach a target. Quality over quantity.","Tap <strong>Generate code</strong>, copy it, paste in your bookie, check the games."]],
+ ["bankers","7. Bankers - safest picks","The strongest favourites, ranked by estimated chance. Best place to start a slip.","See bankers","bankers",
+  ["Percent and odds sit on the same line as both clubs, so rows are quick to read.","Tap odds to add. One pick per match.","A banker is not guaranteed. A 90% pick still loses about 1 time in 10.","Picks by bet type are below: Over goals, Both Teams Score, Double Chance and more."]],
+ ["doctor","8. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
+  ["<strong>Expected value</strong> negative = price not worth it. <strong>Margin cost</strong> = what bookmaker margin takes from the slip.","Drop weakest games, or <strong>Safer swap</strong> them for researched bankers.","<strong>Boost, Split, Optimise, Merge, Export</strong> fix and share slips.","Add a game by hand if it is not on the site - hand-added games cannot go into a real code.","Finish with <strong>Generate code</strong> and check the loaded slip in your bookie."]],
+ ["tools","9. Tools - calculators","Simple maths tools. Type numbers, answers update at once.","Open tools","tools",
+  ["<strong>Fair chance</strong> removes bookmaker margin. <strong>Is this price worth it?</strong> checks value.","<strong>Accumulator chance, Returns, Odds converter</strong> for everyday slip maths.","<strong>Lock in a result, Split stake, How much to stake (Kelly)</strong> for stake sizing.","<strong>Rollover simulator</strong> shows the ladder if every day won - real runs usually stop early."]],
+ ["record","10. Track record - our results","Every published slip, settled in the open. No deleted losers, no invented accuracy.","See track record","record",
+  ["Pending = not finished. Settled = finished, win or lose.","Wins and profit/loss stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
+ ["bookie","11. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
+  ["<strong>SportyBet:</strong> real code on every slip.","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip, add the games in the app."]],
+ ["accuracy","12. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
+  ["Check <strong>kickoff time</strong> - codes die at first kickoff. Build close to the games when you can.","Check <strong>odds in your bookie</strong> after loading. If odds dropped a lot, skip or rebuild.","Prefer <strong>fewer, stronger games</strong>. Every extra game cuts the chance.","One pick per match, always. Avoid correct score and first scorer - pure lottery.","Read <strong>estimated chance</strong> before payout. If chance looks too small for the stake, reduce stake or skip.","Stake only what you can afford to lose. Never chase losses. 18+ only."]]];
+var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Research first, code in one tap — and the honest maths behind every slip, in twelve short steps.</p></section>';
  h+='<section class="hero" style="text-align:center"><img class="logofull" width="800" height="486" src="data:image/webp;base64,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" alt="OddsVault logo" loading="lazy"><p class="dim" style="margin:0">Research first. Code in one tap.</p></section>';
  h+='<div class="rail">'+secs.map(function(s){return '<a class="chip" href="#guide" onclick="document.getElementById(\'g-'+s[0]+'\').scrollIntoView({behavior:\'smooth\'});return false">'+s[1].split(". ")[1]+"</a>"}).join("")+"</div>";
  h+=secs.map(function(s){
@@ -752,17 +821,17 @@ window.addEventListener("error",function(){banner("Something glitched. Your book
 function ovBookieKey(){return S.bookie==="MSport"?"msport":"sportybet"}
 function ovSelections(legs){return (legs||[]).filter(function(l){return l.eventId&&/^sr:(match|event):\d+$/.test(l.eventId)&&/^\d+$/.test(String(l.marketId))}).map(function(l){return{eventId:l.eventId,marketId:String(l.marketId),specifier:l.specifier||null,outcomeId:String(l.outcomeId)}})}
 function liveCode(legs,elId){
- var el=document.getElementById(elId);if(!el)return;
- if(S.bookie!=="SportyBet"&&S.bookie!=="MSport"){el.innerHTML='<div class="out">Real live codes work for SportyBet and MSport. For '+esc(S.bookie)+', copy the slip — never a fake code.</div>';return}
+ var el=document.getElementById(elId);if(!el)return;function setPanel(html){el.innerHTML=html;S.livePanels[elId]=html}
+ if(S.bookie!=="SportyBet"&&S.bookie!=="MSport"){setPanel('<div class="out">Real live codes work for SportyBet and MSport. For '+esc(S.bookie)+', copy the slip — never a fake code.</div>');return}
  var sels=ovSelections(legs);
- if(sels.length<(legs||[]).length){el.innerHTML='<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>';return}
- if(!sels.length){el.innerHTML='<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>';return}
- el.innerHTML='<div class="out">Generating real '+esc(S.bookie)+' code…</div>';
+ if(sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
+ if(!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
+ setPanel('<div class="out">Generating real '+esc(S.bookie)+' code…</div>');
  fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookmaker:ovBookieKey(),selections:sels})})
  .then(function(r){return r.json()}).then(function(d){
-  if(!d.ok){el.innerHTML='<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>';return}
-  el.innerHTML='<div class="panel"><div class="row"><span class="dim small grow">'+esc(S.bookie)+' booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText(\''+esc(d.code)+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(S.bookie)+'</a></div></div>';
- }).catch(function(){el.innerHTML='<div class="out">Live code service unreachable. Copy the slip below instead — no fake code.</div>'});
+  if(!d.ok){setPanel('<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>');return}
+  setPanel('<div class="panel"><div class="row"><span class="dim small grow">'+esc(S.bookie)+' booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText(\''+esc(d.code)+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(S.bookie)+'</a></div></div>');
+ }).catch(function(){setPanel('<div class="out">Live code service unreachable. Copy the slip below instead — no fake code.</div>')});
 }
 function liveReadCode(code){return fetch("/api/read-code?bookmaker="+ovBookieKey()+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
 var ovLiveFixtures=null,ovOddsSnap=null;
@@ -784,12 +853,12 @@ function ovFetchFixtures(){
    // Keep the previous snapshot for movement arrows this visit; save current for next visit.
    setTimeout(function(){try{lsSet("ov-odds-snap",JSON.stringify(snap))}catch(e){}},4000);
   }
-  if(S.tab==="matches")render(false);
- }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList()});
+  if(S.tab==="matches")render(false);else S.dirty.matches=1;
+ }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1});
 }
 (function(){var t=tabFromHash()||lsGet("ov-tab");if(TABS.indexOf(t)>=0)S.tab=t;
  try{history.replaceState({tab:S.tab,scroll:0},"","#"+S.tab)}catch(e){}
  if("scrollRestoration" in history)history.scrollRestoration="manual";
  if(!navigator.onLine)banner("You are offline. OddsVault still works — slips, codes and tools are on this page — but bookie links need data.");
- render(true)})();
+ showTab(S.tab,0)})();
 </script></body></html>

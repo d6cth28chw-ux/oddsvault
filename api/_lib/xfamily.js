@@ -181,10 +181,13 @@ async function mintXFamily(bookmaker, legs) {
       const cat = await xFetch(cfg.host, `/service-api/LineFeed/GetChampsZip?sport=1&lng=en&partner=${cfg.partner}`, { deadline });
       const allIds = (cat.json?.Value || []).map((c) => c.LI).filter((id) => /^\d{1,12}$/.test(String(id)));
       const seen = new Set(games.map((g) => g.I));
-      for (let i = 0; i < allIds.length && Date.now() < deadline - 8000; i += 40) {
-        const ids = allIds.slice(i, i + 40).join(",");
-        const more = await xFetch(cfg.host, `/service-api/LineFeed/Get1x2_Zip?sports=1&champs=${ids}&count=500&lng=en&mode=4&partner=${cfg.partner}`, { deadline });
-        for (const g of more.json?.Value || []) if (!seen.has(g.I)) { seen.add(g.I); games.push(g); }
+      // Per-championship fetches: a multi-champ request caps at the 50
+      // soonest games, which misses fixtures days ahead.
+      for (let i = 0; i < allIds.length && Date.now() < deadline - 8000; i += 12) {
+        const batch = allIds.slice(i, i + 12);
+        const results = await Promise.all(batch.map((id) =>
+          xFetch(cfg.host, `/service-api/LineFeed/Get1x2_Zip?sports=1&champs=${id}&count=200&lng=en&mode=4&partner=${cfg.partner}`, { deadline }).catch(() => ({ json: null }))));
+        for (const more of results) for (const g of more.json?.Value || []) if (!seen.has(g.I)) { seen.add(g.I); games.push(g); }
         if (legs.every((l) => legMatched(l))) break;
       }
     } catch { /* honest unmatched error below */ }

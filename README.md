@@ -14,7 +14,7 @@ Front-end wiring (all with honest fallback to baked data / copy-slip):
 - **Builder** custom slips: “Generate live code” button → real code panel with Copy + Load.
 - **Slip Doctor**: unknown codes are read live and loaded for audit; “Generate live code for my slip” mints a code for the audited slip.
 - **Matches**: date picker Today..+7/+14, fetches `/api/fixtures?days=15` once, live fixtures grouped by country/league sections (major leagues first), WAT kickoffs, 1X2 + more markets add-to-slip, odds-movement ▲▼ vs last-visit localStorage snapshot; researched free tips shown for the chosen day.
-- **Per-match predictions (2026-12-22)**: every Matches card has an "Our prediction" panel derived from live markets returned by `/api/fixtures` (1X2, Double Chance, Draw No Bet, Over/Under 1.5/2.5/3.5, Both Teams To Score, team goals 0.5/1.5, clean sheet, win either half). Estimated chance = proportional devig (DC/DNB derived from 1X2). Main backing only if confident (straight win ≥68%, Double Chance ≥78%, other market ≥75% at odds ≥1.15; researched-pool pick overrides and is labelled researched); up to 3 extras from other families at ≥68%, ranked by estimated chance, tap-to-add, one pick per match. If nothing clears the bar: "No confident prediction — skip this match." Price-based picks are labelled as such; reasons use only price/market data, never invented form/injuries.
+- **Per-match predictions (2026-12-22)**: every Matches card has an "Our prediction" panel derived from live markets returned by `/api/fixtures` (1X2, Double Chance, Draw No Bet, Over/Under 1.5/2.5/3.5, Both Teams To Score, team goals 0.5/1.5, clean sheet, win either half). Estimated chance = proportional devig (DC/DNB derived from 1X2). SAFEST-FIRST (2026-12-22 evening): main backing only if straight win ≥75%, Double Chance ≥85%, other market ≥82% at odds ≥1.10 (researched-pool pick must clear the same bar to be main, labelled researched); up to 3 extras from other families at ≥75%, ranked by estimated chance, tap-to-add, one pick per match. If nothing clears the bar: "No confident prediction — skip this match." Price-based picks are labelled as such; reasons use only price/market data, never invented form/injuries.
 - **Routing**: hash per section (#home #matches #builder #bankers #tools #doctor #record #guide); refresh stays on section, back/forward + scroll restore. Last tab remembered if hash is stripped.
 
 Other bookies (1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner)
@@ -107,3 +107,24 @@ Estimated chance is derived from the bookmaker price with ~5% margin removed
 per game — never present it as a separate proven model, and never invent a
 consensus/reference price that was not checked. Track Record shows sample
 size and estimated-vs-actual once picks settle; losers are never deleted.
+
+
+## Safest-first rules (2026-12-22 evening, owner instruction)
+Owner: winning chances look low; do not let users lose money/trust. Honest position:
+wins cannot be guaranteed and bookmaker margin makes long-run loss likely. Safest =
+fewer legs, lower total odds, stricter thresholds, more skips, clear risk labels.
+Never fake/inflate estimated chances.
+- Matches: straight win ≥75%, Double Chance ≥85%, other market ≥82% @≥1.10; extras ≥75%.
+- Safest picks: only ≥75% estimated chance (fallback top-5 labelled honestly if a filter has none).
+- Ladder hierarchy: 5 odds = Safest choice/recommended, 10 = Balanced, 20 = Risky,
+  30/50/100 = High risk/lottery, not recommended for protecting money. Daily routine keeps
+  publishing all sizes but must keep these labels and big estimated-chance display.
+  Note: rebuilding a target from shortest-odds legs lowers estimated chance (margin per
+  leg compounds); fewer legs raises it. Do not claim a safest-legs rebuild improves chance
+  unless the maths (1/(combined x 1.05^legs)) actually does.
+- Builder default: Safest strategy, 3 odds target, max 5 legs (one-time migration for
+  saved state via safestV). Targets >10 warn; 100/1,000/10,000 labelled lottery.
+- Doctor: legs under 70% estimated chance flagged RISKY; "Make safer" removes them and
+  shows chance/odds before→after, with Undo.
+- Guide section 2 "Safest rules": fewer games = higher chance, 2-5 odds safest zone,
+  skip no-prediction matches, small stake, never chase, no sure odds, bookmaker margin.

@@ -203,11 +203,12 @@ var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
  my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
- b:{target:10,custom:"",source:"live",sport:"football",risk:"balanced",maxLegs:16,league:"all",strategy:"balanced",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
+ b:{target:3,custom:"",source:"live",sport:"football",risk:"safe",maxLegs:5,league:"all",strategy:"safest",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
  doc:{audit:null,msg:"",stake:100},inputs:{},scroll:{},dirty:{},livePanels:{},bank:"all"};
 try{var savedState=JSON.parse(lsGet("ov-state")||"null");
  if(savedState&&typeof savedState==="object"){
   if(savedState.b&&typeof savedState.b==="object")Object.assign(S.b,savedState.b);
+  if(!savedState.safestV){S.b.target=3;S.b.maxLegs=5;S.b.strategy="safest";S.b.risk="safe";S.b.result=null}
   if(savedState.m&&typeof savedState.m==="object")Object.assign(S.m,savedState.m);
   if(typeof savedState.bank==="string")S.bank=savedState.bank;
   if(typeof savedState.stake==="number")S.doc.stake=savedState.stake;
@@ -241,6 +242,8 @@ function beLine(odds,est){var i=beInfo(odds,est);
  (i.value?'<b>Possible value:</b> estimate beats break-even by our 10% safety margin. Still not sure — check the price in your bookie.'
   :'<b>No proven edge</b> — research/entertainment, not a value claim. Estimate = price with ~5% margin removed per game; no consensus/reference price checked.')+'</p>'}
 function beShort(odds,est){var i=beInfo(odds,est);return "needs "+pct(i.be)+" to break even · diff "+pts(i.edge)+(i.value?" · possible value":" · no proven edge")}
+function riskTier(t){return t<=5?["Safest choice — recommended","tag solid"]:t<=10?["Balanced","tag"]:t<=20?["Risky","tag"]:t<=50?["High risk — lottery, not recommended","tag"]:["High risk — lottery, not recommended","tag"]}
+function tierTag(t){var r=riskTier(t);return '<span class="'+r[1]+'">'+r[0]+'</span>'}
 function fmtO(o){return o>=1000?Math.round(o).toLocaleString("en-NG"):o.toFixed(2)}
 function money(n){if(!isFinite(n))return "₦—";return "₦"+Math.round(n).toLocaleString("en-NG")}
 function kick(ms){try{return new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date(ms))+" WAT"}catch(e){return new Date(ms).toDateString()}}
@@ -370,7 +373,7 @@ function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.menu=fals
  var sc=(history.state&&history.state.tab===t&&history.state.scroll!=null)?history.state.scroll:null;showTab(t,sc)}
 window.addEventListener("hashchange",routeFromHash);
 window.addEventListener("popstate",routeFromHash);
-function saveState(){try{lsSet("ov-state",JSON.stringify({b:S.b,m:S.m,bank:S.bank,stake:S.doc.stake}))}catch(e){}}
+function saveState(){try{lsSet("ov-state",JSON.stringify({b:S.b,m:S.m,bank:S.bank,stake:S.doc.stake,safestV:1}))}catch(e){}}
 function render(scroll){var y=window.scrollY;markDirty();renderShell();renderTab(S.tab);window.scrollTo(0,y);saveState()}
 function sortedPool(){return POOL.slice().sort(function(a,b){return a.odds-b.odds})}
 function slipCard(s,idx){
@@ -380,8 +383,8 @@ function slipCard(s,idx){
  var show=S.showLegs[s.code];
  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(s.title)+'</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
  (s.note?'<p class="dim">'+esc(s.note)+"</p>":"")+
- '<div class="row" style="margin-top:8px"><span class="tag">'+s.legs+' legs</span><span class="dim">avg risk '+avgRisk+"</span></div>"+
- '<div class="row" style="align-items:flex-end;margin-top:10px"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(s.odds)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+"</div></div></div>"+beLine(s.odds,est)+
+ '<div class="row" style="margin-top:8px"><span class="tag">'+s.legs+' legs</span>'+(s.legs>=20||s.odds>=30?'<span class="tag">High risk — lottery, not recommended</span>':'<span class="tag">Researched ticket — not sure</span>')+'<span class="dim">avg risk '+avgRisk+"</span></div>"+
+ '<div class="row" style="align-items:flex-end;margin-top:10px"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(s.odds)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:24px">'+pct(est)+"</div></div></div>"+beLine(s.odds,est)+
  '<p>'+money(s.stake)+" → <strong>"+money(s.stake*s.odds)+'</strong> potential return if it lands. <span class="dim">That payout is big because the chance is small — read both numbers together.</span></p>'+
  '<h4>Riskiest researched games</h4><p class="dim small">Highest-odds games from today\'s researched games (not necessarily on this slip) — the full slip list loads via the code below.</p>'+
  weakest.map(function(l){return pickRow(l,{static:true})}).join("")+
@@ -406,6 +409,10 @@ function home(){
  '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+POOL.length+' researched games — ready for a real code</span><span class="pilltag">Free, no paywall</span></div></section>';
  h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
    return '<div class="step"><div class="stepn">'+(i+1)+'</div><div><strong>'+esc(s[0])+'</strong><p class="dim" style="margin:4px 0 0">'+esc(s[1])+"</p></div></div>"}).join("")+"</section>";
+ var safestHome=top.filter(function(l){return prob(l.odds)>=0.75}).slice(0,6);
+ h+='<section class="card"><h3>Safest picks first</h3><p class="dim">Start here: only picks with 75%+ estimated chance. Safest does not mean sure. For a ready-made slip, the <strong>5 odds pick</strong> below is our safest choice — 30/50/100 odds are high-risk lottery slips.</p>'+
+  safestHome.map(function(l){return legRow(l,{be:true})}).join("")+
+  '<button class="btn full" style="margin-top:12px" onclick="go(\'bankers\')">See all safest picks</button></section>';
  h+=ladderSummary();
  h+=helpBox("home","Home shows today\'s ready-made slips. You do not need to build anything here.",[
  "<strong>Pick a slip:</strong> read its estimated chance first, payout second. Big payout = small chance.",
@@ -423,9 +430,6 @@ h+='<section class="card"><h3>Featured match</h3><p class="dim small" style="mar
   voteRows.map(function(v){var mine=S.vote===v[0],crowd=S.vote?(mine?100:0):0;
    return '<div class="voterow"><button class="votebtn'+(mine?" on":"")+'" onclick="vote(\''+v[0]+'\')">'+esc(v[1])+'</button><div class="bar"><i style="width:'+crowd+'%"></i></div><span class="votestat">crowd '+(S.vote?crowd+"%":"—")+"<br>model "+(v[2]==null?"—":Math.round(v[2]*100)+"%")+"</span></div>"}).join("")+
   (S.vote?'<p class="small dim">Your vote is saved on this device. Tap another team to change it.</p>':"")+"</section>";
- h+='<section class="card"><h3>Safest picks</h3><p class="dim">Strongest favourites by estimated chance (bookmaker margin removed). A banker is not guaranteed — trust shows how strong the pick looks.</p>'+
-  top.slice(0,6).map(function(l){return legRow(l,{be:true})}).join("")+
-  '<button class="btn full" style="margin-top:12px" onclick="go(\'bankers\')">See all safest picks</button></section>';
  h+=mySlipBar();
  h+='<div class="label">Daily research</div><div class="row"><h2 class="screen grow" style="margin:0">Today\'s slips</h2><span class="dim">'+LADDER_DATE+'</span></div>';
  h+='<section class="card" style="margin-top:12px"><h3>Today\'s games — what we found</h3>'+
@@ -434,8 +438,8 @@ h+='<section class="card"><h3>Featured match</h3><p class="dim small" style="mar
   '<h4>Traps avoided</h4><ul><li>Anderlecht at 1.88 was cut — too short for the risk on a rotated cup side.</li><li>No correct-score, first-scorer or exact-margin legs: high margin, no research edge.</li><li>One pick per match, so one bad game can only kill a slip once.</li></ul>'+
   '<h4>Odds source</h4><ul><li>Odds are SportyBet prices at booking time. They may move, or differ on your bookmaker — always check the loaded slip before staking.</li></ul>'+
   '<h4>Honest note</h4><ul><li>The 35+ leg slips are lottery tickets: tiny hit rate, huge payout. The estimated chance on each card is the number to believe.</li><li>Nothing here is "sure". Stake tiny, or skip — skipping is always a valid pick.</li></ul></section>';
- h+='<p class="label">Rollover first</p>'+slipCard(SLIPS[0],0);
- h+='<p class="label">Separate set, long-odds accumulators, 35+ legs, tiny hit rate</p>'+SLIPS.slice(1).map(slipCard).join("");
+ h+='<p class="label">Rollover — one researched ticket, still not sure</p>'+slipCard(SLIPS[0],0);
+ h+='<p class="label">High risk / lottery — owner\'s own ₦10 long-odds slips, 35+ legs, tiny hit rate. Not recommended for protecting money.</p>'+SLIPS.slice(1).map(slipCard).join("");
  h+='<section class="card"><h3>How to read an OddsVault slip</h3><ul>'+
   '<li><strong>Risk</strong> scores each game 0–100. Higher risk = more likely to be the game that kills the slip. <strong>Trust</strong> is 1–10: higher = stronger pick.</li>'+
   '<li><strong>Estimated chance</strong> is the whole slip\'s modelled chance of landing, after removing about 5% bookmaker margin from each game\'s odds. It is an estimate from prices, not a promise. Compare it with the payout, always.</li>'+
@@ -467,7 +471,7 @@ function matches(){
  "<strong>Pick a day</strong> at the top: Today, Tomorrow, up to Next week and +14 days. Times are Nigeria time (WAT).",
  "<strong>Leagues</strong> have their own sections - Premier League, LaLiga, Serie A and others first, then smaller leagues.",
  "<strong>Tap odds</strong> (1, X or 2) to add that game to your slip. One pick per match - tapping again removes it.",
- "<strong>Our prediction</strong> on every match: who we back and why, plus other picks that fit (Double Chance, goals, both teams score). If nothing is confident enough we say <strong>skip this match</strong> - we never force a pick.",
+ "<strong>Our prediction</strong> is safest-first: straight win needs 75%+ estimated chance, double chance 85%+, other markets 82%+. More matches will say <strong>skip this match</strong> - that is on purpose, to protect your money. We never force a pick.",
  "<strong>More markets</strong> opens other bet types for that game, like Over/Under goals and Double Chance.",
  "<strong>Search</strong> finds a team or league. <strong>Star</strong> a team to save it as a favourite.",
  "Arrows show odds moved since your last visit. Always check odds again in your bookie before staking."]);
@@ -556,18 +560,19 @@ function matchPrediction(f){
   c.sort(function(a,b){return b.est-a.est});return c[0]||null}
  var main=null,researched=false;
  if(pool){var pc=cands.filter(function(x){return String(x.leg.marketId)===String(pool.marketId)&&String(x.leg.outcomeId)===String(pool.outcomeId)})[0];
-  if(pc){main=pc;researched=true}
-  else{main={family:"researched",mi:-1,oi:-1,est:prob(pool.odds),odds:pool.odds,leg:pool,label:backingText(pool),why:""};researched=true}}
- if(!main){var straight=best("result",0.68),dc=best("dc",0.78);
+  var cand=pc||{family:pool.market==="Double Chance"?"dc":pool.market==="1X2"?"result":"other",mi:-1,oi:-1,est:prob(pool.odds),odds:pool.odds,leg:pool,label:backingText(pool),why:""};
+  var bar=cand.family==="result"?0.75:cand.family==="dc"?0.85:0.82;
+  if(cand.est>=bar&&(cand.family==="result"||cand.family==="dc"||cand.odds>=1.10)){main=cand;researched=true}}
+ if(!main){var straight=best("result",0.75),dc=best("dc",0.85);
   if(straight)main=straight;
   else if(dc)main=dc;
-  else{var others=cands.filter(function(x){return x.est>=0.75&&x.odds>=1.15&&x.family!=="result"&&x.family!=="dc"});
+  else{var others=cands.filter(function(x){return x.est>=0.82&&x.odds>=1.10&&x.family!=="result"&&x.family!=="dc"});
    others.sort(function(a,b){return b.est-a.est});main=others[0]||null}}
  if(!main)return{main:null,extras:[],researched:false};
  // Extras: up to 3, different families, same confidence bar, ranked by chance.
  var seen={};seen[main.family]=1;if(main.family==="dc")seen.dnb=1;if(main.family==="dnb")seen.dc=1;
  var labels={};labels[main.label]=1;
- var extras=cands.filter(function(x){return x!==main&&x.est>=0.68&&!seen[x.family]&&!labels[x.label]})
+ var extras=cands.filter(function(x){return x!==main&&x.est>=0.75&&!seen[x.family]&&!labels[x.label]})
   .sort(function(a,b){return b.est-a.est});
  var picked=[];
  extras.forEach(function(x){if(picked.length>=3||seen[x.family]||labels[x.label])return;
@@ -584,7 +589,7 @@ function predRow(f,fi,c,isMain){
   '<div class="predwhy">'+esc(c.why)+' Needs '+be.toFixed(1)+"% to break even · estimate "+est.toFixed(1)+"% ("+(diff>=0?"+":"")+diff.toFixed(1)+' pts). '+(added?"Added ✓ tap odds to remove.":"Tap odds to add — one pick per match.")+"</div></div>"+btn+"</div>"}
 function predictionPanel(f,fi){
  var pr=matchPrediction(f);
- if(!pr.main)return '<div class="predbox"><div class="predhead">Our prediction</div><div class="predskip">No confident prediction — skip this match.</div><div class="predwhy">No market clears our confidence bar here, so we will not force a pick. You can still add any odds yourself below.</div></div>';
+ if(!pr.main)return '<div class="predbox"><div class="predhead">Our prediction</div><div class="predskip">No confident prediction — skip this match.</div><div class="predwhy">No market clears our safest-first bar here (straight win 75%+, double chance 85%+, other markets 82%+), so we will not force a pick. Skipping protects your money. You can still add any odds yourself below.</div></div>';
  var head=pr.researched?"Our prediction · researched pick":"Our prediction · price-based from live odds";
  var h='<div class="predbox"><div class="predhead">'+head+"</div>"+predRow(f,fi,pr.main,true);
  if(pr.researched&&pr.pool)h+='<div class="predwhy">'+esc(whyText(pr.pool))+"</div>";
@@ -647,30 +652,30 @@ function renderMatchList(){
  el.innerHTML=h;hydrateCrests()}
 function builder(){
  var b=S.b;
- var h='<div class="label">Bet slip generator</div><h2 class="screen">Build your slip</h2><p class="sub">Set a target, pick a strategy, and we build from researched legs — one pick per match, estimated chance shown before any code.</p>';
+ var h='<div class="label">Bet slip generator</div><h2 class="screen">Build your slip</h2><p class="sub">Safest-first by default: <strong>3 odds, max 5 games, Safest strategy</strong>. Fewer games = higher chance. Estimated chance is shown before any code.</p>';
  h+=helpBox("builder","Builder makes a slip for you from today\'s researched games.",[
- "<strong>Easy way:</strong> type what you want, like \"10 odds safe, max 8 legs\", and tap Build it.",
+ "<strong>Easy way:</strong> type what you want, like \"3 odds safe, max 5 legs\", and tap Build it. The safest zone is <strong>2 to 5 odds</strong>.",
  "<strong>Or set it yourself:</strong> target odds, strategy, max games, league and bet types, then tap Build.",
- "<strong>Target odds:</strong> 2, 5 and 10 are normal. 100+ is hard. <strong>10,000+ works</strong> but needs about 24-36 games and its chance is tiny - lottery ticket, stake very small.",
+ "<strong>Target odds:</strong> 2 to 5 is the safest zone. Above 10 the chance drops fast. <strong>100, 1,000 and 10,000 are lottery</strong> — not recommended for protecting money.",
  "<strong>Strategy:</strong> Safest = shortest odds, best chance. Balanced = mix. Value Hunter = longer odds. Banker Led = strongest favourites only.",
  "<strong>Trust</strong> 1-10: higher = stronger pick. Raising minimum trust removes weaker games.",
  "We stop rather than add weak games just to reach your target. Fewer good games beats many weak ones.",
  "When built: tap <strong>Generate code</strong>, copy the code, paste it in your bookie and check the games."]);
-h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div class="grow"><input type="text" id="chat" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe football acca, max 8 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
-  '<div class="chips">'+["2 odds safe, max 6 legs","10 odds balanced acca","100 odds bold, max 20 legs","5 odds bankers only"].map(function(x){
+h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div class="grow"><input type="text" id="chat" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 3 odds safe football acca, max 5 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
+  '<div class="chips">'+["3 odds safe, max 5 legs","2 odds safe, max 4 legs","5 odds bankers only","10 odds balanced acca"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
  h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> the '+POOL.length+' games we checked today (form, odds, risk). <strong>Ready for a real code:</strong> every one of them can be put into a real SportyBet/MSport booking code — that is what the Builder uses. No other games are added.</div>'+
-  '<label class="f">Target odds</label><div class="chips">'+[1.5,2,5,10,100,1000,10000].map(function(t){
-   return '<button class="chip'+(b.target===t?" on":"")+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+"+</button>"}).join("")+
+  '<label class="f">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
+   return '<button class="chip'+(b.target===t?" on":"")+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="number" id="custom" min="1.1" step="0.1" placeholder="Custom target" value="'+esc(b.custom)+'" style="max-width:170px" oninput="S.b.custom=this.value" onchange="S.b.custom=this.value;if(parseFloat(this.value)>1)setB(\'target\',parseFloat(this.value));else toast(\'Custom target must be above 1.00\')"></div>'+
-  '<p class="dim small">Target odds = total odds you want. <strong>10,000+ works</strong>, but it needs about 24-36 games, so we raise Max games for you when you tap it. Its chance is tiny - treat it as a lottery ticket, stake very small.</p>'+
+  '<p class="dim small">Target odds = total odds you want. <strong>2 to 5 odds is the safest zone.</strong> Bigger targets need more games, and every extra game cuts your chance.</p>'+(b.target>10?'<div class="out"><strong>Warning:</strong> '+fmtO(b.target)+' odds is '+(b.target>=100?'a lottery ticket — not recommended for protecting money':'risky')+'. The estimated chance will be shown on the built slip before any code. Stake very small, or choose 2 to 5 odds instead.</div>':"")+
   '<div class="grid2"><div><label class="f">Sport</label><select onchange="setB(\'sport\',this.value)">'+["football","basketball","tennis","hockey"].map(function(s){return '<option'+(b.sport===s?" selected":"")+">"+s+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Risk</label><select onchange="setB(\'risk\',this.value)">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<option value="'+r[0]+'"'+(b.risk===r[0]?" selected":"")+">"+r[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f">Max games (legs)</label><input type="number" id="bmaxlegs" min="1" max="40" value="'+b.maxLegs+'" oninput="S.b.maxLegs=Math.max(1,Math.min(40,Math.round(+this.value)||16))"></div>'+
   '<div><label class="f">League filter</label><select onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div></div>"+
   '<label class="f">Strategy</label><div class="grid2">'+
-  [["safest","Safest","Shortest prices first. Smallest payout, highest chance."],
-   ["balanced","Balanced","Mix of bankers and value. The default for most slips."],
+  [["safest","Safest (default)","Highest estimated-chance games first, fewest legs. Smallest payout, highest chance."],
+   ["balanced","Balanced","Mix of bankers and value. More risk than Safest."],
    ["value","Value Hunter","Longer prices where the model still likes the pick."],
    ["banker","Banker Led","Built around the highest-trust favourites only."]].map(function(s){
     return '<button class="menuitem" style="'+(b.strategy===s[0]?"outline:3px solid var(--accent)":"")+'" onclick="setB(\'strategy\',\''+s[0]+'\')">'+s[1]+'<div class="dim small" style="font-weight:400">'+s[2]+"</div></button>"}).join("")+"</div>"+
@@ -767,7 +772,7 @@ function builderResult(r){
  if(r.error)return '<section class="card"><h3>Couldn\'t build that</h3><p class="dim">'+esc(r.error)+"</p></section>";
  var legs=r.legs,weak=legs.slice().sort(function(a,b){return b.odds-a.odds}).slice(0,3);
  var copyStr=slipText("Builder slip — "+fmtO(combined(legs))+" odds",legs,r.code);
- var h='<section class="card"><h3>Your slip — '+legs.length+' legs</h3>'+
+ var h='<section class="card"><h3>Your slip — '+legs.length+' legs</h3>'+(combined(legs)>10?'<div class="out"><strong>'+(combined(legs)>=100?'Lottery slip — not recommended for protecting money.':'Risky slip.')+'</strong> Estimated chance '+pct(estProb(legs))+'. Stake very small, or rebuild at 2 to 5 odds for a higher chance.</div>':"")+
   (r.short?'<p class="amber">Closest honest build: '+(r.shortReason==="maxlegs"?"your Max games limit stopped us before the target — raise Max games to get closer.":"we ran out of researched games before your target.")+' We stopped instead of padding with junk legs.</p>':"")+
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
@@ -786,9 +791,9 @@ function ladderCard(p){
  var weak=legs.slice().sort(function(a,b){return b.odds-a.odds})[0];
  var first=legs.slice().sort(function(a,b){return a.kickoff-b.kickoff})[0];
  var copyStr=slipText("Today's "+p.target+" odds pick ("+LADDER_DATE+")",legs,p.code);
- var h='<section class="card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">'+p.target+' odds pick</h3><span class="tag solid">'+LADDER_DATE+'</span></div>';
- h+='<p class="dim" style="margin:6px 0">'+esc(p.note)+'</p>';
- h+='<div class="row" style="align-items:flex-end;margin:8px 0"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(comb)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+'</div></div></div>';
+ var h='<section class="card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">'+p.target+' odds pick</h3>'+tierTag(p.target)+'<span class="tag solid">'+LADDER_DATE+'</span></div>';
+ h+='<p class="dim" style="margin:6px 0">'+esc(p.note)+(p.target>=20?' <strong>Not recommended for protecting money — stake very small or skip.</strong>':p.target===5?' <strong>This is the safest size we publish.</strong>':'')+'</p>';
+ h+='<div class="row" style="align-items:flex-end;margin:8px 0"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(comb)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:24px">'+pct(est)+'</div></div></div>';
  h+=beLine(comb,est);
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · first game '+kick(first.kickoff)+' (code dies then)':'')+(weak?'<br>Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this pick cuts, it will most likely cut here.':'')+'</p>';
  h+=legs.map(function(l){return pickRow(l)}).join("");
@@ -797,36 +802,39 @@ function ladderCard(p){
  h+='<p class="dim small">Result will be posted here and on Track Record after the games finish — win or cut, nothing is hidden.</p></section>';
  return h}
 function picks(){
- var h='<div class="label">Today\'s picks</div><h2 class="screen">Daily picks: 5 to 100 odds</h2><p class="sub">Our researched picks for '+LADDER_DATE+', one slip for each size. Smaller odds = higher chance. 100 odds = long shot, stake very small.</p>';
+ var h='<div class="label">Today\'s picks</div><h2 class="screen">Daily picks: 5 to 100 odds</h2><p class="sub">Safest first: <strong>5 odds is our recommended choice</strong>, 10 is balanced, 20 is risky, and 30/50/100 are high-risk lottery slips — not recommended for protecting money. Read the estimated chance before the payout.</p>';
  h+=helpBox("picks","Pick the size that fits your pocket. Every pick shows its real estimated chance.",[
-  "<strong>5 and 10 odds</strong> are the most realistic. <strong>20 and 30</strong> are harder. <strong>50 and 100</strong> are long shots — they cut most days.",
+  "<strong>5 odds = safest choice, recommended.</strong> 10 = balanced. 20 = risky. <strong>30, 50 and 100 = high risk / lottery</strong> — they cut most days and are not recommended for protecting money.",
   "Tap <strong>Copy code</strong>, paste it in SportyBet or MSport, check the games and odds, then stake small.",
   "Games can span a few days when today is thin — each game shows its date and Nigeria time.",
   "After the games, we post <strong>won or cut</strong> here and on Track Record. If a pick cuts, we study the game that killed it and adjust the next day.",
   "<strong>Break-even:</strong> every card shows the chance it needs to break even, our estimate, and the difference. We only say <strong>possible value</strong> if our estimate beats break-even by a 10% safety margin — otherwise it honestly says no proven edge.",
   "<strong>Sometimes the best pick is no bet.</strong> If nothing looks strong, skip the day. Quality over quantity, always.",
   "No pick is sure. If the chance looks too small for your stake, take a smaller size or skip."]);
- h+='<div class="laddergrid">'+LADDER.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+p.target+' odds</b><span>'+fmtO(combined(legs))+' combined · '+pct(estProb(legs))+' chance</span></button>'}).join("")+'</div>';
+ h+='<div class="laddergrid">'+LADDER.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+p.target+' odds</b><span>'+riskTier(p.target)[0]+'<br>'+fmtO(combined(legs))+' combined · '+pct(estProb(legs))+' chance</span></button>'}).join("")+'</div>';
  h+=LADDER.map(ladderCard).join("");
  h+=mySlipBar();
  h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>See our results →</h3><p class="dim" style="margin:0">Every pick we publish, won or cut, stays on Track Record. Judge us there.</p></button>';
  return h}
 function ladderSummary(){
  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">Today\'s picks — 5 to 100 odds</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
- '<p class="dim">Our daily researched picks, one slip for each size. Smaller odds = higher chance. 100 odds is a long shot.</p>'+
- '<div class="laddergrid">'+LADDER.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="go(\'picks\')"><b>'+p.target+' odds</b><span>'+legs.length+' games · '+pct(estProb(legs))+' chance<br>Code '+esc(p.code)+'</span></button>'}).join("")+'</div>'+
+ '<p class="dim">Safest first: <strong>5 odds is the recommended choice</strong>. 30, 50 and 100 odds are high-risk lottery slips — not recommended for protecting money.</p>'+
+ '<div class="laddergrid">'+LADDER.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="go(\'picks\')"><b>'+p.target+' odds</b><span>'+riskTier(p.target)[0]+'<br>'+legs.length+' games · '+pct(estProb(legs))+' chance<br>Code '+esc(p.code)+'</span></button>'}).join("")+'</div>'+
  '<button class="btn blue full" onclick="go(\'picks\')">See today\'s picks and copy a code</button>'+
  '<p class="dim small">Results are posted after the games — won or cut, nothing hidden. See Track Record.</p></section>'}
 function setBank(v){S.bank=v;render(false)}
 function bankers(){
  var top=sortedPool();
  var filters=[["all","All safest"],["trust","Trust 8+"],["dc","Double chance (safer)"],["win","Straight win"]];
- var list=top.filter(function(l){
+ function bankFilter(l){
   if(S.bank==="trust")return trust(l.odds)>=8;
   if(S.bank==="dc")return l.market==="Double Chance";
   if(S.bank==="win")return l.market==="1X2";
-  return true}).slice(0,15);
- var h='<div class="label">Safest picks</div><h2 class="screen">Safest picks</h2><p class="sub">The strongest favourites we researched today. Higher chance, smaller odds. This is the best place to start building a slip.</p>';
+  return true}
+ var strict=top.filter(function(l){return prob(l.odds)>=0.75&&bankFilter(l)});
+ var list=strict.slice(0,15),fellBack=false;
+ if(!list.length){list=top.filter(bankFilter).slice(0,5);fellBack=list.length>0}
+ var h='<div class="label">Safest picks</div><h2 class="screen">Safest picks</h2><p class="sub">Only researched picks with 75%+ estimated chance make this list. Higher chance, smaller odds. Safest does not mean sure — even these lose sometimes.</p>';
  h+=helpBox("bankers","Safest picks help you start with strong games instead of guessing.",[
   "Each row: both clubs, <strong>percent</strong> (estimated chance) and <strong>odds</strong> on the same line.",
   "<strong>Tap the blue odds</strong> to add that game to your slip. Tap again to remove it. One pick per match.",
@@ -834,12 +842,12 @@ function bankers(){
   "<strong>Double chance</strong> covers two results (for example Home or Draw), so it is safer but pays less.",
   "Each row also shows the <strong>break-even chance</strong> (what the odds need) and the difference from our estimate. Most rows say no proven edge — that is honest, not a fault.",
   "Safest is <strong>not guaranteed</strong>. Even a 90% pick loses about 1 time in 10. Fewer games = higher chance. Sometimes the best pick is no bet."]);
- h+='<section class="card"><h3>Strongest games today</h3><p class="dim">Tap the blue odds to add a game to your slip. Your slip bar appears below when you have picked games.</p>';
+ h+='<section class="card"><h3>Strongest games today</h3><p class="dim">'+(fellBack?'No pick in this filter reaches 75% today, so these are simply the strongest available — treat them as weaker, or skip. ':'')+strict.length+' pick(s) at 75%+ estimated chance. Tap the blue odds to add a game. Fewer games on your slip = higher chance.</p>';
  h+='<div class="chips">'+filters.map(function(f){return '<button class="chip'+(S.bank===f[0]?" on":"")+'" onclick="setBank(\''+f[0]+'\')">'+f[1]+'</button>'}).join("")+'</div>';
  h+=list.length?list.map(function(l){return legRow(l,{be:true})}).join(""):'<p class="dim">No researched game fits this filter today. Try All safest.</p>';
  h+='</section>';
  h+=mySlipBar();
- h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'picks\')"><h3>Want it ready-made? →</h3><p class="dim" style="margin:0">Today\'s picks gives you finished 5, 10, 20, 30, 50 and 100 odds slips with codes.</p></button>';
+ h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'picks\')"><h3>Want it ready-made? →</h3><p class="dim" style="margin:0">Today\'s picks: start with the 5 odds pick, our safest choice. 30, 50 and 100 odds are high-risk lottery slips, not recommended for protecting money.</p></button>';
  h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>Track record →</h3><p class="dim" style="margin:0">Every published pick, won or cut — no deleted losers, no invented accuracy.</p></button>';
  return h}
 function auditCode(raw){
@@ -859,7 +867,7 @@ function doctor(){
  "<strong>Paste a booking code</strong> and tap Check: we load its games and score the slip.",
  "Or add games from Matches, Bankers or Builder, or add a game by hand below.",
  "<strong>Estimated chance</strong> = chance every game wins. <strong>Expected value</strong> = average profit or loss. Negative means the price is not worth it.",
- "<strong>Weakest games first:</strong> drop them, or tap Safer swap to replace one with a safer researched game.",
+ "<strong>Risky legs</strong> (under 70% estimated chance) are flagged. Tap <strong>Make safer</strong> to remove them all at once and see your chance before and after.",
  "<strong>Boost</strong> drops the weakest game. <strong>Split</strong> cuts the slip in two. <strong>Optimise</strong> removes high-risk games. <strong>Merge</strong> joins a second code into your slip.",
  "Happy with it? Tap <strong>Generate code</strong>, copy it, paste in your bookie and check every game."]);
 h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcode">Booking code</label><div class="row"><div class="grow"><input type="text" id="dcode" onkeydown="if(event.key===\'Enter\')runAudit()" placeholder="e.g. WY4CAN" style="text-transform:uppercase"></div><button class="btn blue" onclick="runAudit()">Audit</button></div>';
@@ -868,7 +876,7 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   else if(a.legs)h+='<div class="out"><strong>Code '+a.code+'</strong> — '+a.legs.length+' legs · combined odds '+fmtO(combined(a.legs))+' · estimated chance '+pct(estProb(a.legs))+'\nWeakest leg: '+esc(selName(a.legs.slice().sort(function(x,y){return y.odds-x.odds})[0]))+'.</div><button class="btn blue" style="margin-top:10px" onclick="loadAudit()">Load & fix this slip</button>';
   else if(a.type==="msport"&&a.slip)h+='<div class="out"><strong>'+esc(a.slip.title)+'</strong> — MSport code '+a.code+'\n'+a.slip.legs+' legs · combined odds '+fmtO(a.slip.odds)+' · estimated chance '+pct(slipEst(a.slip.legs,a.slip.odds))+'.</div>';
   else h+='<div class="out">Code <strong>'+esc(a.code)+'</strong> is not a baked OddsVault code. Tap Audit to read it live from '+(S.bookie==="MSport"?"MSport":"SportyBet")+' — we will not invent its legs.</div><a class="btn blue" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(a.code)+'">Open '+esc(a.code)+' in SportyBet</a>'}
- h+='<div class="row" style="margin-top:14px"><button class="btn" onclick="boost()">Boost: drop weakest leg</button><button class="btn" onclick="splitSlip()">Split slip</button><button class="btn" onclick="optimise()">Optimise</button><button class="btn" onclick="exportSlip()">Export</button><button class="btn" onclick="slipImage()">Slip image</button></div>'+
+ h+='<div class="row" style="margin-top:14px"><button class="btn blue" onclick="makeSafer()">Make safer: remove risky legs (&lt;70%)</button><button class="btn" onclick="boost()">Boost: drop weakest leg</button><button class="btn" onclick="splitSlip()">Split slip</button><button class="btn" onclick="optimise()">Optimise</button><button class="btn" onclick="exportSlip()">Export</button><button class="btn" onclick="slipImage()">Slip image</button></div>'+
   '<label class="f" for="mcode">Merge a second code into my slip</label><div class="row"><div class="grow"><input type="text" id="mcode" onkeydown="if(event.key===\'Enter\')mergeCode()" placeholder="Second booking code" style="text-transform:uppercase"></div><button class="btn" onclick="mergeCode()">Merge</button></div>'+
   (S.doc.msg?'<div class="out">'+esc(S.doc.msg)+"</div>":"")+(S.doc.prev?'<button class="btn" style="margin-top:8px" onclick="undoSlip()">Undo — restore previous slip</button>':"")+"</section>";
  h+='<section class="card"><h3>Add a leg by hand</h3><div class="grid2"><div><label class="f">Match</label><input type="text" id="mh" placeholder="Home vs Away"></div>'+
@@ -887,7 +895,7 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   '<p>Potential return: <strong id="dret">'+money(S.doc.stake*comb)+'</strong> <span class="dim">(stake included). Expected value and margin cost show what the payout hides.</span></p>'+
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
-   return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
+   return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:(legProb(l)<0.70?'<div class="red" style="margin-top:6px">RISKY — estimated chance '+Math.round(legProb(l)*100)+'% (under 70%). Consider removing it.</div>':'<div class="dim small" style="margin-top:6px">Safer zone — estimated chance '+Math.round(legProb(l)*100)+'%.</div>')+'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
   (bk().mode==='copy'?codePanel(null,null,copyStr,false):'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>')+
   '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
  return h}
@@ -926,6 +934,15 @@ function splitSlip(){if(S.my.length<2){toast("Need at least 2 legs to split");re
  sorted.forEach(function(l,i){(i%2?a:b).push(l)});
  copyText(slipText("Split A",a,null)+"\n\n"+slipText("Split B",b,null),"Both split slips copied");
  S.doc.msg="Split into A ("+a.length+" legs, "+fmtO(combined(a))+" odds, "+pct(estProb(a))+") and B ("+b.length+" legs, "+fmtO(combined(b))+" odds, "+pct(estProb(b))+"). Both copied — staking both halves risks double; splitting only helps if you stake less per half.";render(false)}
+function makeSafer(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
+ var beforeEst=estProb(S.my),beforeOdds=combined(S.my),beforeN=S.my.length;
+ var risky=S.my.filter(function(l){return legProb(l)<0.70});
+ if(!risky.length){S.doc.msg="No leg is under 70% estimated chance — this slip is already in the safer zone. Still not sure.";render(false);return}
+ S.doc.prev=S.my.slice();
+ S.my=S.my.filter(function(l){return legProb(l)>=0.70});saveMy();
+ S.doc.msg=S.my.length?("Made safer: removed "+risky.length+" risky leg(s) under 70% estimated chance. Chance "+pct(beforeEst)+" → "+pct(estProb(S.my))+", odds "+fmtO(beforeOdds)+" → "+fmtO(combined(S.my))+", "+beforeN+" → "+S.my.length+" legs. Undo is above if you want the old slip back.")
+  :"Made safer removed every leg — all were under 70% estimated chance. Start again from Safest picks (75%+) with fewer games. Undo is above if you want the old slip back.";
+ render(false)}
 function optimise(){clearLivePanels();if(!S.my.length){toast("My slip is empty");return}
  var before=S.my.length;S.my=S.my.filter(function(l){return risk(l.odds)<=50});saveMy();
  S.doc.msg=S.my.length?("Optimised: removed "+(before-S.my.length)+" leg(s) with risk over 50. Now "+S.my.length+" legs, "+fmtO(combined(S.my))+" odds, "+pct(estProb(S.my))+" estimated chance."):"Optimised removed every leg (all risk over 50) — slip is empty. Add safer games from Bankers.";render(false)}
@@ -1129,31 +1146,39 @@ function guide(){
  var secs=[
  ["start","1. Start here - the simple idea","OddsVault researches games, shows the honest chance of each slip, and gives you a real booking code to copy into your bookie. Free, no sign-up.","See today\'s picks","picks",
   ["<strong>Home</strong> = ready-made slips for today.","<strong>Matches</strong> = all games by day and league.","<strong>Picks</strong> = daily 5 to 100 odds slips. <strong>Builder</strong> = make your own slip. <strong>Safest picks</strong> (in menu) = strongest favourites.","<strong>Slip Doctor</strong> (in menu and Tools) = check a slip. <strong>Tools</strong> = calculators.","Every page has a <strong>How to use this page</strong> box at the top.","Switching pages never loses your work. Go anywhere, come back, it is still there."]],
- ["pick","2. Today's picks - 5 to 100 odds","Today\'s daily researched picks: one slip each for 5, 10, 20, 30, 50 and 100 odds. Smaller odds = higher chance. Read chance first, payout second.","See today\'s slips","home",
-  ["<strong>5 and 10 odds</strong> are most realistic. <strong>50 and 100</strong> are long shots that cut most days - stake very small.",
+ ["safest","2. Safest rules - protect your money","No pick is sure and the bookmaker margin means betting loses money over the long run for most people. These rules give you the highest chance and protect your trust in us.","See safest picks","bankers",
+  ["<strong>Fewer games = higher chance.</strong> Every extra game must also win, and each one carries bookmaker margin. A 3-game slip beats a 15-game slip on chance almost every time.",
+   "<strong>Safest zone: 2 to 5 total odds.</strong> Our 5 odds pick is the safest ready-made choice. 10 is balanced, 20 is risky, 30/50/100 are high-risk lottery slips - not recommended for protecting money.",
+   "<strong>Skip no-prediction matches.</strong> If Matches says no confident prediction, we could not find a pick strong enough (straight win 75%+, double chance 85%+, other markets 82%+). Skipping is a good pick.",
+   "<strong>Safest picks</strong> only lists 75%+ estimated-chance games. Safest does not mean sure - a 90% pick still loses about 1 time in 10.",
+   "<strong>Stake small.</strong> Only money you can afford to lose. Never chase a loss by staking bigger - that is how small losses become big ones.",
+   "<strong>No sure odds exist.</strong> Anyone promising sure wins is lying. We show the estimated chance and break-even on every slip so you can judge for yourself.",
+   "<strong>Bookmaker margin:</strong> odds are priced so the bookie keeps a cut on every game. That is why our estimate sits below break-even on most slips, and why long accumulators lose so often."]],
+ ["pick","3. Today's picks - 5 to 100 odds","Today\'s daily researched picks: one slip each for 5, 10, 20, 30, 50 and 100 odds. Smaller odds = higher chance. Read chance first, payout second.","See today\'s slips","home",
+  ["<strong>5 odds = safest choice, recommended.</strong> 10 = balanced. 20 = risky. <strong>30, 50 and 100 = high risk / lottery</strong>, not recommended for protecting money.",
    "<strong>Results:</strong> after the games we post won or cut on Picks and Track Record. Losers are never deleted.",
    "<strong>Rollover</strong> = one researched ticket a day, winnings roll to the next day.","<strong>Long-odds slips</strong> (35+ games, 10,000+ odds) are lottery tickets: tiny chance, huge payout.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick. Sometimes the best pick is no bet - quality over quantity."]],
- ["code","3. Copy the code, paste in your bookie","SportyBet and MSport slips carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
+ ["code","4. Copy the code, paste in your bookie","SportyBet and MSport slips carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
   ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> instead. Never a fake code."]],
- ["read","4. Read percent, trust and risk","These three numbers tell you how strong a pick is. Learn them once, use them everywhere.","See safest picks","bankers",
+ ["read","5. Read percent, trust and risk","These three numbers tell you how strong a pick is. Learn them once, use them everywhere.","See safest picks","bankers",
   ["<strong>Percent</strong> = estimated chance the pick wins. 87% wins about 87 times in 100.","<strong>Trust</strong> 1-10: higher = stronger pick.","<strong>Risk</strong> 0-100: lower = safer. High risk games kill slips.","<strong>Estimated chance</strong> of a whole slip = chance every game wins, after removing bookmaker margin.","More games = bigger payout but much smaller chance. That trade is the whole game."]],
- ["matches","5. Matches - games by day and league","Real fixtures with live odds, today up to next week and beyond. Build your own slip game by game.","Browse matches","matches",
+ ["matches","6. Matches - games by day and league","Real fixtures with live odds, today up to next week and beyond. Build your own slip game by game.","Browse matches","matches",
   ["Pick a <strong>day</strong> at the top. Times are Nigeria time (WAT).","Each <strong>league</strong> has its own section, big leagues first.","Tap <strong>odds</strong> to add a game to your slip. One pick per match.","<strong>Our prediction</strong> on every match shows who we back, why, estimated chance and break-even. Extra picks that fit are listed under it. <strong>No confident prediction</strong> means skip that match.",
 "<strong>More markets</strong> = other bet types like Over/Under goals, Double Chance, Both Teams Score.","Search a team, star favourites, and watch arrows for odds movement since your last visit.","Your slip bar at the bottom shows your games and total odds. Tap it to check or get a code."]],
- ["builder","6. Builder - make your own slip","Tell us the total odds you want. We build from researched games only - one pick per match.","Build a slip","builder",
+ ["builder","7. Builder - make your own slip","Tell us the total odds you want. We build from researched games only - one pick per match.","Build a slip","builder",
   ["Easy way: type it, like \"10 odds safe, max 8 legs\".","<strong>Researched games</strong> = games we checked today. Every one is <strong>ready for a real code</strong> on SportyBet/MSport.","<strong>Target odds:</strong> 2, 5, 10 normal. 100 hard. <strong>10,000+ works</strong> - it needs about 24-36 games, chance is tiny, stake very small.","<strong>Strategy:</strong> Safest, Balanced, Value Hunter or Banker Led. <strong>Minimum trust</strong> removes weaker games.","We stop instead of adding weak games to reach a target. Quality over quantity.","Tap <strong>Generate code</strong>, copy it, paste in your bookie, check the games."]],
- ["bankers","7. Safest picks","The strongest favourites we researched, ranked by estimated chance. Best place to start building your own slip.","See safest picks","bankers",
+ ["bankers","8. Safest picks","The strongest favourites we researched, ranked by estimated chance. Best place to start building your own slip.","See safest picks","bankers",
   ["Percent and odds sit on the same line as both clubs, so rows are quick to read.","Tap odds to add. One pick per match.","A banker is not guaranteed. A 90% pick still loses about 1 time in 10.","Use the filters: Trust 8+, Double chance (safer), or Straight win. Every blue odds button adds that game."]],
- ["doctor","8. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
+ ["doctor","9. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
   ["<strong>Expected value</strong> negative = price not worth it. <strong>Margin cost</strong> = what bookmaker margin takes from the slip.","Drop weakest games, or <strong>Safer swap</strong> them for a safest pick.","<strong>Boost, Split, Optimise, Merge, Export</strong> fix and share slips.","Add a game by hand if it is not on the site - hand-added games cannot go into a real code.","Finish with <strong>Generate code</strong> and check the loaded slip in your bookie."]],
- ["tools","9. Tools - calculators","Simple maths tools. Type numbers, answers update at once.","Open tools","tools",
+ ["tools","10. Tools - calculators","Simple maths tools. Type numbers, answers update at once.","Open tools","tools",
   ["<strong>Fair chance</strong> removes bookmaker margin. <strong>Is this price worth it?</strong> checks value.","<strong>Accumulator chance, Returns, Odds converter</strong> for everyday slip maths.","<strong>Lock in a result, Split stake, How much to stake (Kelly)</strong> for stake sizing.","<strong>Rollover simulator</strong> shows the ladder if every day won - real runs usually stop early."]],
- ["record","10. Track record - our results","Every published slip, settled in the open. No deleted losers, no invented accuracy.","See track record","record",
+ ["record","11. Track record - our results","Every published slip, settled in the open. No deleted losers, no invented accuracy.","See track record","record",
   ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. All three stay posted.",
    "When a pick cuts, we study the game that killed it and tighten the next day.","Wins stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
- ["bookie","11. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
+ ["bookie","12. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
   ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip, add the games in the app."]],
-  ["price","12. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
+  ["price","13. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
   ["<strong>Break-even:</strong> odds of 5.00 need a 20% chance to break even. Every card shows needs-X% beside our estimate and the difference in points.",
    "<strong>Possible value</strong> only if our estimate beats break-even by a <strong>10% safety margin</strong>. Otherwise the card says <strong>no proven edge</strong> - research/entertainment, not a value claim.",
    "<strong>Where our estimate comes from:</strong> the bookmaker price with about 5% margin removed per game. That is not a separate proven model, so it usually sits below break-even.",
@@ -1162,7 +1187,7 @@ function guide(){
    "<strong>Honest results:</strong> picks are posted before kickoff and never edited or deleted after. Results count every pick, wins and cuts, so the record cannot be made to look better than it is.",
    "<strong>Sample size:</strong> judge over 100+ settled picks. One big win proves nothing.",
    "<strong>No bet is a pick.</strong> If no price passes, skipping protects your money better than forcing a slip."]],
-  ["accuracy","13. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
+  ["accuracy","14. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
   ["Check <strong>kickoff time</strong> - codes die at first kickoff. Build close to the games when you can.","Check <strong>odds in your bookie</strong> after loading. If odds dropped a lot, skip or rebuild.","Prefer <strong>fewer, stronger games</strong>. Every extra game cuts the chance.","One pick per match, always. Avoid correct score and first scorer - pure lottery.","Read <strong>estimated chance</strong> before payout. If chance looks too small for the stake, reduce stake or skip.","Compare the price at your bookie with other bookies if you can. Never take a much worse price.",
    "Sometimes the best pick is no bet. Quality over quantity.",
    "Stake only what you can afford to lose. Never chase losses. 18+ only."]]];

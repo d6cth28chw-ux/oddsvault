@@ -19,13 +19,29 @@ function watDayStartMs(dayKey) {
   return Date.parse(dayKey + "T00:00:00Z") - WAT;
 }
 
+const BROAD_MARKETS =
+  "1,10,11,14,15,16,17,18,19,20,21,26,29,31,32,37,45,47,50,51,60,61,68,75,83,139,166," +
+  "186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205," +
+  "219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240";
 const SPORTS = {
-  football: { id: 1, markets: "1,10,11,18,19,20,29,31,32,50,51" },
-  basketball: { id: 2, markets: "219,18" },
-  tennis: { id: 5, markets: "186,189" },
-  hockey: { id: 4, markets: "1,10,11,18,219" },
-  darts: { id: 22, markets: "186,219,18" },
-  darts: { id: 22, markets: "186,219,18" },
+  football: { id: 1, markets: BROAD_MARKETS },
+  basketball: { id: 2, markets: BROAD_MARKETS },
+  tennis: { id: 5, markets: BROAD_MARKETS },
+  hockey: { id: 4, markets: BROAD_MARKETS },
+  darts: { id: 22, markets: BROAD_MARKETS },
+  cricket: { id: 21, markets: BROAD_MARKETS },
+  mma: { id: 117, markets: BROAD_MARKETS },
+  baseball: { id: 3, markets: BROAD_MARKETS },
+  "american-football": { id: 16, markets: BROAD_MARKETS },
+  handball: { id: 6, markets: BROAD_MARKETS },
+  volleyball: { id: 23, markets: BROAD_MARKETS },
+  "table-tennis": { id: 20, markets: BROAD_MARKETS },
+  rugby: { id: 12, markets: BROAD_MARKETS },
+  boxing: { id: 10, markets: BROAD_MARKETS },
+  snooker: { id: 19, markets: BROAD_MARKETS },
+  golf: { id: 9, markets: BROAD_MARKETS },
+  badminton: { id: 31, markets: BROAD_MARKETS },
+  futsal: { id: 29, markets: BROAD_MARKETS },
 };
 async function fetchPage(sport, timelineHours, pageNum, deadline) {
   const cfg = SPORTS[sport];
@@ -67,15 +83,18 @@ function mapFixture(e, sport) {
   const all = (e.markets || []).filter(
     (m, i, arr) => arr.findIndex((x) => String(x.id) === String(m.id) && (x.specifier ?? null) === (m.specifier ?? null)) === i
   );
-  // Keep only markets the prediction panel + More markets use, with the
-  // goal lines that matter (Over/Under 1.5/2.5/3.5, team goals 0.5/1.5).
-  const keepSpec = { "18": ["total=1.5", "total=2.5", "total=3.5"], "19": ["total=0.5", "total=1.5"], "20": ["total=0.5", "total=1.5"] };
-  const keepId = new Set(["1", "10", "11", "29", "31", "32", "50", "51"]);
-  const order = { "1": 0, "10": 1, "11": 2, "18": 3, "29": 4, "19": 5, "20": 6, "31": 7, "32": 8, "50": 9, "51": 10 };
-  const picked = sport === "football"
-    ? all.filter((m) => keepId.has(String(m.id)) || (keepSpec[String(m.id)] || []).includes(m.specifier))
-        .sort((a, b) => (order[String(a.id)] ?? 99) - (order[String(b.id)] ?? 99)).slice(0, 16)
-    : all.slice(0, 8);
+  // Keep the full priced range incl. alternative lines (alt totals ladder,
+  // team totals, half/quarter totals, handicaps). Cap specifiers per market
+  // id so payload stays sane; winner/result markets sort first.
+  const order = { "1": 0, "219": 0, "186": 0, "10": 1, "11": 2, "18": 3, "189": 3, "29": 4, "19": 5, "20": 6 };
+  const perId = {};
+  const picked = all
+    .filter((m) => (m.outcomes || []).some((o) => o.isActive !== 0 && Number(o.odds) > 1))
+    .sort((a, b) => (order[String(a.id)] ?? 50) - (order[String(b.id)] ?? 50) ||
+      String(a.desc).localeCompare(String(b.desc)) ||
+      String(a.specifier || "").localeCompare(String(b.specifier || ""), undefined, { numeric: true }))
+    .filter((m) => { const k = String(m.id); perId[k] = (perId[k] || 0) + 1; return perId[k] <= 10; })
+    .slice(0, 48);
   return {
     sport,
     eventId: e.eventId || e.id || null,
@@ -103,7 +122,7 @@ module.exports = async (req, res) => {
   const url = new URL(req.url, "https://oddsvault.local");
   const sportParam = (url.searchParams.get("sport") || "football").toLowerCase();
   if (!Object.hasOwn(SPORTS, sportParam)) {
-    return send(res, 400, { ok: false, error: "sport must be football, basketball, tennis, hockey or darts." });
+    return send(res, 400, { ok: false, error: "sport must be one of: " + Object.keys(SPORTS).join(", ") + "." });
   }
   const dateParam = url.searchParams.get("date");
   const daysParam = url.searchParams.get("days");

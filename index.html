@@ -123,6 +123,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .fxcard .outcome{min-height:62px;padding:7px 6px;gap:1px}
 .fxcard .outcome b{font-size:15px}
 .tabpane[hidden]{display:none}.helpbox summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center}.helpbox ul{margin:8px 0;padding-left:20px}.helpbox li{margin:6px 0;line-height:1.5}.infonote{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 12px;line-height:1.55}
+.featline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center;margin:12px 0 4px}.featteam{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.featteam span{font-weight:700;font-size:14px;line-height:1.25;overflow-wrap:break-word;max-width:100%}.featvs{color:var(--dim);font-weight:600}.outcomes.compact .outcome{min-height:78px;padding:8px 4px;justify-content:center}.outcomes.compact .outcome b{font-size:16px}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -327,10 +328,10 @@ function home(){
  "<strong>Rollover</strong> is one researched ticket a day. <strong>Long-odds slips</strong> (35+ games) are lottery tickets.",
  "<strong>Top picks</strong> below are the safest researched games. Tap odds to add a game to your own slip.",
  "Switching pages will not lose your work - come back and everything is where you left it."]);
-h+='<section class="card"><div class="label" style="margin-top:0">Featured match</div><h3>Featured match — estimated chances</h3>'+
-  '<div class="row" style="justify-content:space-between;text-align:center"><div class="grow">'+crest(feat.home,52)+'<div><strong>'+esc(feat.home)+'</strong></div></div><div class="vs">vs</div><div class="grow">'+crest(feat.away,52)+'<div><strong>'+esc(feat.away)+'</strong></div></div></div>'+
-  '<p class="dim" style="text-align:center">'+esc(feat.league)+" · "+kick(feat.kickoff)+"</p>"+
-  '<div class="outcomes">'+[["Home",feat.home],["Draw","Draw"],["Away",feat.away]].map(function(o){
+h+='<section class="card"><h3>Featured match</h3><p class="dim small" style="margin:0">Our pick\'s estimated chance is below. Tap it to add to your slip.</p>'+
+  '<div class="featline"><div class="featteam">'+crest(feat.home,40)+'<span>'+esc(feat.home)+'</span></div><div class="featvs">vs</div><div class="featteam">'+crest(feat.away,40)+'<span>'+esc(feat.away)+'</span></div></div>'+
+  '<p class="dim small" style="text-align:center;margin:4px 0 10px">'+esc(feat.league)+" · "+kick(feat.kickoff)+"</p>"+
+  '<div class="outcomes compact">'+[["Home",feat.home],["Draw","Draw"],["Away",feat.away]].map(function(o){
     if(feat.sel===o[0])return '<button class="outcome'+(inMy(feat)?" added":"")+'" onclick="addPool('+fi+')"><span class="small dim">'+o[0]+'</span><b>'+Math.round(prob(feat.odds)*100)+'%</b>@ '+feat.odds.toFixed(2)+'<div class="small dim">trust '+trust(feat.odds)+"/10 · tap to add</div></button>";
     return '<button class="outcome" disabled><span class="small dim">'+o[0]+'</span><b>—</b><div class="small dim">not researched</div></button>' }).join("")+"</div>"+
   '<h4>Community vs model — who wins?</h4><p class="dim small">Votes are counted on this device only on the public site — no fake crowd numbers.</p>'+

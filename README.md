@@ -77,7 +77,7 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
   the mobile web client (required — bare requests get WAF 403).
 - Hobby plan is personal/non-commercial; 100GB transfer + 1M function calls/month free.
   Static page is ~71KB gzipped and CDN-cached, so reads scale; functions only fire on
-  Generate/Doctor/fixtures actions and are rate-limited per IP in `lib/bookie.js`.
+  Generate/Doctor/fixtures actions and are rate-limited per IP in `api/_lib/bookie.js`.
 - 18+. Research, not a guarantee.
 
 ## Logo & crests (2026-12-22 fix)
@@ -201,7 +201,7 @@ entered/daily-ready with x-push-secret.
 
 ## Bookie codes deep-check (2026-12-22 night)
 - Real codes: SportyBet + MSport (orders/share), **Paripesa NG (partner 188) +
-  22Bet NG (partner 151)** via 1x-family SaveCoupon/GetCoupon (`lib/xfamily.js`):
+  22Bet NG (partner 151)** via 1x-family SaveCoupon/GetCoupon (`api/_lib/xfamily.js`):
   legs matched to the bookie's LineFeed by teams+kickoff, markets 1X2/DC/O-U/BTTS/
   team totals, code read back before showing; unmatched leg = honest copy-slip.
   Verified locally: Paripesa KHGHF, 22Bet VHGHF (Sporting home, read-back OK).

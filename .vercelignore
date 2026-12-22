@@ -1,0 +1,13 @@
+# Secrets / local-only — never upload
+.push-secrets.local
+*.local
+.env
+.env.*
+# Dev-only files (not needed at runtime)
+test-local.js
+README.md
+.git
+.gitignore
+node_modules
+*.log
+.DS_Store

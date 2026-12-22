@@ -6,7 +6,7 @@
 // CDN-cached per URL so visitors do not hammer SportyBet. Honest partial/errors:
 // if some upstream pages fail after retries we say so (partial:true) instead of
 // silently pretending coverage is complete. Never fabricates fixtures/odds.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey } = require("../lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
 
 const WAT = 60 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -227,7 +227,7 @@ module.exports = async (req, res) => {
         : "Odds live at fetch time; they move. Kickoff times WAT.",
       fixtures: fixtures.slice(0, 1000),
     };
-    if (!partial) memCache.set(cacheKey, { at: Date.now(), body });
+    if (!partial) cacheSet(memCache, cacheKey, { at: Date.now(), body }, 50);
     return send(res, 200, body, partial
       ? "public, s-maxage=60, stale-while-revalidate=120"
       : "public, s-maxage=900, stale-while-revalidate=3600");

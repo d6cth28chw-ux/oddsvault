@@ -1,6 +1,6 @@
 // GET /api/read-code?code=WY4CAN&bookmaker=sportybet — read a booking code's selections
 // so Slip Doctor can audit any code, not just baked OddsVault codes. Honest errors only.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS } = require("../lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl } = require("./_lib/bookie");
 
 module.exports = async (req, res) => {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
@@ -78,9 +78,12 @@ module.exports = async (req, res) => {
       };
     });
     const priced = legs.filter((l) => l.odds);
+    const unavailable = Array.isArray(data.unavailableOutcomes) ? data.unavailableOutcomes.slice(0, 60) : [];
     return send(res, 200, {
       ok: true, bookmaker, code, fetchedAt: new Date().toISOString(),
-      shareUrl: (data.shareURL || "").replace(/^http:/, "https:") || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+      ...(unavailable.length ? { partial: true, unavailable,
+        warning: "Some legs in this code are unavailable at the bookie right now." } : {}),
+      shareUrl: safeShareUrl(data.shareURL, bookmaker, code),
       deadline: data.deadline || null,
       legs,
       combinedOdds: priced.length === legs.length && legs.length ? priced.reduce((a, l) => a * l.odds, 1) : null,

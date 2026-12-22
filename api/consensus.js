@@ -4,7 +4,7 @@
 // odds + fetch timestamp. Honest no-match; never fabricates a price.
 // Consensus (>=3 books) is computed client/routine-side from SportyBet +
 // MSport (code read-back) + Pinnacle; this endpoint supplies the Pinnacle leg.
-const { send, rateLimited, clientKey } = require("../lib/bookie");
+const { send, rateLimited, clientKey } = require("./_lib/bookie");
 let cache = { at: 0, matchups: null };
 
 function norm(s) {
@@ -25,10 +25,10 @@ function americanToDecimal(p) { return p > 0 ? 1 + p / 100 : 1 + 100 / Math.abs(
 async function matchups() {
   if (cache.matchups && Date.now() - cache.at < 10 * 60 * 1000) return cache.matchups;
   const r = await fetch("https://guest.api.arcadia.pinnacle.com/0.1/sports/29/matchups?withSpecials=false",
-    { headers: { Accept: "application/json", "User-Agent": "OddsVault/1.0" } });
+    { headers: { Accept: "application/json", "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("pinnacle " + r.status);
   const d = await r.json();
-  cache = { at: Date.now(), matchups: Array.isArray(d) ? d : [] };
+  cache = { at: Date.now(), matchups: Array.isArray(d) ? d.slice(0, 5000) : [] };
   return cache.matchups;
 }
 
@@ -36,8 +36,11 @@ module.exports = async (req, res) => {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("consensus:" + clientKey(req), 60)) return send(res, 429, { ok: false, error: "Too many requests" });
   const q = new URL(req.url, "https://x").searchParams;
-  const home = q.get("home") || "", away = q.get("away") || "", kickoff = Number(q.get("kickoff") || 0);
+  const home = (q.get("home") || "").trim(), away = (q.get("away") || "").trim();
+  const kickoff = Number(q.get("kickoff") || 0);
   if (!home || !away) return send(res, 400, { ok: false, error: "home and away required" });
+  if (home.length > 80 || away.length > 80) return send(res, 400, { ok: false, error: "home/away too long" });
+  if (!Number.isFinite(kickoff) || kickoff < 0) return send(res, 400, { ok: false, error: "kickoff must be epoch ms" });
   try {
     const all = await matchups();
     const hk = key(home), ak = key(away);
@@ -53,8 +56,8 @@ module.exports = async (req, res) => {
     }
     if (!best) return send(res, 200, { ok: true, matched: false, source: "Pinnacle (sharp reference)",
       note: "No confident Pinnacle match for this fixture. No price invented." }, "public, s-maxage=600");
-    const r = await fetch(`https://guest.api.arcadia.pinnacle.com/0.1/matchups/${best.id}/markets/related/straight`,
-      { headers: { Accept: "application/json", "User-Agent": "OddsVault/1.0" } });
+    const r = await fetch(`https://guest.api.arcadia.pinnacle.com/0.1/matchups/${encodeURIComponent(String(best.id).slice(0, 32))}/markets/related/straight`,
+      { headers: { Accept: "application/json", "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error("pinnacle markets " + r.status);
     const markets = await r.json();
     const ml = (Array.isArray(markets) ? markets : []).find(m => m.type === "moneyline" && m.period === 0 && !m.isAlternate && m.status === "open");

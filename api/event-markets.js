@@ -4,7 +4,7 @@
 // event-scoped factsCenter routes first, then fall back to scanning
 // pcUpcomingEvents with a very wide marketId sweep (1..1500 + specials)
 // and picking the requested event. CDN-cached per event. Never fabricates.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey } = require("../lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
 
 const SPORT_IDS = {
   football: 1, basketball: 2, baseball: 3, hockey: 4, tennis: 5, handball: 6,
@@ -77,7 +77,7 @@ module.exports = async (req, res) => {
   const url = new URL(req.url, "https://oddsvault.local");
   const eventId = url.searchParams.get("eventId") || "";
   const sport = (url.searchParams.get("sport") || "football").toLowerCase();
-  if (!/^sr:(match|event):\d+$/.test(eventId)) {
+  if (!/^sr:(match|event):\d{1,20}$/.test(eventId)) {
     return send(res, 400, { ok: false, error: "eventId must look like sr:match:123456." });
   }
   if (!Object.hasOwn(SPORT_IDS, sport)) {
@@ -161,7 +161,7 @@ module.exports = async (req, res) => {
       note: "All priced markets SportyBet returned for this match at fetch time. Odds move; check in your bookie.",
       markets,
     };
-    memCache.set(eventId, { at: Date.now(), body });
+    cacheSet(memCache, eventId, { at: Date.now(), body }, 200);
     return send(res, 200, body, "public, s-maxage=300, stale-while-revalidate=900");
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach SportyBet for this match's markets. Main markets still work." });

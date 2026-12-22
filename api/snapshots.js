@@ -1,47 +1,139 @@
 // Odds snapshot store (line movement + stale detection + CLV).
-// POST /api/snapshots  header x-push-secret: $PUSH_ADMIN_SECRET
+// POST /api/snapshots  header x-push-secret: $PUSH_ADMIN_SECRET (header only)
 //   body {snapshots:[{eventId,home,away,kickoff,book,market,specifier,odds:{home,draw,away}}]}
-// GET  /api/snapshots?eventId=  -> history for that event (movement)
+// GET  /api/snapshots?eventId=  -> history for that event (movement), max 200 rows
 // Storage: private Vercel Blob (same store as push). Append-only list capped.
-const { send, rateLimited, clientKey } = require("../lib/bookie");
+// All incoming fields are validated/coerced; junk rows are rejected, never stored raw.
+const { send, rateLimited, clientKey, secretEqual } = require("./_lib/bookie");
 const PATH = "oddsvault-odds-snapshots.json";
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_ROWS = 5000;
+const MAX_GET_ROWS = 200;
+
 async function readAll() {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
   const { get } = require("@vercel/blob");
-  const r = await get(PATH, { access: "private" }).catch(() => null);
+  const r = await get(PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
   if (!r || r.statusCode !== 200 || !r.stream) return [];
-  try { return JSON.parse(await new Response(r.stream).text()) || []; } catch (_) { return []; }
+  try {
+    const v = JSON.parse(await new Response(r.stream).text());
+    return Array.isArray(v) ? v : [];
+  } catch (_) { return []; }
 }
 async function writeAll(all) {
   const { put } = require("@vercel/blob");
-  await put(PATH, JSON.stringify(all.slice(-5000)), { access: "private",
-    contentType: "application/json", addRandomSuffix: false, allowOverwrite: true });
+  await put(PATH, JSON.stringify(all.slice(-MAX_ROWS)), { access: "private",
+    contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
+    abortSignal: AbortSignal.timeout(10000) });
 }
-module.exports = async (req, res) => {
+
+const str = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+function cleanOdds(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const out = {};
+  for (const k of ["home", "draw", "away"]) {
+    if (o[k] == null) continue;
+    const n = Number(o[k]);
+    if (!Number.isFinite(n) || n <= 1 || n > 1000) return null;
+    out[k] = Math.round(n * 1000) / 1000;
+  }
+  return Object.keys(out).length >= 2 ? out : null;
+}
+function cleanKickoff(v) {
+  if (typeof v === "number" && Number.isFinite(v)) {
+    return v > 946684800000 && v < 4102444800000 ? Math.trunc(v) : null;
+  }
+  if (typeof v === "string" && v.length <= 40) {
+    const t = Date.parse(v);
+    return Number.isFinite(t) ? t : null;
+  }
+  return null;
+}
+// Returns a sanitized snapshot (without ts) or null.
+function cleanSnapshot(s, now) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  const eventId = typeof s.eventId === "number" ? String(s.eventId) : str(s.eventId, 64);
+  if (!eventId || !/^[A-Za-z0-9:._-]{1,64}$/.test(eventId)) return null;
+  const book = str(s.book, 32);
+  if (!book || !/^[\w .'-]+$/.test(book)) return null;
+  const odds = cleanOdds(s.odds);
+  if (!odds) return null;
+  const market = str(s.market, 64) || "1X2";
+  let specifier = null;
+  if (s.specifier != null && s.specifier !== "") {
+    specifier = str(s.specifier, 80);
+    if (!specifier || !/^[\w .:=|+\/-]+$/.test(specifier)) return null;
+  }
+  return {
+    ts: now, eventId,
+    home: str(s.home, 80), away: str(s.away, 80),
+    kickoff: cleanKickoff(s.kickoff),
+    book, market, specifier, odds,
+  };
+}
+function project(s) {
+  if (!s || typeof s !== "object") return null;
+  return {
+    ts: typeof s.ts === "string" ? s.ts.slice(0, 40) : null,
+    eventId: String(s.eventId ?? "").slice(0, 64),
+    home: str(s.home, 80), away: str(s.away, 80),
+    kickoff: cleanKickoff(s.kickoff),
+    book: str(s.book, 32), market: str(s.market, 64) || "1X2",
+    specifier: str(s.specifier, 80), odds: cleanOdds(s.odds),
+  };
+}
+
+async function readBody(req) {
+  // Vercel may hand us a pre-parsed body; otherwise stream with a hard cap.
+  if (req.body !== undefined && req.body !== null && req.body !== "") {
+    const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    if (Buffer.byteLength(raw) > MAX_BODY_BYTES) return { tooLarge: true };
+    return { raw };
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    const buf = Buffer.isBuffer(c) ? c : Buffer.from(String(c));
+    size += buf.length;
+    if (size > MAX_BODY_BYTES) return { tooLarge: true };
+    chunks.push(buf);
+  }
+  return { raw: Buffer.concat(chunks).toString("utf8") };
+}
+
+async function handler(req, res) {
   if (rateLimited("snap:" + clientKey(req), 60)) return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {
-    const eventId = new URL(req.url, "https://x").searchParams.get("eventId") || "";
+    const eventId = (new URL(req.url, "https://x").searchParams.get("eventId") || "").slice(0, 64);
     const all = await readAll();
-    if (all === null) return send(res, 200, { ok: true, configured: false, snapshots: [] });
-    return send(res, 200, { ok: true, configured: true,
-      snapshots: eventId ? all.filter(s => String(s.eventId) === eventId) : all.slice(-200) });
+    if (all === null) return send(res, 200, { ok: true, configured: false, snapshots: [], count: 0 });
+    const rows = (eventId ? all.filter((s) => s && String(s.eventId) === eventId) : all)
+      .slice(-MAX_GET_ROWS).map(project).filter(Boolean);
+    return send(res, 200, { ok: true, configured: true, snapshots: rows, count: rows.length });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
-  if (!process.env.PUSH_ADMIN_SECRET || req.headers["x-push-secret"] !== process.env.PUSH_ADMIN_SECRET)
+  if (!secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")) {
     return send(res, 401, { ok: false, error: "Unauthorized" });
-  let body = ""; for await (const c of req) body += c;
-  let j; try { j = JSON.parse(body || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
-  const incoming = Array.isArray(j.snapshots) ? j.snapshots.slice(0, 200) : [];
-  if (!incoming.length) return send(res, 400, { ok: false, error: "snapshots[] required" });
+  }
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 256KB)." });
+  let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  if (!j || typeof j !== "object" || !Array.isArray(j.snapshots) || !j.snapshots.length) {
+    return send(res, 400, { ok: false, error: "snapshots[] required" });
+  }
+  const incoming = j.snapshots.slice(0, 200);
+  const now = new Date().toISOString();
+  const cleaned = incoming.map((s) => cleanSnapshot(s, now)).filter(Boolean);
+  if (!cleaned.length) return send(res, 400, { ok: false, error: "No valid snapshots in batch.", stored: 0, rejected: incoming.length });
   const all = await readAll();
   if (all === null) return send(res, 503, { ok: false, error: "Blob storage not configured" });
-  const now = new Date().toISOString();
-  for (const s of incoming) {
-    if (!s.eventId || !s.book || !s.odds) continue;
-    all.push({ ts: now, eventId: String(s.eventId), home: s.home || null, away: s.away || null,
-      kickoff: s.kickoff || null, book: s.book, market: s.market || "1X2",
-      specifier: s.specifier || null, odds: s.odds });
-  }
-  await writeAll(all);
-  return send(res, 200, { ok: true, stored: incoming.length, total: Math.min(all.length, 5000), ts: now });
-};
+  all.push(...cleaned);
+  const trimmed = all.slice(-MAX_ROWS);
+  await writeAll(trimmed);
+  return send(res, 200, {
+    ok: true, stored: cleaned.length, rejected: incoming.length - cleaned.length,
+    total: trimmed.length, ts: now,
+  });
+}
+module.exports = handler;
+module.exports.cleanSnapshot = cleanSnapshot;

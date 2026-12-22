@@ -2,21 +2,24 @@
 // Body: { bookmaker: "sportybet"|"msport", selections: [{eventId, marketId, specifier, outcomeId}] }
 // Returns the bookmaker's real shareCode/shareURL + live outcomes. Never fabricates a code:
 // any upstream failure is an honest error and the front-end falls back to copy-slip.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS } = require("../lib/bookie");
-const { X_FAMILY, mintXFamily } = require("../lib/xfamily");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, isJsonRequest, originOk } = require("./_lib/bookie");
+const { X_FAMILY, mintXFamily } = require("./_lib/xfamily");
 
 function validSelection(s) {
   return (
-    s && typeof s === "object" &&
-    typeof s.eventId === "string" && /^sr:(match|event):\d+$/.test(s.eventId) &&
-    (typeof s.marketId === "string" || typeof s.marketId === "number") && /^\d+$/.test(String(s.marketId)) &&
-    (typeof s.outcomeId === "string" || typeof s.outcomeId === "number") && /^[\w.]+$/.test(String(s.outcomeId)) &&
-    (s.specifier == null || (typeof s.specifier === "string" && s.specifier.length <= 80))
+    s && typeof s === "object" && !Array.isArray(s) &&
+    typeof s.eventId === "string" && /^sr:(match|event):\d{1,20}$/.test(s.eventId) &&
+    (typeof s.marketId === "string" || typeof s.marketId === "number") && /^\d{1,10}$/.test(String(s.marketId)) &&
+    (typeof s.outcomeId === "string" || typeof s.outcomeId === "number") && /^[\w.]{1,32}$/.test(String(s.outcomeId)) &&
+    (s.specifier == null || s.specifier === "" ||
+      (typeof s.specifier === "string" && s.specifier.length <= 80 && /^[\w .:=|+\/-]+$/.test(s.specifier)))
   );
 }
 
-module.exports = async (req, res) => {
+async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
+  if (!isJsonRequest(req)) return send(res, 415, { ok: false, error: "Content-Type must be application/json." });
+  if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
   if (rateLimited("code:" + clientKey(req), 20)) {
     return send(res, 429, { ok: false, error: "Too many code requests — wait a minute and try again." });
   }
@@ -71,12 +74,23 @@ module.exports = async (req, res) => {
       return send(res, 429, { ok: false, error: "Bookmaker is rate-limiting code requests. Wait a moment, or copy the slip." });
     }
     const data = json.data || {};
-    const code = data.shareCode || null;
+    const unavailable = Array.isArray(data.unavailableOutcomes) ? data.unavailableOutcomes.slice(0, 60) : [];
+    const code = typeof data.shareCode === "string" && /^[A-Za-z0-9-]{3,32}$/.test(data.shareCode) ? data.shareCode : null;
+    if (code && unavailable.length) {
+      // A leg dropped out: the minted code is NOT the slip the user built.
+      // Refuse to present it as ok (one UI path ignores `unavailable`).
+      return send(res, 200, {
+        ok: false, partial: true, bookmaker,
+        warning: "Some legs are unavailable at this bookie right now, so no code was issued for the full slip.",
+        error: "A leg is unavailable at this bookie right now. Copy the slip instead — no partial code.",
+        unavailable,
+      });
+    }
     if (!code) {
       return send(res, 502, {
         ok: false,
         error: "Bookmaker did not return a code (a leg may be unavailable or already kicked off). Copy the slip instead.",
-        unavailable: data.unavailableOutcomes || undefined,
+        unavailable: unavailable.length ? unavailable : undefined,
       });
     }
     const outcomes = (data.outcomes || []).map((o) => ({
@@ -113,15 +127,17 @@ module.exports = async (req, res) => {
       ok: true,
       bookmaker,
       code,
-      shareUrl: (data.shareURL || "").replace(/^http:/, "https:") || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+      shareUrl: safeShareUrl(data.shareURL, bookmaker, code),
       deadline: data.deadline || null,
       combinedOdds,
       legs: selections.length,
       outcomes,
-      unavailable: data.unavailableOutcomes || [],
+      unavailable: [],
       note: "Odds at booking time; they may move before you load the code. Code dies at first kickoff.",
     });
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach the bookmaker code service. Copy the slip instead — no fake code." });
   }
-};
+}
+module.exports = handler;
+module.exports.validSelection = validSelection;

@@ -3,7 +3,7 @@
 // Source: TheSportsDB badge images (hotlinked, not copied). Exact-name match
 // only, so a wrong club's crest is never shown; no match -> ok:false and the
 // front-end keeps its monogram. CDN-cached a day per name.
-const { send, rateLimited, clientKey } = require("../lib/bookie");
+const { send, rateLimited, clientKey } = require("./_lib/bookie");
 
 const ALIAS = {
   "Man City": "Manchester City", "Man Utd": "Manchester United",
@@ -26,7 +26,19 @@ async function search(q) {
   return (j && j.teams) || [];
 }
 
-module.exports = async (req, res) => {
+// Badge must be https on thesportsdb.com itself or a subdomain of it
+// (endsWith("thesportsdb.com") alone would accept evilthesportsdb.com).
+function validBadge(raw) {
+  if (typeof raw !== "string" || raw.length > 500) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return null;
+    const h = u.hostname.toLowerCase();
+    return h === "thesportsdb.com" || h.endsWith(".thesportsdb.com") ? u.href : null;
+  } catch { return null; }
+}
+
+async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("crest:" + clientKey(req), 120)) {
     return send(res, 429, { ok: false, error: "Too many crest requests — try again in a minute." });
@@ -43,8 +55,7 @@ module.exports = async (req, res) => {
     const pick = soccer.find((t) =>
       [t.strTeam].concat(String(t.strTeamAlternate || "").split(","))
         .some((n) => norm(n) === norm(query) || norm(n) === norm(name)));
-    let badge = null;
-    try { const u = new URL(pick?.strBadge || ""); if (u.hostname.endsWith("thesportsdb.com")) badge = u.href; } catch {}
+    const badge = validBadge(pick?.strBadge || "");
     if (!pick || !badge) {
       return send(res, 200, { ok: false, name, error: "No verified crest match — monogram shown." },
         "public, s-maxage=3600, stale-while-revalidate=86400");
@@ -55,4 +66,6 @@ module.exports = async (req, res) => {
   } catch (e) {
     return send(res, 502, { ok: false, name, error: "Crest lookup unavailable — monogram shown." });
   }
-};
+}
+module.exports = handler;
+module.exports.validBadge = validBadge;

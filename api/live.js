@@ -3,7 +3,7 @@
 // leagues, darts included), ESPN public scoreboard as fallback when
 // SportyBet rate-limits (bizCode 19411) or is down. Source is labelled on
 // every score; nothing is invented. Virtual/SRL/simulated events excluded.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey } = require("../lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
 
 const SPORT_IDS = { football: 1, basketball: 2, tennis: 5, hockey: 4, darts: 22 };
 const ESPN = {
@@ -74,7 +74,8 @@ async function espnLive(sport) {
   for (const [feed, label] of ESPN[sport]) {
     let data;
     try {
-      const r = await fetch(feed, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" } });
+      const r = await fetch(feed, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+        signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       data = await r.json();
     } catch { continue; }
@@ -150,6 +151,6 @@ module.exports = async (req, res) => {
       ? "Scores from SportyBet live. Your bookie settles the bet, not this page."
       : "SportyBet live is busy, so scores are from ESPN public scoreboard (major leagues best). Your bookie settles the bet.",
   };
-  mem.set(sport, { at: Date.now(), body });
+  cacheSet(mem, sport, { at: Date.now(), body }, 20);
   return send(res, 200, body, "public, s-maxage=45, stale-while-revalidate=180");
 };

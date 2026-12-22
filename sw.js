@@ -5,14 +5,16 @@ self.addEventListener("push", (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch (_) { data = { body: e.data ? e.data.text() : "" }; }
   // Owner rule: only daily-ready and entered (won) alerts. Never cut/lost.
-  if (data.type && data.type !== "daily-ready" && data.type !== "entered") return;
-  const title = data.title || "OddsVault";
+  // Require an explicit allowed type — untyped pushes are dropped.
+  if (data.type !== "daily-ready" && data.type !== "entered") return;
+  const title = String(data.title || "OddsVault").slice(0, 80);
+  const url = (typeof data.url === "string" && /^\/(?!\/)/.test(data.url)) ? data.url : "/#picks";
   e.waitUntil(self.registration.showNotification(title, {
-    body: data.body || "Today's picks are ready.",
+    body: String(data.body || "Today's picks are ready.").slice(0, 200),
     icon: "/icon.svg",
     badge: "/icon.svg",
-    tag: data.tag || "oddsvault",
-    data: { url: data.url || "/#picks" },
+    tag: String(data.tag || "oddsvault").slice(0, 64),
+    data: { url: url },
   }));
 });
 self.addEventListener("notificationclick", (e) => {

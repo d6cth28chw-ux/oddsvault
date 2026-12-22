@@ -4,7 +4,7 @@
   "private": true,
   "description": "OddsVault \u2014 researched slips, real SportyBet/MSport booking codes, builder, Slip Doctor, tools, tracked record. 18+.",
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "scripts": {
     "test": "node test-local.js"

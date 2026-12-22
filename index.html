@@ -260,6 +260,30 @@ html,body{overscroll-behavior-y:auto}
 .liverow .scorebox,.trackrow .scorebox{align-self:center;justify-self:center}
 .liverow .star{box-sizing:border-box;width:38px;min-width:38px;height:44px;min-height:44px;display:grid;place-items:center;align-self:center;justify-self:center;padding:0;margin:0;line-height:1;text-align:center}
 @media(max-width:360px){.liverow{grid-template-columns:minmax(0,1fr) 68px 34px;gap:6px}.trackrow{grid-template-columns:minmax(0,1fr) 68px}.scorebox{width:68px;min-width:68px;max-width:68px}.liverow .star{width:34px;min-width:34px}}
+
+/* Explore menu lively 2026-12-22: colourful icon tiles, equal symmetric */
+.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-auto-rows:1fr;margin-top:12px}
+.mtile{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left;color:var(--text);width:100%;box-sizing:border-box}
+.mtile b{font-size:14.5px;line-height:1.2}
+.mtile .msub{font-size:11.5px;line-height:1.35;color:var(--dim);font-weight:600}
+.mtile .micon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;margin-bottom:3px}
+.mtile .micon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.micon.c-blue{color:#2f7bff;background:rgba(47,123,255,.16)}
+.micon.c-violet{color:#8b5cf6;background:rgba(139,92,246,.16)}
+.micon.c-red{color:#ff3b3b;background:rgba(255,59,59,.15)}
+.micon.c-orange{color:#f08c00;background:rgba(240,140,0,.16)}
+.micon.c-green{color:#0e9f6e;background:rgba(14,159,110,.16)}
+.micon.c-teal{color:#0aa2a2;background:rgba(10,162,162,.16)}
+.micon.c-pink{color:#e64980;background:rgba(230,73,128,.15)}
+.micon.c-amber{color:#d99a06;background:rgba(217,154,6,.16)}
+.mtile .mchips{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.mtile .mchip{font-size:10.5px;font-weight:800;line-height:1;padding:3px 6px;border-radius:999px;background:rgba(139,92,246,.16);color:#8b5cf6}
+.mtile .mcrests{display:flex;gap:4px;align-items:center;margin-top:2px;min-height:20px}
+.mtile .msub .livelabel{color:#ff4d4d}
+.menuhero{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.menuhero .micon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.22);color:#fff}
+.menuhero .micon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:360px){.mtile{min-height:106px;padding:10px}.mtile b{font-size:13.5px}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -503,9 +527,41 @@ function renderShell(){
  if(shellKeys.bookie!==S.bookie){shellKeys.bookie=S.bookie;$("bookie").innerHTML='<section class="card" aria-label="My bookie"><div class="row"><label for="bookiesel" style="font-weight:700">My bookie</label><div class="grow"><select id="bookiesel" onchange="setBookie(this.value)">'+
   BOOKIES.map(function(x){return '<option value="'+x.name+'"'+(x.name===S.bookie?" selected":"")+">"+x.name+(x.mode==="copy"?" — copy slip":" — real code")+"</option>"}).join("")+
   '</select></div></div><div class="row" style="margin-top:12px"><span class="tag'+(real?" solid":"")+'">'+(real?"Real code":"Copy slip")+'</span><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div><p class="tiny dim" style="margin:12px 0 0">'+esc(expl)+"</p></section>";}
- var items=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores — legs green/red"],["myslips","My Slips — saved slips"],["search","Search — team, league, market"],["matches","Matches — games by day and league"],["builder","Builder — make your own slip"],["bankers","Safest picks — strongest favourites"],["tools","Tools — compare 4 bookies + calculators"],["doctor","Slip Doctor — check a slip"],["record","Track record — today only"],["guide","How to use OddsVault"]];
- if(shellKeys.menu!==(S.menu?1:0)){shellKeys.menu=S.menu?1:0;$("menu").innerHTML=S.menu?'<section class="card menu"><h3>Explore OddsVault</h3><button class="btn blue full" style="justify-content:space-between;text-align:left" onclick="go(\'guide\')"><span>How to use OddsVault<br><span class="small">New here or confused? Start with this guide</span></span><span>→</span></button><div class="grid2" style="margin-top:12px">'+
-  items.map(function(x){return '<button class="menuitem" onclick="go(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+
+ if(S.menu)fetchLiveScores(false);
+ var mLive=(typeof ovLiveScores!=="undefined"&&ovLiveScores&&ovLiveScores.scores)?ovLiveScores.scores.filter(function(x){return x.live}):null;
+ var mFirst=mLive&&mLive[0]?mLive[0]:null;
+ var mSaved=0;try{mSaved=savedSlips().length}catch(e){}
+ var mTop=[];try{mTop=sortedPool()}catch(e){}
+ var mSafest=mTop.filter(function(x){return prob(x.odds)>=.75}).length;
+ var mFeat=mTop[0]||null;
+ var mIcons={
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  picks:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+  live:'<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  myslips:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+  matches:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4"/><path d="M12 14v3M8 21h8M10 17h4l.5 4h-5z"/>',
+  builder:'<rect x="3" y="10" width="11" height="11" rx="2"/><path d="M14 5l6-2 1 7-7 2"/><circle cx="7" cy="14" r=".6" fill="currentColor"/><circle cx="11" cy="18" r=".6" fill="currentColor"/><circle cx="17" cy="6" r=".6" fill="currentColor"/>',
+  bankers:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  compare:'<path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 12l4 4-4 4"/><path d="M21 16H8"/>',
+  tools:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+  doctor:'<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/>',
+  record:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'};
+ function mTile(tab,cls,title,sub,extra,onclick){return '<button class="mtile" onclick="'+(onclick||("go('"+tab+"')"))+'"><span class="micon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+mIcons[tab]+'</svg></span><b>'+title+'</b><span class="msub">'+sub+'</span>'+(extra||"")+'</button>'}
+ var mKey=S.menu?("1|"+(mLive?mLive.length:"-")+"|"+(mFirst?mFirst.home+mFirst.homeScore+mFirst.awayScore:"")+"|"+mSaved+"|"+mTop.length+"|"+mSafest):"0";
+ if(shellKeys.menu!==mKey){shellKeys.menu=mKey;$("menu").innerHTML=S.menu?'<section class="card menu"><h3>Explore OddsVault</h3><button class="btn blue full menuhero" onclick="go(\'guide\')"><span class="micon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span style="flex:1"><strong>How to use OddsVault</strong><br><span class="small">New here or confused? Start with this guide</span></span><span>→</span></button><div class="menugrid">'+
+  mTile("home","c-blue","Home","Today's researched slips + rollover",mFeat?'<span class="mcrests">'+crest(mFeat.home,20)+crest(mFeat.away,20)+'</span>':"")+
+  mTile("picks","c-violet","Today's picks","Safest first — pick your size",'<span class="mchips">'+[1.5,2,5,10,20,30,50,100].map(function(x){return '<span class="mchip">'+x+'</span>'}).join("")+'</span>')+
+  mTile("live","c-red","Live scores",mLive?'<span class="livelabel"><span class="livedot"></span><span>'+mLive.length+' live now</span></span>':"Scores, minutes, legs green/red",mFirst?'<span class="mcrests">'+crest(mFirst.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(mFirst.homeScore==null?"":mFirst.homeScore+"-"+mFirst.awayScore)+'</span>'+crest(mFirst.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
+  mTile("myslips","c-blue","My Slips",mSaved?mSaved+" saved slip"+(mSaved>1?"s":"")+" · track your legs":"Save slips, track your legs")+
+  mTile("search","c-orange","Search","Team · league · market")+
+  mTile("matches","c-green","Matches","Games by day and league · all markets")+
+  mTile("builder","c-teal","Builder","Make your own slip · safest first")+
+  mTile("bankers","c-green","Safest picks",mSafest?mSafest+" strong favourites today":"Strongest favourites only")+
+  mTile("compare","c-green","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet",null,"compare4Go('ladder',2)")+
+  mTile("tools","c-violet","Tools","Calculators — chance, value, returns")+
+  mTile("doctor","c-pink","Slip Doctor","Check a slip before you stake")+
+  mTile("record","c-amber","Track record","Today only · wins and losses shown")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";}
  $("menubtn").setAttribute("aria-expanded",S.menu?"true":"false");
  var icons={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -1735,7 +1791,7 @@ function fetchLiveScores(force){
     if(o.homeScore!=null&&x.homeScore!=null&&(o.homeScore!==x.homeScore||o.awayScore!==x.awayScore))ovScoreFlash[scoreKey(x)]=Date.now()+2600;
     if((o.minuteLabel||"")!==(x.minuteLabel||""))ovMinFlash[scoreKey(x)]=Date.now()+2600})}
   ovLiveScores=d.ok?d:"error";ovLiveScoresAt=Date.now();
-  if(S.tab==="live"||S.tab==="myslips"||S.tab==="home")render(false);else markDirty();
+  if(S.menu||S.tab==="live"||S.tab==="myslips"||S.tab==="home")render(false);else markDirty();
  }).catch(function(){ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
 function setLiveSport(v){S.liveSport=v;ovLiveScores=null;ovScoreFlash={};ovMinFlash={};render(false);fetchLiveScores(true)}
 setInterval(function(){if(document.hidden)return;if(S.tab==="live"||S.tab==="myslips"||S.tab==="home")fetchLiveScores(true)},50000);

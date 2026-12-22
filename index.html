@@ -218,6 +218,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .quickbtn b{font-size:14px;line-height:1.2}
 .quickbtn .qsub{font-size:11.5px;line-height:1.35;color:var(--dim);font-weight:600}
 .quickbtn .qcrests{display:flex;gap:4px;align-items:center;justify-content:center;min-height:20px}
+/* Stacked live teams 2026-12-22: crest+home row, crest+away row, score right */
+.liveteams{display:flex;flex-direction:column;gap:3px;min-width:0}
+.liveteam{display:flex;align-items:center;gap:7px;min-width:0;font-weight:700;font-size:14px;line-height:1.25}
+.liveteam .tname{flex:1 1 auto;min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:none}
+.liveteam .crest{flex:none}
+.liverow{grid-template-columns:minmax(0,1fr) 66px 38px}
+.liverow .scorebox{align-self:center}
+.liverow .star{align-self:center}
+.trackrow{grid-template-columns:minmax(0,1fr) 66px}
+.crest.hasimg img{object-fit:contain}
+@media(max-width:360px){.liverow{grid-template-columns:minmax(0,1fr) 60px 34px;gap:6px}.liveteam{font-size:13px;gap:5px}}
 
 </style></head><body>
 <div class="wrap">
@@ -364,21 +375,22 @@ function kick(ms){var d=new Date(ms);if(ms==null||!isFinite(d.getTime()))return 
 function mono(name){var w=String(name||"").replace(/[^A-Za-z ]/g,"").split(" ").filter(Boolean);return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase()}
 var CRESTS={"AFC Wimbledon":"https://r2.thesportsdb.com/images/media/team/badge/md7iqx1684129667.png","Academico de Viseu FC":"https://r2.thesportsdb.com/images/media/team/badge/l9okbc1593020122.png","Al-Masry":"https://r2.thesportsdb.com/images/media/team/badge/3aw86h1589807260.png","Alanyaspor":"https://r2.thesportsdb.com/images/media/team/badge/8r4d531792772765.png","Antalyaspor":"https://r2.thesportsdb.com/images/media/team/badge/vqoral1601669436.png","Arsenal":"https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png","Arsenal U21":"https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png","Barnet FC":"https://r2.thesportsdb.com/images/media/team/badge/wyqvwq1447531659.png","Blackpool FC":"https://r2.thesportsdb.com/images/media/team/badge/utywru1448754934.png","Bristol City":"https://r2.thesportsdb.com/images/media/team/badge/0ejxwz1601721013.png","Bromley FC":"https://r2.thesportsdb.com/images/media/team/badge/qq7kzz1661950278.png","Caykur Rizespor":"https://r2.thesportsdb.com/images/media/team/badge/t7senr1657195719.png","Celtic":"https://r2.thesportsdb.com/images/media/team/badge/3uv1641758780002.png","Chelsea":"https://r2.thesportsdb.com/images/media/team/badge/pbf4ul1782638263.png","Chesterfield FC":"https://r2.thesportsdb.com/images/media/team/badge/vwwpry1424032525.png","Club Brugge":"https://r2.thesportsdb.com/images/media/team/badge/mz8y0q1771129880.png","Colchester United":"https://r2.thesportsdb.com/images/media/team/badge/ttvpqt1424033597.png","Coventry City":"https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png","Crystal Palace":"https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png","Crystal Palace U21":"https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png","East Kilbride FC":"https://r2.thesportsdb.com/images/media/team/badge/ff1msk1624645322.png","El Gouna FC":"https://r2.thesportsdb.com/images/media/team/badge/6vdj631589807310.png","Erzurumspor FK":"https://r2.thesportsdb.com/images/media/team/badge/7sepx01783701613.png","Estoril Praia":"https://r2.thesportsdb.com/images/media/team/badge/lq9h8m1628854051.png","Everton":"https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png","Fatih Karagumruk Istanbul":"https://r2.thesportsdb.com/images/media/team/badge/bfb84y1580847945.png","Galatasaray Istanbul":"https://r2.thesportsdb.com/images/media/team/badge/io7jk21767941298.png","Genclerbirligi SK":"https://r2.thesportsdb.com/images/media/team/badge/5hnd1c1639569938.png","Genk":"https://r2.thesportsdb.com/images/media/team/badge/ijp86h1788968480.png","Gent":"https://r2.thesportsdb.com/images/media/team/badge/48e27o1750703124.png","Heart of Midlothian FC":"https://r2.thesportsdb.com/images/media/team/badge/twqvyt1447597939.png","Hekimoglu Trabzon":"https://r2.thesportsdb.com/images/media/team/badge/96s34o1776827629.png","Hibernian FC":"https://r2.thesportsdb.com/images/media/team/badge/qjys3z1684928969.png","Huddersfield":"https://r2.thesportsdb.com/images/media/team/badge/y11fin1677527513.png","Hull City":"https://r2.thesportsdb.com/images/media/team/badge/fbqqda1601726113.png","Kilmarnock FC":"https://r2.thesportsdb.com/images/media/team/badge/ihxzq71785820059.png","Leeds United":"https://r2.thesportsdb.com/images/media/team/badge/jcgrml1756649030.png","Leicester":"https://r2.thesportsdb.com/images/media/team/badge/xtxwtu1448813356.png","Liverpool":"https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png","Lommel SK":"https://r2.thesportsdb.com/images/media/team/badge/gj2c1v1658141968.png","Luton":"https://r2.thesportsdb.com/images/media/team/badge/v977eh1681319466.png","Man City":"https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png","Man Utd":"https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png","Maritimo Madeira":"https://r2.thesportsdb.com/images/media/team/badge/xlr0tw1656336618.png","Montrose FC":"https://r2.thesportsdb.com/images/media/team/badge/o4v54m1627844817.png","Motherwell FC":"https://r2.thesportsdb.com/images/media/team/badge/3e1dtj1785820999.png","Mus 1984 Musspor":"https://r2.thesportsdb.com/images/media/team/badge/h9fub91731038289.png","Nacional da Madeira":"https://r2.thesportsdb.com/images/media/team/badge/1ln5fe1628850538.png","Northampton Town":"https://r2.thesportsdb.com/images/media/team/badge/aa42641684131255.png","Partick Thistle FC":"https://r2.thesportsdb.com/images/media/team/badge/j801au1705640268.png","Pyramids FC":"https://r2.thesportsdb.com/images/media/team/badge/8liy611607352549.png","Queens Park Rangers":"https://r2.thesportsdb.com/images/media/team/badge/l4qscx1601721022.png","Rangers":"https://r2.thesportsdb.com/images/media/team/badge/zgrbl21788969413.png","Ross County FC":"https://r2.thesportsdb.com/images/media/team/badge/yi482m1688532289.png","Royal Antwerp FC":"https://r2.thesportsdb.com/images/media/team/badge/gawwcf1691182178.png","Royal Charleroi SC":"https://r2.thesportsdb.com/images/media/team/badge/cwf1zk1771129608.png","Rs Berkane":"https://r2.thesportsdb.com/images/media/team/badge/f296p91743053568.png","Smouha SC":"https://r2.thesportsdb.com/images/media/team/badge/qq4pkd1589807413.png","Sporting":"https://r2.thesportsdb.com/images/media/team/badge/5hiuk71783137875.png","Sunderland AFC":"https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png","Swansea City":"https://r2.thesportsdb.com/images/media/team/badge/474rco1686920744.png","Wolves":"https://r2.thesportsdb.com/images/media/team/badge/u9qr031621593327.png","Wycombe Wanderers":"https://r2.thesportsdb.com/images/media/team/badge/avi3bu1688678934.png","Braga":"https://r2.thesportsdb.com/images/media/team/badge/hoq1s31795505850.png","Porto":"https://r2.thesportsdb.com/images/media/team/badge/xu47rb1628855600.png"};
 var crestCache={};try{crestCache=JSON.parse(lsGet("ov-crests")||"{}")}catch(e){}
-function crestUrl(name){return CRESTS[name]||crestCache[name]||""}
-function crest(name,size){size=size||30;var u=crestUrl(name);
- if(u)return '<span class="crest hasimg" style="width:'+size+'px;height:'+size+'px" aria-hidden="true"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" width="'+size+'" height="'+size+'" onerror="crestFallback(this,'+jsq(name)+','+size+')"></span>';
- return '<span class="crest" data-crest="'+esc(name)+'" data-size="'+size+'" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.36)+'px" aria-hidden="true">'+esc(mono(name))+"</span>"}
-function crestFallback(img,name,size){var s=img.parentNode;if(!s)return;s.classList.remove("hasimg");s.style.fontSize=Math.round(size*.36)+"px";s.textContent=mono(name);delete CRESTS[name];delete crestCache[name];try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}}
+function crestKey(name,sport){return (sport||"football")+"|"+name}
+function crestUrl(name,sport){return CRESTS[name]||crestCache[crestKey(name,sport)]||crestCache[name]||""}
+function crest(name,size,sport){size=size||30;sport=sport||"football";var u=crestUrl(name,sport);
+ if(u)return '<span class="crest hasimg" style="width:'+size+'px;height:'+size+'px" aria-hidden="true"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" width="'+size+'" height="'+size+'" onerror="crestFallback(this,'+jsq(name)+','+size+','+jsq(sport)+')"></span>';
+ return '<span class="crest" data-crest="'+esc(name)+'" data-sport="'+esc(sport)+'" data-size="'+size+'" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.36)+'px" aria-hidden="true">'+esc(mono(name))+"</span>"}
+function crestFallback(img,name,size,sport){var s=img.parentNode;if(!s)return;s.classList.remove("hasimg");s.style.fontSize=Math.round(size*.36)+"px";s.textContent=mono(name);delete CRESTS[name];delete crestCache[name];delete crestCache[crestKey(name,sport)];try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}}
 var crestPending={};
-function hydrateCrests(){var els=document.querySelectorAll("[data-crest]");var names={};
- els.forEach(function(el){names[el.getAttribute("data-crest")]=1});
- Object.keys(names).slice(0,90).forEach(function(name){if(crestPending[name])return;crestPending[name]=1;
-  fetch("/api/crest?name="+encodeURIComponent(name)).then(function(r){return r.json()}).then(function(d){
-   if(d&&d.ok&&d.badge){crestCache[name]=d.badge;try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}
-    document.querySelectorAll("[data-crest]").forEach(function(el){if(el.getAttribute("data-crest")===name){var size=+el.getAttribute("data-size")||30;el.outerHTML=crest(name,size)}})}
-  }).catch(function(){}).then(function(){delete crestPending[name]})})}
+function hydrateCrests(){var els=document.querySelectorAll("[data-crest]");var jobs={};
+ els.forEach(function(el){var n=el.getAttribute("data-crest"),sp=el.getAttribute("data-sport")||"football";jobs[crestKey(n,sp)]={name:n,sport:sp}});
+ Object.keys(jobs).slice(0,120).forEach(function(key){if(crestPending[key])return;crestPending[key]=1;var job=jobs[key];
+  fetch("/api/crest?name="+encodeURIComponent(job.name)+"&sport="+encodeURIComponent(job.sport)).then(function(r){return r.json()}).then(function(d){
+   if(d&&d.ok&&d.badge){crestCache[key]=d.badge;try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}
+    document.querySelectorAll("[data-crest]").forEach(function(el){if(el.getAttribute("data-crest")===job.name&&(el.getAttribute("data-sport")||"football")===job.sport){var size=+el.getAttribute("data-size")||30;el.outerHTML=crest(job.name,size,job.sport)}})}
+  }).catch(function(){}).then(function(){delete crestPending[key]})})}
 
-function matchLine(l,size){return '<div class="matchline">'+crest(l.home,size)+"<span>"+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,size)+"<span>"+esc(l.away)+"</span></div>"}
+function matchLine(l,size){return '<div class="matchline">'+crest(l.home,size,l.sport)+"<span>"+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,size,l.sport)+"<span>"+esc(l.away)+"</span></div>"}
 function selName(l){if(l.sel==="Home"||l.sel==="1")return l.home;if(l.sel==="Away"||l.sel==="2")return l.away;if(l.sel==="X")return "Draw";return l.sel}
 function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=String(l.specifier||"");
  var tot0=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9]+(?:\.[0-9]+)?)/)||[])[1];
@@ -450,7 +462,7 @@ function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy
 function pickRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)});if(i<0)i=POOL.findIndex(function(x){return x.eventId===l.eventId});
  var meta=opts.meta||((l.league?esc(l.league):"")+(l.kickoff?(l.league?" · ":"")+kick(l.kickoff):"")+(opts.be?" · "+beShort(l.odds,legProb(l)):""));
  var right=opts.static?'<span class="odds staticodds">'+l.odds.toFixed(2)+'</span>':'<button class="odds'+(inMy(l)?" added":"")+'" aria-pressed="'+(inMy(l)?"true":"false")+'" aria-label="'+(inMy(l)?"Remove ":"Add ")+esc(backingText(l))+' at '+l.odds.toFixed(2)+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button>";
- return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,20)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,20)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(legProb(l)*100)+'%</span>'+right+'</div><div class="backing">Backing: '+esc(backingText(l))+'</div><div class="whyline">'+esc(whyText(l))+'</div>'+(meta?'<div class="pickmeta dim">'+meta+"</div>":"")+(opts.after||"")+"</div></div>"}
+ return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,20,l.sport)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,20,l.sport)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(legProb(l)*100)+'%</span>'+right+'</div><div class="backing">Backing: '+esc(backingText(l))+'</div><div class="whyline">'+esc(whyText(l))+'</div>'+(meta?'<div class="pickmeta dim">'+meta+"</div>":"")+(opts.after||"")+"</div></div>"}
 function legRow(l,opts){return pickRow(l,opts)}
 var shellKeys={};
 function renderShell(){
@@ -546,7 +558,7 @@ function quickTiles(){
   compare:'<path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 12l4 4-4 4"/><path d="M21 16H8"/>'};
  function tile(cls,onclick,title,sub,extra){return '<button class="quickbtn" onclick="'+onclick+'"><span class="qicon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icons[cls]+'</svg></span><b>'+title+'</b><span class="qsub">'+sub+'</span>'+(extra||"")+'</button>'}
  return '<div class="quickgrid">'+
-  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":liveN+" live now",firstLive?'<span class="qcrests">'+crest(firstLive.home,20)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20)+'</span>':"")+
+  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":liveN+" live now",firstLive?'<span class="qcrests">'+crest(firstLive.home,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20,(ovLiveScores&&ovLiveScores.sport)||S.liveSport)+'</span>':"")+
   tile("slips","go('myslips')","My Slips",saved?saved+" saved slip"+(saved>1?"s":"")+" · track legs":"Save slips, track legs")+
   tile("search","go('search')","Search","Team · league · market")+
   tile("compare","compare4Go('ladder',2)","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet")+
@@ -873,7 +885,7 @@ function liveFixtureCard(f,fi){
  var ex=S.expanded[f.eventId];
  var m1=null,m1i=-1;["1","219","186"].forEach(function(id){if(m1i<0)f.markets.forEach(function(mk,i){if(String(mk.id)===id&&m1i<0){m1=mk;m1i=i}})});
  var h='<div class="fxcard">';
- h+='<div class="row" style="gap:6px">'+crest(f.home,24)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,24)+"<strong>"+esc(f.away)+"</strong>"+
+ h+='<div class="row" style="gap:6px">'+crest(f.home,24,f.sport)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,24,f.sport)+"<strong>"+esc(f.away)+"</strong>"+
   '<button class="star'+(S.favs.indexOf(f.home)>=0?" on":"")+'" aria-label="Favourite '+esc(f.home)+'" onclick="toggleFav('+jsq(f.home)+')">'+(S.favs.indexOf(f.home)>=0?"★":"☆")+"</button>"+
   '<button class="star'+(S.favs.indexOf(f.away)>=0?" on":"")+'" aria-label="Favourite '+esc(f.away)+'" onclick="toggleFav('+jsq(f.away)+')">'+(S.favs.indexOf(f.away)>=0?"★":"☆")+"</button></div>";
  h+='<div class="dim small">'+esc(leagueTitle(f))+" · "+kick(f.kickoff)+"</div>";
@@ -1677,9 +1689,10 @@ function slipLiveStatus(s){
  if(st.some(function(x){return x.state==="winning"||x.state==="losing"}))return{state:"live",label:"Live now"};
  return{state:"pending",label:"Pending"}}
 function statusTag(st,small){var c=st.state==="won"?"solid":"";return '<span class="tag '+(small?"small ":"")+c+' status-'+st.state+'">'+esc(st.label)+"</span>"}
+function stackedTeams(home,away,sport,size){size=size||22;return '<div class="liveteams"><div class="liveteam">'+crest(home,size,sport)+'<span class="tname">'+esc(home)+'</span></div><div class="liveteam">'+crest(away,size,sport)+'<span class="tname">'+esc(away)+'</span></div></div>'}
 function trackedLegRows(legs){
  return legs.map(function(l){var st=legLiveStatus(l),sc=st.score;
-  return '<div class="trackrow status-'+st.state+'"><div class="grow"><div class="teams">'+crest(l.home,18)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,18)+'<span class="tname">'+esc(l.away)+'</span></div><div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+' '+statusTag(st,true)+'</div></div>'+
+  return '<div class="trackrow status-'+st.state+'"><div class="grow">'+stackedTeams(l.home,l.away,l.sport,20)+'<div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+' '+statusTag(st,true)+'</div></div>'+
   '<div class="scorebox'+flashCls(sc)+'"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div></div>'}).join("")}
 function fetchLiveScores(force){
  var sport=S.liveSport||"football";
@@ -1719,7 +1732,7 @@ function live(){
   order.forEach(function(t){
    h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount"><span class="livedot"></span> '+groups[t].length+' live</span></div><section class="card">'+
    groups[t].map(function(sc){
-    return '<div class="liverow"><div class="grow"><div class="teams">'+crest(sc.home,20)+'<span class="tname">'+esc(sc.home)+'</span><span class="vs">vs</span>'+crest(sc.away,20)+'<span class="tname">'+esc(sc.away)+'</span></div>'+
+    return '<div class="liverow"><div class="grow">'+stackedTeams(sc.home,sc.away,S.liveSport,22)++
     '<div class="dim small"><span class="livemin'+minFlashCls(sc)+'">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
     '<div class="scorebox big'+flashCls(sc)+'"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livedot"></span> LIVE')+"</span></div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});

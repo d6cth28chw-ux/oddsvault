@@ -1,71 +1,171 @@
-// GET /api/crest?name=Real%20Madrid — real club crest lookup for teams beyond
-// the baked researched pool (live fixtures / builder / Doctor legs).
-// Source: TheSportsDB badge images (hotlinked, not copied). Exact-name match
-// only, so a wrong club's crest is never shown; no match -> ok:false and the
-// front-end keeps its monogram. CDN-cached a day per name.
+// GET /api/crest?name=...&sport=football|basketball|hockey|tennis|darts|...
+// Real crest / player-photo lookup. Sources: TheSportsDB badges + player
+// thumbs, ESPN team logos (exact display-name match) for basketball/hockey.
+// Exact-name matching only — a wrong club/player image is never shown;
+// no verified match -> ok:false and the front-end keeps its monogram.
+// NCAA school logos: SportyBet names include the nickname ("Liberty
+// Flames"); the school entry ("Liberty") carries the same school logo, so a
+// strict name-prefix match is accepted for college sports only.
 const { send, rateLimited, clientKey } = require("./_lib/bookie");
 
 const ALIAS = {
   "Man City": "Manchester City", "Man Utd": "Manchester United",
   "Wolves": "Wolverhampton Wanderers", "PSG": "Paris SG",
-  "Atletico Madrid": "Atletico Madrid", "Sporting": "Sporting CP",
-  "Porto": "Porto", "Braga": "SC Braga", "Leicester": "Leicester City",
-  "Luton": "Luton Town", "Huddersfield": "Huddersfield Town",
-  "Galatasaray Istanbul": "Galatasaray",
+  "Sporting": "Sporting CP", "Porto": "Porto", "Braga": "SC Braga",
+  "Leicester": "Leicester City", "Luton": "Luton Town",
+  "Huddersfield": "Huddersfield Town", "Galatasaray Istanbul": "Galatasaray",
 };
+const SPORT_DB = { // OddsVault sport -> TheSportsDB strSport values accepted
+  football: ["Soccer"], basketball: ["Basketball"], hockey: ["Ice Hockey"],
+  tennis: ["Tennis"], darts: ["Darts"], baseball: ["Baseball"],
+  cricket: ["Cricket"], volleyball: ["Volleyball"], handball: ["Handball"],
+  rugby: ["Rugby"], mma: ["Fighting"], boxing: ["Fighting"],
+  golf: ["Golf"], snooker: ["Snooker"], badminton: ["Badminton"],
+  "table tennis": ["Table Tennis"], "american football": ["American Football"],
+};
+// Same-school logo may sit under another college sport entry.
+const COLLEGE_SPORTS = ["Basketball", "American Football", "Ice Hockey", "Baseball"];
+const PLAYER_SPORTS = { tennis: "Tennis", darts: "Darts", golf: "Golf", snooker: "Snooker", mma: "Fighting", boxing: "Fighting" };
+const ESPN_TEAMS = {
+  basketball: ["basketball/nba", "basketball/mens-college-basketball", "basketball/womens-college-basketball", "basketball/wnba"],
+  hockey: ["hockey/nhl"],
+  baseball: ["baseball/mlb"],
+  "american football": ["football/nfl", "football/college-football"],
+};
+const espnCache = new Map(); // feed -> {at, teams:[{names:[],logo}]}
+
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const words = (s) => String(s || "").toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 
-async function search(q) {
-  const r = await fetch(
-    "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(q),
-    { headers: { "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) }
-  );
-  if (!r.ok) throw new Error("crest upstream " + r.status);
-  const j = await r.json().catch(() => null);
-  return (j && j.teams) || [];
-}
-
-// Badge must be https on thesportsdb.com itself or a subdomain of it
-// (endsWith("thesportsdb.com") alone would accept evilthesportsdb.com).
-function validBadge(raw) {
+function validImage(raw) {
   if (typeof raw !== "string" || raw.length > 500) return null;
   try {
     const u = new URL(raw);
     if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return null;
     const h = u.hostname.toLowerCase();
-    return h === "thesportsdb.com" || h.endsWith(".thesportsdb.com") ? u.href : null;
+    const ok = h === "thesportsdb.com" || h.endsWith(".thesportsdb.com") ||
+      h === "espncdn.com" || h.endsWith(".espncdn.com");
+    return ok ? u.href : null;
   } catch { return null; }
+}
+
+async function getJson(url) {
+  const r = await fetch(url, { headers: { "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error("upstream " + r.status);
+  return r.json().catch(() => null);
+}
+async function searchTeams(q) {
+  const j = await getJson("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(q));
+  return (j && j.teams) || [];
+}
+async function searchPlayers(q) {
+  const j = await getJson("https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p=" + encodeURIComponent(q));
+  return (j && j.player) || [];
+}
+
+async function espnLogo(sport, name) {
+  const feeds = ESPN_TEAMS[sport];
+  if (!feeds) return null;
+  for (const feed of feeds) {
+    let hit = espnCache.get(feed);
+    if (!hit || Date.now() - hit.at > 86400000) {
+      try {
+        const j = await getJson("https://site.api.espn.com/apis/site/v2/sports/" + feed + "/teams?limit=500");
+        const list = (((j || {}).sports || [])[0] || {}).leagues?.[0]?.teams || [];
+        hit = { at: Date.now(), teams: list.map((x) => {
+          const t = x.team || {};
+          return { names: [t.displayName, t.shortDisplayName, t.name, t.location].filter(Boolean),
+            logo: validImage((t.logos && t.logos[0] && t.logos[0].href) || "") };
+        }).filter((t) => t.logo) };
+        espnCache.set(feed, hit);
+      } catch { continue; }
+    }
+    const pick = hit.teams.find((t) => t.names.some((n) => norm(n) === norm(name)));
+    if (pick) return { badge: pick.logo, matched: pick.names[0], source: "ESPN" };
+  }
+  return null;
+}
+
+function teamNames(t) {
+  return [t.strTeam].concat(String(t.strTeamAlternate || "").split(",")).map((s) => s.trim()).filter(Boolean);
+}
+// Strict college prefix: matched entry is the school part of the full name,
+// e.g. "Liberty" for "Liberty Flames", "Maryland Eastern Shore Women"
+// (gender suffix ignored) for "Maryland Eastern Shore Hawks".
+function collegePrefixMatch(t, name) {
+  const full = words(name);
+  if (full.length < 2) return false;
+  return teamNames(t).some((n) => {
+    const base = words(n).filter((w) => w !== "women" && w !== "men" && w !== "womens" && w !== "mens");
+    return base.length >= 1 && base.length < full.length &&
+      base.every((w, i) => full[i] === w);
+  });
+}
+
+async function lookup(name, sport) {
+  const query = (Object.hasOwn(ALIAS, name) ? ALIAS[name] : null) ||
+    name.replace(/\s+(U21|U23|II)$/i, "");
+  // Players first for individual sports.
+  if (PLAYER_SPORTS[sport]) {
+    const players = await searchPlayers(query.replace(/\s*\([^)]*\)\s*$/, ""));
+    const pick = players.find((p) => p.strSport === PLAYER_SPORTS[sport] &&
+      norm(p.strPlayer) === norm(query.replace(/\s*\([^)]*\)\s*$/, "")));
+    const img = pick && validImage(pick.strCutout || pick.strThumb || "");
+    if (pick && img) return { badge: img, matched: pick.strPlayer, source: "TheSportsDB", kind: "player" };
+    return null; // never fall back to a team badge for a player sport
+  }
+  // ESPN exact logo (covers NCAA nicknames TheSportsDB lacks).
+  const espn = await espnLogo(sport, name).catch(() => null);
+  if (espn) return { ...espn, kind: "team" };
+  const accepted = SPORT_DB[sport] || null;
+  const tries = [query, query.replace(/\s+(FC|SK|SC|AFC)$/i, "")];
+  // College nickname strip: try dropping trailing words for the search.
+  const w = query.split(/\s+/);
+  if (w.length > 1) tries.push(w.slice(0, -1).join(" "));
+  if (w.length > 2) tries.push(w.slice(0, -2).join(" "));
+  const seen = new Set();
+  for (const q of tries) {
+    if (!q || seen.has(q)) continue;
+    seen.add(q);
+    const teams = await searchTeams(q);
+    const withBadge = teams.filter((t) => t.strBadge && validImage(t.strBadge));
+    // 1) exact name in the right sport
+    let pick = withBadge.find((t) => (!accepted || accepted.includes(t.strSport)) &&
+      teamNames(t).some((n) => norm(n) === norm(query) || norm(n) === norm(name)));
+    // 2) college school-prefix (same school logo under a college sport)
+    if (!pick && (sport === "basketball" || sport === "hockey" || sport === "baseball" || sport === "american football")) {
+      pick = withBadge.find((t) => COLLEGE_SPORTS.includes(t.strSport) && collegePrefixMatch(t, name));
+    }
+    if (pick) return { badge: validImage(pick.strBadge), matched: pick.strTeam, source: "TheSportsDB", kind: "team" };
+  }
+  return null;
 }
 
 async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
-  if (rateLimited("crest:" + clientKey(req), 120)) {
+  if (rateLimited("crest:" + clientKey(req), 240)) {
     return send(res, 429, { ok: false, error: "Too many crest requests — try again in a minute." });
   }
-  const rawName = req.query && req.query.name;
-  if (Array.isArray(rawName)) return send(res, 400, { ok: false, error: "name must be a single team name" });
-  const name = String(rawName || "").trim().slice(0, 80);
+  const q = req.query || {};
+  if (Array.isArray(q.name) || Array.isArray(q.sport)) return send(res, 400, { ok: false, error: "name/sport must be single values" });
+  const name = String(q.name || "").trim().slice(0, 80);
+  const sport = String(q.sport || "football").trim().toLowerCase().slice(0, 30);
   if (!name) return send(res, 400, { ok: false, error: "name required" });
-  const query = (Object.hasOwn(ALIAS, name) ? ALIAS[name] : null) || name.replace(/\s+(U21|U23|II)$/i, "");
   try {
-    let teams = await search(query);
-    if (!teams.length) teams = await search(query.replace(/\s+(FC|SK|SC|AFC)$/i, ""));
-    const soccer = teams.filter((t) => t.strSport === "Soccer" && t.strBadge);
-    const pick = soccer.find((t) =>
-      [t.strTeam].concat(String(t.strTeamAlternate || "").split(","))
-        .some((n) => norm(n) === norm(query) || norm(n) === norm(name)));
-    const badge = validBadge(pick?.strBadge || "");
-    if (!pick || !badge) {
-      return send(res, 200, { ok: false, name, error: "No verified crest match — monogram shown." },
+    const hit = await lookup(name, sport);
+    if (!hit || !hit.badge) {
+      return send(res, 200, { ok: false, name, sport, error: "No verified crest/photo match — monogram shown." },
         "public, s-maxage=3600, stale-while-revalidate=86400");
     }
     return send(res, 200,
-      { ok: true, name, matched: pick.strTeam, badge, source: "TheSportsDB" },
+      { ok: true, name, sport, matched: hit.matched, badge: hit.badge, source: hit.source, kind: hit.kind },
       "public, s-maxage=86400, stale-while-revalidate=604800");
   } catch (e) {
-    return send(res, 502, { ok: false, name, error: "Crest lookup unavailable — monogram shown." });
+    return send(res, 502, { ok: false, name, sport, error: "Crest lookup unavailable — monogram shown." });
   }
 }
 module.exports = handler;
-module.exports.validBadge = validBadge;
+module.exports.validBadge = validImage;
+module.exports.lookup = lookup;

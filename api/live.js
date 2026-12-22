@@ -44,7 +44,13 @@ async function sportyLive(sport) {
       if (st === 0) { hs = null; as = null; }
       let clock = null;
       if (st === 1 || st === 2) {
-        if (sport === "basketball") clock = [e.matchStatus, e.remainingTimeInPeriod].filter(Boolean).join(" ") || "Live";
+        if (sport === "basketball") {
+          // Plain clock: NCAA men play halves (H1/H2), most others quarters.
+          const ms = String(e.matchStatus || "").trim();
+          const label = { H1: "1st half", H2: "2nd half", Q1: "Q1", Q2: "Q2", Q3: "Q3", Q4: "Q4", OT: "Overtime" }[ms.toUpperCase()] ||
+            (/half.?time/i.test(ms) ? "HT" : ms && !/running|not start/i.test(ms) ? ms : "");
+          clock = [label, e.remainingTimeInPeriod].filter(Boolean).join(" · ") || "Live";
+        }
         else if (sport === "football" && e.playedSeconds) clock = String(e.playedSeconds).split(":")[0] + "'";
         else clock = (!e.matchStatus || /running|not start/i.test(e.matchStatus)) ? "Live" : e.matchStatus;
         if (e.matchStatus === "HT" || /half.?time/i.test(String(e.matchStatus))) clock = "HT";

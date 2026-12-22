@@ -192,7 +192,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .check{min-height:40px}
 .outcome{min-height:84px}
 .legrow{padding:10px 0}
-/* Lively static pass 2026-12-22: bright live, colourful quick tiles, NO animation */
+/* Live animation exception (owner 2026-12-22): ONLY pulsing LIVE dot + score-change flash animate. Logo still, no other animation/transition. */
+@keyframes ovLivePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,45,45,.45)}50%{opacity:.55;box-shadow:0 0 0 6px rgba(255,45,45,0)}}
+@keyframes ovScoreFlash{0%{background:rgba(63,174,106,.55);border-color:#3fae6a;transform:scale(1.12)}60%{background:rgba(63,174,106,.30);border-color:#3fae6a;transform:scale(1.05)}100%{background:var(--surface2);transform:scale(1)}}
+@keyframes ovMinFlash{0%{color:#fff;background:#d81f26;border-radius:6px;box-shadow:0 0 0 3px #d81f26}100%{color:#ff4d4d;background:transparent;box-shadow:0 0 0 3px transparent}}
+.livedot{animation:ovLivePulse 1.4s ease-in-out infinite}
+.livebadge .livedot{background:#fff}
+.scorebox.scoreflash{animation:ovScoreFlash 2.4s ease-out 1}
+.livemin.minflash{animation:ovMinFlash 2.4s ease-out 1}
+@media(prefers-reduced-motion:reduce){.livedot,.scorebox.scoreflash,.livemin.minflash{animation:none}}
 .livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 0 3px rgba(255,45,45,.22);flex:none}
 .livebadge{display:inline-flex;align-items:center;gap:6px;background:#d81f26;color:#fff;font-weight:800;font-size:11px;letter-spacing:.05em;padding:3px 10px;border-radius:999px;vertical-align:middle}
 .liverow .teams{font-size:14px}
@@ -1572,7 +1580,10 @@ var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--
  h+='<button class="btn blue full" onclick="go(\'home\')">Back to today\'s slips</button>';
  return h}
 /* ---- 9/10 upgrade pack: live, my slips, search, favourites, install ---- */
-var ovLiveScores=null,ovLiveScoresAt=0,ovInstallPrompt=null;
+var ovLiveScores=null,ovLiveScoresAt=0,ovInstallPrompt=null,ovScoreFlash={},ovMinFlash={};
+function scoreKey(sc){return sc.eventId||(sc.home+"|"+sc.away)}
+function flashCls(sc){return sc&&ovScoreFlash[scoreKey(sc)]>Date.now()?" scoreflash":""}
+function minFlashCls(sc){return sc&&ovMinFlash[scoreKey(sc)]>Date.now()?" minflash":""}
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ovInstallPrompt=e;if(S.tab==="home"||S.tab==="myslips")render(false)});
 function savedSlips(){return lsArr("ov-saved-slips").map(function(s){
  if(!s||typeof s!=="object"||!Array.isArray(s.legs))return null;
@@ -1669,17 +1680,22 @@ function statusTag(st,small){var c=st.state==="won"?"solid":"";return '<span cla
 function trackedLegRows(legs){
  return legs.map(function(l){var st=legLiveStatus(l),sc=st.score;
   return '<div class="trackrow status-'+st.state+'"><div class="grow"><div class="teams">'+crest(l.home,18)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,18)+'<span class="tname">'+esc(l.away)+'</span></div><div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+' '+statusTag(st,true)+'</div></div>'+
-  '<div class="scorebox"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div></div>'}).join("")}
+  '<div class="scorebox'+flashCls(sc)+'"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div></div>'}).join("")}
 function fetchLiveScores(force){
  var sport=S.liveSport||"football";
  if(!force&&ovLiveScores&&ovLiveScores.sport===sport&&Date.now()-ovLiveScoresAt<45000)return;
  if(ovLiveScores==="loading")return;
  var prev=ovLiveScores;ovLiveScores="loading";
  fetch("/api/live?sport="+encodeURIComponent(sport)).then(function(r){return r.json()}).then(function(d){
+  if(d.ok&&prev&&prev.scores&&d.scores){var old={};prev.scores.forEach(function(x){old[scoreKey(x)]=x});
+   d.scores.forEach(function(x){var o=old[scoreKey(x)];if(!o)return;
+    if(o.homeScore!=null&&x.homeScore!=null&&(o.homeScore!==x.homeScore||o.awayScore!==x.awayScore))ovScoreFlash[scoreKey(x)]=Date.now()+2600;
+    if((o.minuteLabel||"")!==(x.minuteLabel||""))ovMinFlash[scoreKey(x)]=Date.now()+2600})}
   ovLiveScores=d.ok?d:"error";ovLiveScoresAt=Date.now();
   if(S.tab==="live"||S.tab==="myslips"||S.tab==="home")render(false);else markDirty();
  }).catch(function(){ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
-function setLiveSport(v){S.liveSport=v;ovLiveScores=null;render(false);fetchLiveScores(true)}
+function setLiveSport(v){S.liveSport=v;ovLiveScores=null;ovScoreFlash={};ovMinFlash={};render(false);fetchLiveScores(true)}
+setInterval(function(){if(document.hidden)return;if(S.tab==="live"||S.tab==="myslips"||S.tab==="home")fetchLiveScores(true)},50000);
 function periodLabel(sc){var p=String(sc.period||"");if(!/^[1-5]$/.test(p))return"";var ml=String(sc.minuteLabel||"");if(/half|quarter|set|period|\bQ[1-4]\b/i.test(ml))return"";var unit={football:"half",basketball:"quarter",hockey:"period",tennis:"set"}[S.liveSport||"football"];if(!unit)return"";var ord=["1st","2nd","3rd","4th","5th"][+p-1];return ord?" · "+ord+" "+unit:""}
 function live(){
  fetchLiveScores(false);
@@ -1704,8 +1720,8 @@ function live(){
    h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount"><span class="livedot"></span> '+groups[t].length+' live</span></div><section class="card">'+
    groups[t].map(function(sc){
     return '<div class="liverow"><div class="grow"><div class="teams">'+crest(sc.home,20)+'<span class="tname">'+esc(sc.home)+'</span><span class="vs">vs</span>'+crest(sc.away,20)+'<span class="tname">'+esc(sc.away)+'</span></div>'+
-    '<div class="dim small"><span class="livemin">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
-    '<div class="scorebox big"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livedot"></span> LIVE')+"</span></div>"+
+    '<div class="dim small"><span class="livemin'+minFlashCls(sc)+'">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
+    '<div class="scorebox big'+flashCls(sc)+'"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livedot"></span> LIVE')+"</span></div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
  }
  return h+mySlipBar()}

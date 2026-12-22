@@ -201,7 +201,7 @@ function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&l.
 function cleanLeg(l){l.league=typeof l.league==="string"?l.league:"";l.kickoff=(typeof l.kickoff==="number"&&isFinite(l.kickoff))?l.kickoff:null;l.marketId=String(l.marketId==null?"":l.marketId);l.outcomeId=String(l.outcomeId==null?"":l.outcomeId);l.specifier=l.specifier||null;return l}
 var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
  my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
- vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},
+ vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},mktQ:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
  b:{target:3,custom:"",source:"live",sport:"football",risk:"safe",maxLegs:5,league:"all",strategy:"safest",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
  doc:{audit:null,msg:"",stake:100},inputs:{},scroll:{},dirty:{},livePanels:{},bank:"all"};
@@ -507,7 +507,33 @@ function liveLeagues(){var seen={},out=[];
  out.sort(function(a,b){var fa={league:a.split(" · ").pop(),country:a.split(" · ")[0]},fb={league:b.split(" · ").pop(),country:b.split(" · ")[0]};return leagueRank(fa)-leagueRank(fb)||a.localeCompare(b)});
  return out.slice(0,80)}
 function toggleFav(team){var i=S.favs.indexOf(team);if(i>=0)S.favs.splice(i,1);else S.favs.push(team);lsSet("ov-favs",JSON.stringify(S.favs));renderMatchList()}
-function toggleExpand(id){S.expanded[id]=!S.expanded[id];renderMatchList()}
+function toggleExpand(id){S.expanded[id]=!S.expanded[id];renderMatchList();if(S.expanded[id])ovFetchEventMarkets(id)}
+var ovEventMarkets={};
+function ovFetchEventMarkets(eventId){
+ if(ovEventMarkets[eventId])return;
+ var f=null;if(ovLiveFixtures&&ovLiveFixtures.fixtures)f=ovLiveFixtures.fixtures.filter(function(x){return x.eventId===eventId})[0];
+ if(!f)return;
+ ovEventMarkets[eventId]="loading";
+ fetch("/api/event-markets?eventId="+encodeURIComponent(eventId)+"&sport="+encodeURIComponent(f.sport||"football"))
+  .then(function(r){return r.json()}).then(function(d){
+   if(!d.ok){ovEventMarkets[eventId]="error";}
+   else{ovEventMarkets[eventId]=d;
+    // Merge ALL markets into the fixture so prediction rescans every
+    // market/alt line for the safest qualifying selection.
+    var seen={};f.markets.forEach(function(mk){seen[String(mk.id)+"|"+(mk.specifier||"")]=1});
+    d.markets.forEach(function(mk){var k=String(mk.id)+"|"+(mk.specifier||"");if(!seen[k]){f.markets.push(mk);seen[k]=1}});
+   }
+   if(S.tab==="matches")renderMatchList();
+  }).catch(function(){ovEventMarkets[eventId]="error";if(S.tab==="matches")renderMatchList()})}
+function marketCategory(desc){
+ var d=String(desc||"");
+ if(/player|scorer|assist|shots|180|aces|double fault|rebound|three|3-point/i.test(d))return "Players / specials";
+ if(/corner|card|foul|offside|throw|penalt/i.test(d))return "Corners / cards / discipline";
+ if(/half|quarter|period|set |1st|2nd|3rd|4th/i.test(d))return "Halves / quarters / sets";
+ if(/over\/under|total|goals|points|runs|legs|games/i.test(d))return "Goals / points totals";
+ if(/handicap|spread/i.test(d))return "Handicaps";
+ if(/correct|exact|margin|score/i.test(d))return "Correct score / exact (risky)";
+ return "Main / result"}
 function oddsMove(f,mk,o){var snap=ovOddsSnap||{};var prev=snap[f.eventId+"|"+mk.id+"|"+(mk.specifier||"")+"|"+o.id];
  if(!prev||Math.abs(prev-o.odds)<0.005)return "";
  var up=o.odds>prev;return ' <span class="mv '+(up?"up":"down")+'" title="Odds '+(up?"up":"down")+' since your last visit ('+prev.toFixed(2)+' → '+o.odds.toFixed(2)+')">'+(up?"▲":"▼")+"</span>"}
@@ -648,10 +674,24 @@ function liveFixtureCard(f,fi){
    var leg={eventId:f.eventId,marketId:String(m1.id),specifier:m1.specifier||null,outcomeId:String(o.id)};
    return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+m1i+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,m1,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓ tap to remove":"+ Add")+"</span></button>"}).join("")+"</div>";
  h+='<div class="row" style="margin-top:6px"><button class="btn" onclick="toggleExpand(\''+f.eventId+'\')">'+(ex?"Hide markets":"More markets")+"</button></div>";
- if(ex){h+=f.markets.map(function(mk,mi){if(mi===m1i)return "";
-   return '<div class="small dim" style="margin-top:10px;font-weight:700">'+esc(liveMarketName(f,mk))+'</div><div class="row" style="margin-top:6px">'+
-    mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id)};
-     return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+mi+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,mk,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓":"+ Add")+"</span></button>"}).join("")+"</div>"}).join("")}
+ if(ex){
+  var em=ovEventMarkets[f.eventId];
+  h+='<p class="dim small" style="margin-top:8px">'+(em==="loading"?"Loading ALL markets for this match from SportyBet…":em==="error"?"Could not load the full market list right now — main markets below still work. Tap Hide then More markets to retry.":em&&em.marketCount?("All markets loaded: "+em.marketCount+" markets · "+em.outcomeCount+" selections. Our prediction above now scans every market for the safest qualifying line."):"All priced markets for this match. Tap any odds to add — one pick per match.")+"</p>";
+  h+='<input type="search" placeholder="Search markets… e.g. corners, handicap, over" value="'+esc(S.mktQ[f.eventId]||"")+'" aria-label="Search markets for this match" oninput="S.mktQ[\''+f.eventId+'\']=this.value;renderMatchList();var el=document.getElementById(\'mktq-'+f.eventId.replace(/[^0-9]/g,"")+'\');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}" id="mktq-'+f.eventId.replace(/[^0-9]/g,"")+'">';
+  var mq=(S.mktQ[f.eventId]||"").trim().toLowerCase();
+  var groups={},gorder=[];
+  f.markets.forEach(function(mk,mi){if(mi===m1i)return;
+   var label=liveMarketName(f,mk);
+   if(mq&&(label+" "+mk.desc+" "+mk.outcomes.map(function(o){return o.desc}).join(" ")).toLowerCase().indexOf(mq)<0)return;
+   var cat=marketCategory(mk.desc);if(!groups[cat]){groups[cat]=[];gorder.push(cat)}groups[cat].push({mk:mk,mi:mi,label:label})});
+  if(!gorder.length)h+='<p class="dim small">No markets match that search.</p>';
+  gorder.forEach(function(cat){
+   h+='<div class="fxhead"><h3>'+esc(cat)+'</h3><span class="fxmeta">'+groups[cat].length+' market'+(groups[cat].length===1?"":"s")+"</span></div>";
+   groups[cat].forEach(function(x){var mk=x.mk,mi=x.mi;
+    h+='<div class="small dim" style="margin-top:10px;font-weight:700">'+esc(x.label)+'</div><div class="row" style="margin-top:6px">'+
+     mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id)};
+      return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+mi+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,mk,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓":"+ Add")+"</span></button>"}).join("")+"</div>"})});
+ }
  return h+"</div>"}
 function renderMatchList(){
  var el=$("mlist");if(!el)return;var m=S.m;

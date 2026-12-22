@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/api/(code|read-code|fixtures)",
+      "source": "/api/code",
       "headers": [
         {
           "key": "Cache-Control",

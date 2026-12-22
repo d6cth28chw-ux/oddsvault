@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://oddsvault-navy.vercel.app/sitemap.xml

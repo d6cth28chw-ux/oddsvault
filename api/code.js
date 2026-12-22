@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
   if (!body || typeof body !== "object") return send(res, 400, { ok: false, error: "JSON body required." });
 
   const bookmaker = String(body.bookmaker || "sportybet").toLowerCase();
-  if (!HOSTS[bookmaker]) {
+  if (!Object.hasOwn(HOSTS, bookmaker)) {
     return send(res, 400, { ok: false, error: "Real codes are only available for SportyBet and MSport. Other bookies use copy-slip." });
   }
   const selections = body.selections;
@@ -74,19 +74,24 @@ module.exports = async (req, res) => {
       away: o.awayTeamName || null,
       kickoff: o.estimateStartTime || null,
       markets: (o.markets || []).map((m) => ({
-        id: m.id, desc: m.desc,
+        id: m.id, desc: m.desc, specifier: m.specifier || null,
         outcomes: (m.outcomes || []).map((x) => ({ id: x.id, desc: x.desc, odds: x.odds ? Number(x.odds) : null })),
       })),
     }));
     let combinedOdds = null;
-    const prices = outcomes.flatMap((o) => o.markets.flatMap((m) => m.outcomes.map((x) => x.odds))).filter(Boolean);
-    if (prices.length === selections.length) combinedOdds = prices.reduce((a, b) => a * b, 1);
+    const prices = selections.map((s) => {
+      const o = outcomes.find((x) => x.eventId === s.eventId);
+      const m = (o?.markets || []).find((m) => String(m.id) === String(s.marketId) && (m.specifier ?? null) === (s.specifier ?? null));
+      const oc = (m?.outcomes || []).find((x) => String(x.id) === String(s.outcomeId));
+      return oc?.odds || null;
+    });
+    if (prices.every(Boolean)) combinedOdds = prices.reduce((a, b) => a * b, 1);
 
     return send(res, 200, {
       ok: true,
       bookmaker,
       code,
-      shareUrl: data.shareURL || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+      shareUrl: (data.shareURL || "").replace(/^http:/, "https:") || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
       deadline: data.deadline || null,
       combinedOdds,
       legs: selections.length,

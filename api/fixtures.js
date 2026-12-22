@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
   try {
     const { status, json } = await bookieFetch(
       "sportybet",
-      "/api/ng/factsCenter/pcUpcomingEvents?sportId=sr%3Asport%3A1&marketId=1"
+      "/api/ng/factsCenter/pcUpcomingEvents?sportId=sr%3Asport%3A1&marketId=1,10,11,18&pageSize=100&pageNum=1"
     );
     if (!json) {
       return send(res, 502, {
@@ -24,6 +24,13 @@ module.exports = async (req, res) => {
       return send(res, 429, {
         ok: false,
         error: "SportyBet is rate-limiting fixture requests. Showing researched pool; try again shortly.",
+      });
+    }
+    if (status !== 200 || json.bizCode !== 10000) {
+      return send(res, 502, {
+        ok: false,
+        error: "SportyBet fixtures unavailable right now. Showing researched pool instead.",
+        upstreamStatus: status, bizCode: json.bizCode ?? null,
       });
     }
     // Upstream shape varies (events list, or tournaments[].events[]); collect recursively.
@@ -42,7 +49,9 @@ module.exports = async (req, res) => {
       away: e.awayTeamName || e.awayTeam?.name || null,
       league: e.sport?.category?.tournament?.name || e.tournament?.name || null,
       kickoff: e.estimateStartTime || e.startTime || null,
-      markets: (e.markets || []).slice(0, 5).map((m) => ({
+      markets: (() => { const all=(e.markets||[]).filter((m,i,arr)=>arr.findIndex(x=>String(x.id)===String(m.id)&&(x.specifier??null)===(m.specifier??null))===i);
+        const firsts=all.filter((m,i)=>all.findIndex(x=>String(x.id)===String(m.id))===i);
+        return firsts.concat(all.filter(m=>!firsts.includes(m))).slice(0,8); })().map((m) => ({
         id: m.id,
         desc: m.desc,
         specifier: m.specifier || null,
@@ -58,7 +67,7 @@ module.exports = async (req, res) => {
     return send(
       res,
       200,
-      { ok: true, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(), count: fixtures.length, fixtures },
+      { ok: true, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(), count: fixtures.length, totalNum: json.data?.totalNum ?? fixtures.length, fixtures },
       "public, s-maxage=120, stale-while-revalidate=600"
     );
   } catch (err) {

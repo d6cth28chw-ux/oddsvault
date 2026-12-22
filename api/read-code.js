@@ -11,12 +11,15 @@ module.exports = async (req, res) => {
   const code = (url.searchParams.get("code") || "").trim().toUpperCase();
   const bookmaker = (url.searchParams.get("bookmaker") || "sportybet").toLowerCase();
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return send(res, 400, { ok: false, error: "Enter a valid booking code." });
-  if (!HOSTS[bookmaker]) return send(res, 400, { ok: false, error: "Reading codes works for SportyBet and MSport only." });
+  if (!Object.hasOwn(HOSTS, bookmaker)) return send(res, 400, { ok: false, error: "Reading codes works for SportyBet and MSport only." });
 
   try {
     const { status, json } = await bookieFetch(bookmaker, "/api/ng/orders/share/" + encodeURIComponent(code));
     if (!json) return send(res, 502, { ok: false, error: "Bookmaker code service unavailable right now.", upstreamStatus: status });
     if (isRateLimitPayload(json)) return send(res, 429, { ok: false, error: "Bookmaker is rate-limiting. Try again shortly." });
+    if (status !== 200 || (json.bizCode !== undefined && json.bizCode !== 10000 && !json.data?.ticket)) {
+      return send(res, 502, { ok: false, error: "Bookmaker code service error right now. Try again shortly.", upstreamStatus: status, bizCode: json.bizCode ?? null });
+    }
     const data = json.data || {};
     const selections = data.ticket?.selections || [];
     if (!selections.length && !(data.outcomes || []).length) {
@@ -36,8 +39,8 @@ module.exports = async (req, res) => {
     // Join ticket selections with outcome detail into front-end leg shape.
     const legs = selections.map((s) => {
       const o = outcomes.find((x) => x.eventId === s.eventId) || {};
-      const m = (o.markets || [])[0] || {};
-      const oc = (m.outcomes || [])[0] || {};
+      const m = (o.markets || []).find((m) => String(m.id) === String(s.marketId) && (m.specifier ?? null) === (s.specifier ?? null)) || (o.markets || [])[0] || {};
+      const oc = (m.outcomes || []).find((x) => String(x.id) === String(s.outcomeId)) || (m.outcomes || [])[0] || {};
       return {
         eventId: s.eventId, marketId: String(s.marketId), specifier: s.specifier ?? null,
         outcomeId: String(s.outcomeId),
@@ -49,7 +52,7 @@ module.exports = async (req, res) => {
     const priced = legs.filter((l) => l.odds);
     return send(res, 200, {
       ok: true, bookmaker, code,
-      shareUrl: data.shareURL || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+      shareUrl: (data.shareURL || "").replace(/^http:/, "https:") || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
       deadline: data.deadline || null,
       legs,
       combinedOdds: priced.length === legs.length && legs.length ? priced.reduce((a, l) => a * l.odds, 1) : null,

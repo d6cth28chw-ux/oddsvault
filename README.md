@@ -52,7 +52,7 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
 - Unofficial SportyBet/MSport connection; may break if they change their system. Headers mimic
   the mobile web client (required — bare requests get WAF 403).
 - Hobby plan is personal/non-commercial; 100GB transfer + 1M function calls/month free.
-  Static page is ~27KB gzipped and CDN-cached, so reads scale; functions only fire on
+  Static page is ~71KB gzipped and CDN-cached, so reads scale; functions only fire on
   Generate/Doctor/fixtures actions and are rate-limited per IP in `lib/bookie.js`.
 - 18+. Research, not a guarantee.
 

@@ -19,7 +19,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFD")
 async function search(q) {
   const r = await fetch(
     "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(q),
-    { headers: { "User-Agent": "OddsVault/1.0" } }
+    { headers: { "User-Agent": "OddsVault/1.0" }, signal: AbortSignal.timeout(8000) }
   );
   if (!r.ok) return [];
   const j = await r.json().catch(() => null);
@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
   }
   const name = String((req.query && req.query.name) || "").trim().slice(0, 80);
   if (!name) return send(res, 400, { ok: false, error: "name required" });
-  const query = ALIAS[name] || name.replace(/\s+(U21|U23|II)$/i, "");
+  const query = (Object.hasOwn(ALIAS, name) ? ALIAS[name] : null) || name.replace(/\s+(U21|U23|II)$/i, "");
   try {
     let teams = await search(query);
     if (!teams.length) teams = await search(query.replace(/\s+(FC|SK|SC|AFC)$/i, ""));
@@ -41,12 +41,14 @@ module.exports = async (req, res) => {
     const pick = soccer.find((t) =>
       [t.strTeam].concat(String(t.strTeamAlternate || "").split(","))
         .some((n) => norm(n) === norm(query) || norm(n) === norm(name)));
-    if (!pick) {
+    let badge = null;
+    try { const u = new URL(pick?.strBadge || ""); if (u.hostname.endsWith("thesportsdb.com")) badge = u.href; } catch {}
+    if (!pick || !badge) {
       return send(res, 200, { ok: false, name, error: "No verified crest match — monogram shown." },
-        "public, s-maxage=86400, stale-while-revalidate=604800");
+        "public, s-maxage=3600, stale-while-revalidate=86400");
     }
     return send(res, 200,
-      { ok: true, name, matched: pick.strTeam, badge: pick.strBadge, source: "TheSportsDB" },
+      { ok: true, name, matched: pick.strTeam, badge, source: "TheSportsDB" },
       "public, s-maxage=86400, stale-while-revalidate=604800");
   } catch (e) {
     return send(res, 502, { ok: false, name, error: "Crest lookup unavailable — monogram shown." });

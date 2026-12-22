@@ -22,10 +22,11 @@ const SPORT_DB = { // OddsVault sport -> TheSportsDB strSport values accepted
   rugby: ["Rugby"], mma: ["Fighting"], boxing: ["Fighting"],
   golf: ["Golf"], snooker: ["Snooker"], badminton: ["Badminton"],
   "table tennis": ["Table Tennis"], "american football": ["American Football"],
+  futsal: ["Soccer"], badminton: ["Badminton"],
 };
 // Same-school logo may sit under another college sport entry.
 const COLLEGE_SPORTS = ["Basketball", "American Football", "Ice Hockey", "Baseball"];
-const PLAYER_SPORTS = { tennis: "Tennis", darts: "Darts", golf: "Golf", snooker: "Snooker", mma: "Fighting", boxing: "Fighting" };
+const PLAYER_SPORTS = { tennis: "Tennis", darts: "Darts", golf: "Golf", snooker: "Snooker", mma: "Fighting", boxing: "Fighting", badminton: "Badminton", "table tennis": "Table Tennis" };
 const ESPN_TEAMS = {
   basketball: ["basketball/nba", "basketball/mens-college-basketball", "basketball/womens-college-basketball", "basketball/wnba"],
   hockey: ["hockey/nhl"],
@@ -109,9 +110,23 @@ async function lookup(name, sport) {
     name.replace(/\s+(U21|U23|II)$/i, "");
   // Players first for individual sports.
   if (PLAYER_SPORTS[sport]) {
-    const players = await searchPlayers(query.replace(/\s*\([^)]*\)\s*$/, ""));
-    const pick = players.find((p) => p.strSport === PLAYER_SPORTS[sport] &&
-      norm(p.strPlayer) === norm(query.replace(/\s*\([^)]*\)\s*$/, "")));
+    // SportyBet player formats: "Surname, First", "Surname, I", "Surname I."
+    let q = query.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    let surname = q, first = "";
+    if (q.includes(",")) { const parts = q.split(",").map((x) => x.trim()); surname = parts[0]; first = parts[1] || ""; q = (first.length > 1 ? first + " " : "") + surname; }
+    else { const m = q.match(/^(.+?)\s+([A-Za-z])\.?$/); if (m) { surname = m[1]; first = m[2]; q = surname; } }
+    const players = await searchPlayers(q);
+    const inSport = players.filter((p) => p.strSport === PLAYER_SPORTS[sport]);
+    let pick = inSport.find((p) => norm(p.strPlayer) === norm(q));
+    if (!pick && first) {
+      // Surname exact + first name/initial exact; only if unambiguous.
+      const cands = inSport.filter((p) => {
+        const w = words(p.strPlayer);
+        return w.length >= 2 && norm(w[w.length - 1]) === norm(surname) &&
+          (first.length === 1 ? w[0][0] === first.toLowerCase() : norm(w[0]) === norm(first));
+      });
+      if (cands.length === 1) pick = cands[0];
+    }
     const img = pick && validImage(pick.strCutout || pick.strThumb || "");
     if (pick && img) return { badge: img, matched: pick.strPlayer, source: "TheSportsDB", kind: "player" };
     return null; // never fall back to a team badge for a player sport
@@ -151,7 +166,7 @@ async function handler(req, res) {
   const q = req.query || {};
   if (Array.isArray(q.name) || Array.isArray(q.sport)) return send(res, 400, { ok: false, error: "name/sport must be single values" });
   const name = String(q.name || "").trim().slice(0, 80);
-  const sport = String(q.sport || "football").trim().toLowerCase().slice(0, 30);
+  const sport = String(q.sport || "football").trim().toLowerCase().replace(/-/g, " ").slice(0, 30);
   if (!name) return send(res, 400, { ok: false, error: "name required" });
   try {
     const hit = await lookup(name, sport);

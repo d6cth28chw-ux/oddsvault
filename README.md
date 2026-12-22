@@ -87,3 +87,13 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
   change URLs (fallback covers it) and may need a licence review before commercial use.
 
 <!-- deploy trigger 2026-12-22 -->
+
+## Transparency labels (2026-12-22)
+Every ladder card, daily slip and safest-picks row shows break-even chance
+(1/combined odds), estimated chance and the difference in points. "Possible
+value" is only claimed if the estimate beats break-even by a 10% safety margin
+(est >= 1.10 x break-even); otherwise the card honestly says "No proven edge".
+Estimated chance is derived from the bookmaker price with ~5% margin removed
+per game — never present it as a separate proven model, and never invent a
+consensus/reference price that was not checked. Track Record shows sample
+size and estimated-vs-actual once picks settle; losers are never deleted.

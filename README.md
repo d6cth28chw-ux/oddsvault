@@ -70,3 +70,5 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
   exact-name match only, CDN-cached 1 day; no match keeps the monogram, never a wrong crest.
 - Crest images are club trademarks served by TheSportsDB; hotlinking can break if they
   change URLs (fallback covers it) and may need a licence review before commercial use.
+
+<!-- deploy trigger 2026-12-22 -->

@@ -105,7 +105,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .risk{display:inline-flex;align-items:center;min-height:24px}
 .footnav .btn{flex:1 1 30%}
 @media(max-width:480px){.grid2{grid-template-columns:1fr 1fr;gap:10px}.brand{font-size:18px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* Compact pick rows 2026-12-22: % + odds on club-name line */
 .legrow.compact{padding:9px 0;flex-wrap:nowrap;gap:8px}
@@ -148,18 +147,7 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .ladderchip b{display:block;font-size:17px}.ladderchip span{font-size:11px;color:var(--dim);line-height:1.35;display:block}
 .resulttag{font-weight:800}.resulttag.won{color:#3fae6a}.resulttag.lost{color:var(--red)}
 @media(max-width:480px){.laddergrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Subtle motion (owner approved): transform/opacity only, 150-300ms, no layout shift. */
-@keyframes ovFade{from{opacity:0}to{opacity:1}}
-@keyframes ovPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-@keyframes ovToast{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-@keyframes ovFlash{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
-.tabpane:not([hidden]) .card,.tabpane:not([hidden]) .hero{animation:ovFade .25s ease both}
-button,.btn,.chip,.outcome,.ladderchip{transition:transform .15s ease}
-button:active,.btn:active,.chip:active,.outcome:active,.ladderchip:active{transform:scale(.97)}
-.code{animation:ovPop .25s ease both}
-.odds.added{animation:ovFlash .25s ease}
-.toast{animation:ovToast .25s ease both}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Still UI (owner instruction 2026-12-22): instant state changes only. */
 </style></head><body>
 <div class="wrap">
 <header>

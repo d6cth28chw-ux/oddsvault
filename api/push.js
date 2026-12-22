@@ -26,23 +26,18 @@ async function kv(cmd) {
 }
 const BLOB_PATH = "oddsvault-push-subscriptions.json";
 async function blobRead() {
-  const r = await fetch("https://blob.vercel-storage.com/" + BLOB_PATH, {
-    headers: { Authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN },
-  });
-  if (r.status === 404) return {};
-  if (!r.ok) throw new Error("blob read " + r.status);
-  return r.json().catch(() => ({}));
+  const { get } = require("@vercel/blob");
+  const result = await get(BLOB_PATH, { access: "private" });
+  if (!result || result.statusCode !== 200 || !result.stream) return {};
+  const text = await new Response(result.stream).text();
+  try { return JSON.parse(text) || {}; } catch (_) { return {}; }
 }
 async function blobWrite(obj) {
-  const r = await fetch("https://blob.vercel-storage.com/" + BLOB_PATH, {
-    method: "PUT",
-    headers: {
-      Authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN,
-      "x-api-version": "7", "x-content-type": "application/json", "x-add-random-suffix": "0",
-    },
-    body: JSON.stringify(obj),
+  const { put } = require("@vercel/blob");
+  await put(BLOB_PATH, JSON.stringify(obj), {
+    access: "private", contentType: "application/json",
+    addRandomSuffix: false, allowOverwrite: true,
   });
-  if (!r.ok) throw new Error("blob write " + r.status);
 }
 function subKey(endpoint) { return crypto.createHash("sha256").update(endpoint).digest("hex").slice(0, 32); }
 async function saveSub(sub) {

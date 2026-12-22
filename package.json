@@ -10,6 +10,7 @@
     "test": "node test-local.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "web-push": "^3.6.7"
   }
 }

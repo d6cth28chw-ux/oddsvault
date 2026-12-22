@@ -192,6 +192,24 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .check{min-height:40px}
 .outcome{min-height:84px}
 .legrow{padding:10px 0}
+/* Lively static pass 2026-12-22: bright live, colourful quick tiles, NO animation */
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 0 3px rgba(255,45,45,.22);flex:none}
+.livebadge{display:inline-flex;align-items:center;gap:6px;background:#d81f26;color:#fff;font-weight:800;font-size:11px;letter-spacing:.05em;padding:3px 10px;border-radius:999px;vertical-align:middle}
+.liverow .teams{font-size:14px}
+.liverow .scorebox,.trackrow .scorebox{border-color:rgba(255,45,45,.45)}
+.liverow .scorebox b,.trackrow .scorebox b{font-size:17px;color:var(--text)}
+.liverow .scorebox span{color:#ff4d4d;font-size:11.5px}
+.livemin{color:#ff4d4d;font-weight:800}
+.fxhead .fxmeta.livecount{color:#ff4d4d}
+.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.quickgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.quickbtn{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;text-align:center}
+.quickbtn .qicon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.quickbtn .qicon svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qicon.live{background:#d81f26}.qicon.slips{background:#1748c9}.qicon.search{background:#e8890c}.qicon.compare{background:#0e8a5f}
+.quickbtn b{font-size:14px;line-height:1.2}
+.quickbtn .qsub{font-size:11.5px;line-height:1.35;color:var(--dim);font-weight:600}
+.quickbtn .qcrests{display:flex;gap:4px;align-items:center;justify-content:center;min-height:20px}
 
 </style></head><body>
 <div class="wrap">
@@ -279,7 +297,7 @@ try{var savedState=JSON.parse(lsGet("ov-state")||"null");
    b.sport=one(b.sport,["football","basketball","tennis","hockey","darts"],"football");b.window=one(b.window,["all","3","7"],"all");
    b.kickoff=one(b.kickoff,["any","day","evening"],"any");b.perPick=one(b.perPick,["any","short","mid","long"],"any");
    b.league=str(b.league,"all");b.custom=str(b.custom,"");b.chat=str(b.chat,"");b.notice=str(b.notice,"");
-   b.types=Array.isArray(b.types)?b.types.filter(function(x){return typeof x==="string"}).slice(0,20):[];
+   b.types=Array.isArray(b.types)?b.types.filter(function(x){return typeof x==="string"}).map(function(x){return x==="1X2"?"result":x==="Double Chance"?"dc":x}).filter(function(x){return["result","dc","goals","btts","dnb","teamgoals","cleansheet","eitherhalf"].indexOf(x)>=0}).slice(0,20):[];
    b.fewest=b.fewest===true;b.important=b.important===true;
    if(b.result&&typeof b.result!=="object")b.result=null;
    if(b.result&&b.result.error&&typeof b.result.error!=="string")b.result=null;
@@ -304,7 +322,9 @@ function trust(o){return Math.max(1,Math.min(10,Math.round(prob(o)*10)))}
 function risk(o){return Math.round((1-prob(o))*100)}
 function riskChip(o){var r=risk(o);return '<span class="risk '+(r<=25?"lo":r<=45?"mid":"hi")+'">Risk '+r+'</span>'}
 function combined(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
-function legProb(l){return (l.userProb>0&&l.userProb<1)?l.userProb:prob(l.odds)}
+function legProb(l){if(l.userProb>0&&l.userProb<1)return l.userProb;if(l.est>0&&l.est<1)return l.est;return prob(l.odds)}
+function legTrust(l){return Math.max(1,Math.min(10,Math.round(legProb(l)*10)))}
+function legRisk(l){return Math.round((1-legProb(l))*100)}
 function estProb(legs){return legs.reduce(function(a,l){return a*legProb(l)},1)}
 function slipEst(n,odds){return (1/odds)/Math.pow(1.05,n)}
 function pct(p){if(!isFinite(p)||p<=0)return "0%";function trim(v,d){return v.toFixed(d).replace(/0+$/,"").replace(/\.$/,"")}var v=p*100;if(p>=.01)return trim(v,1)+"%";if(p>=.001)return trim(v,2)+"%";if(p>=.0001)return trim(v,3)+"%";if(p>=.00001)return trim(v,4)+"%";return "under 0.001%"}
@@ -344,7 +364,7 @@ function crestFallback(img,name,size){var s=img.parentNode;if(!s)return;s.classL
 var crestPending={};
 function hydrateCrests(){var els=document.querySelectorAll("[data-crest]");var names={};
  els.forEach(function(el){names[el.getAttribute("data-crest")]=1});
- Object.keys(names).slice(0,60).forEach(function(name){if(crestPending[name])return;crestPending[name]=1;
+ Object.keys(names).slice(0,90).forEach(function(name){if(crestPending[name])return;crestPending[name]=1;
   fetch("/api/crest?name="+encodeURIComponent(name)).then(function(r){return r.json()}).then(function(d){
    if(d&&d.ok&&d.badge){crestCache[name]=d.badge;try{lsSet("ov-crests",JSON.stringify(crestCache))}catch(e){}
     document.querySelectorAll("[data-crest]").forEach(function(el){if(el.getAttribute("data-crest")===name){var size=+el.getAttribute("data-size")||30;el.outerHTML=crest(name,size)}})}
@@ -380,11 +400,12 @@ function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=St
  if(/both teams/i.test(m)||/btts/i.test(m))return /yes/i.test(sel)?"Both teams to score":"At least one team not to score";
  if(/draw no bet/i.test(m))return selName(l)+" to win (stake back if draw)";
  return selName(l)+(m?" — "+m:"")}
-function whyText(l){var r=risk(l.odds),rw=r<=25?"low risk":r<=45?"medium risk":"higher risk";
- var base="Why: estimated "+Math.round(prob(l.odds)*100)+"% chance · trust "+trust(l.odds)+"/10 · "+rw+" ("+r+"/100)";
+function whyText(l){var r=legRisk(l),rw=r<=25?"low risk":r<=45?"medium risk":"higher risk";
+ var base="Why: estimated "+Math.round(legProb(l)*100)+"% chance · trust "+legTrust(l)+"/10 · "+rw+" ("+r+"/100)";
  var manual=l.source==="manual"||/^manual:/.test(String(l.eventId||""))||l.league==="Manual leg";
  var researched=!manual&&(l.source==="researched"||POOL.some(function(x){return sameLeg(x,l)}));
  if(manual)return base+". Your hand-added leg — not researched by OddsVault, so check it yourself.";
+ if(l.source==="builder-live")return base+". Safest-gated live market: price with margin removed clears our bar ("+(l.familyLabel||l.market)+"). Price-based — no form research claimed. Code: "+(l.codeNote||"real code on SportyBet/MSport/Paripesa/22Bet")+".";
  if(!researched)return base+". Price-based from live odds — not a researched pick, and no form research is claimed for it.";
  var reason=l.reason||l.why||"";
  return base+(reason?". "+reason:". Picked from our form and price research score — strong favourite at a fair price, not a guarantee.")}
@@ -419,9 +440,9 @@ document.addEventListener("click",function(e){var el=e.target.closest?e.target.c
 function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy for "+S.bookie:"generate code";
  return '<button class="ctabar" onclick="go(\'doctor\')">My slip: '+S.my.length+" leg"+(S.my.length>1?"s":"")+", "+fmtO(combined(S.my))+" odds → "+esc(verb)+"</button>"}
 function pickRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)});if(i<0)i=POOL.findIndex(function(x){return x.eventId===l.eventId});
- var meta=opts.meta||((l.league?esc(l.league):"")+(l.kickoff?(l.league?" · ":"")+kick(l.kickoff):"")+(opts.be?" · "+beShort(l.odds,prob(l.odds)):""));
+ var meta=opts.meta||((l.league?esc(l.league):"")+(l.kickoff?(l.league?" · ":"")+kick(l.kickoff):"")+(opts.be?" · "+beShort(l.odds,legProb(l)):""));
  var right=opts.static?'<span class="odds staticodds">'+l.odds.toFixed(2)+'</span>':'<button class="odds'+(inMy(l)?" added":"")+'" aria-pressed="'+(inMy(l)?"true":"false")+'" aria-label="'+(inMy(l)?"Remove ":"Add ")+esc(backingText(l))+' at '+l.odds.toFixed(2)+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button>";
- return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,20)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,20)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(prob(l.odds)*100)+'%</span>'+right+'</div><div class="backing">Backing: '+esc(backingText(l))+'</div><div class="whyline">'+esc(whyText(l))+'</div>'+(meta?'<div class="pickmeta dim">'+meta+"</div>":"")+(opts.after||"")+"</div></div>"}
+ return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,20)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,20)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(legProb(l)*100)+'%</span>'+right+'</div><div class="backing">Backing: '+esc(backingText(l))+'</div><div class="whyline">'+esc(whyText(l))+'</div>'+(meta?'<div class="pickmeta dim">'+meta+"</div>":"")+(opts.after||"")+"</div></div>"}
 function legRow(l,opts){return pickRow(l,opts)}
 var shellKeys={};
 function renderShell(){
@@ -506,6 +527,22 @@ function slipCard(s,idx){
  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+s.code+'\')">🩺 Doctor it</button></div></section>'}
 function toggleLegs(c){S.showLegs[c]=!S.showLegs[c];render(false)}
 function doctorCode(c){S.doc.audit=auditCode(c);go("doctor")}
+function quickTiles(){
+ fetchLiveScores(false);
+ var liveN=(ovLiveScores&&ovLiveScores.scores)?ovLiveScores.scores.filter(function(x){return x.live}).length:null;
+ var firstLive=(ovLiveScores&&ovLiveScores.scores)?ovLiveScores.scores.filter(function(x){return x.live})[0]:null;
+ var saved=savedSlips().length;
+ var icons={live:'<circle cx="12" cy="12" r="4" fill="#fff" stroke="none"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  slips:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+  compare:'<path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 12l4 4-4 4"/><path d="M21 16H8"/>'};
+ function tile(cls,onclick,title,sub,extra){return '<button class="quickbtn" onclick="'+onclick+'"><span class="qicon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icons[cls]+'</svg></span><b>'+title+'</b><span class="qsub">'+sub+'</span>'+(extra||"")+'</button>'}
+ return '<div class="quickgrid">'+
+  tile("live","go('live')","Live scores",liveN==null?"Scores + minutes":liveN+" live now",firstLive?'<span class="qcrests">'+crest(firstLive.home,20)+'<span class="livemin">'+(firstLive.homeScore==null?"":firstLive.homeScore+"-"+firstLive.awayScore)+'</span>'+crest(firstLive.away,20)+'</span>':"")+
+  tile("slips","go('myslips')","My Slips",saved?saved+" saved slip"+(saved>1?"s":"")+" · track legs":"Save slips, track legs")+
+  tile("search","go('search')","Search","Team · league · market")+
+  tile("compare","compare4Go('ladder',2)","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet")+
+  '</div>'}
 function home(){
  var top=sortedPool(),feat=top[0]||null,fi=feat?POOL.indexOf(feat):-1;
  var steps=bk().mode==="copy"?[
@@ -519,7 +556,7 @@ function home(){
  var h='<section class="hero"><h1>Research first.<br><span class="ink">Code in one tap.</span></h1>'+
  '<p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Every slip shows its estimated chance of landing — not just the payout. Build yours, then generate a real code for your bookie where supported, copy it, done.</p>'+
  '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+top.length+' researched games not yet started — ready for a real code</span><span class="pilltag">Free, no paywall</span></div></section>';
- h+=staleBanner()+onboardingCard()+installCard();h+='<div class="quickgrid"><button class="quickbtn" onclick="go(\'live\')"><span>●</span>Live scores</button><button class="quickbtn" onclick="go(\'myslips\')"><span>▣</span>My Slips</button><button class="quickbtn" onclick="go(\'search\')"><span>⌕</span>Search</button><button class="quickbtn" onclick="compare4Go(\'ladder\',2)"><span>⇄</span>Compare 4 bookies</button></div>';h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
+ h+=staleBanner()+onboardingCard()+installCard();h+=quickTiles();h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
    return '<div class="step"><div class="stepn">'+(i+1)+'</div><div><strong>'+esc(s[0])+'</strong><p class="dim" style="margin:4px 0 0">'+esc(s[1])+"</p></div></div>"}).join("")+"</section>";
  var safestHome=top.filter(function(l){return prob(l.odds)>=0.75}).slice(0,6);
  h+='<section class="card"><h3>Safest picks first</h3><p class="dim">Start here: only picks with 75%+ estimated chance. Safest does not mean sure. For a ready-made slip, the <strong>1.5 and 2 odds picks</strong> below are our safest choice — 30/50/100 odds are high-risk lottery slips.</p>'+
@@ -562,7 +599,7 @@ if(feat)h+='<section class="card"><h3>Featured match</h3><p class="dim small" st
   '<button class="btn pill" onclick="go(\'guide\')">Read the full guide</button></section>';
  return h}
 function vote(v){S.vote=v;lsSet("ov-vote",v);render(false);toast("Vote saved on this device")}
-function leagues(){var c={};POOL.forEach(function(l){c[l.league]=(c[l.league]||0)+1});return Object.keys(c).sort(function(a,b){return c[b]-c[a]})}
+function leagues(){var c={};builderPoolAll().forEach(function(l){if(l.league)c[l.league]=(c[l.league]||0)+1});return Object.keys(c).sort(function(a,b){return c[b]-c[a]}).slice(0,60)}
 function dayKey(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date(ms))}
 function watToday(){return dayKey(Date.now())}
 function addDaysKey(key,n){var d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
@@ -686,7 +723,7 @@ function predCandidates(f){
  // each devigged from its own two-way market.
  f.markets.forEach(function(mk,mi){var id=String(mk.id);
   if(f.sport&&f.sport!=="football")return;
-  if(["18","19","20","29","31","32"].indexOf(id)<0||mk.outcomes.length!==2)return;
+  if(["18","19","20","29","31","32","50","51"].indexOf(id)<0||mk.outcomes.length!==2)return;
   var q=devigProbs(mk);
   mk.outcomes.forEach(function(o,oi){var est=q[oi],sel=o.desc;
    if(id==="18"){var tot=parseFloat((mk.specifier||"").replace("total=",""));
@@ -904,10 +941,56 @@ function parseChatTarget(q){q=String(q||"").toLowerCase();if(/(^|\s)-\s*\d/.test
 function neededLegs(t){return t>=10000?36:t>=1000?30:t>=100?24:t>=10?16:5}
 function applyTarget(v,explicitMax){var notices=[];if(!(v>1))return false;if(v>1000000){notices.push("Target capped at 1,000,000 odds (you asked "+fmtTarget(v)+"). Even 1,000,000 is a lottery ticket.");v=1000000}S.b.target=v;S.b.custom=v>=100?fmtTarget(v):"";var need=neededLegs(v);if(!explicitMax&&need>S.b.maxLegs){notices.push("Max games raised from "+S.b.maxLegs+" to "+need+" because "+fmtTarget(v)+" odds needs more games. Settings and slip now agree — lower Max games yourself if you want fewer.");S.b.maxLegs=need}S.b.notice=notices.join(" ");return true}
 function customTarget(el){var v=parseOddsValue(el.value);if(!(v>1)){toast("Custom target must be above 1.00 — try 5, 10k or 1m");el.value=S.b.custom;return}applyTarget(v,false);render(false)}
+/* ---- Builder expanded safest-gated live markets ----
+   Researched POOL (1X2/DC) + live fixtures markets that clear the same
+   safest-first bars as Matches predictions: result 75%+, double chance
+   85%+, goals/BTTS/team-goals/clean-sheet/win-either-half 82%+, DNB win
+   75%+ (refund shown). Estimated chance = devigged price. Corners/cards/
+   handicaps/halves/player/exact markets are NEVER builder picks.
+   Code reliability: SportyBet/MSport mint every marketId/specifier here;
+   Paripesa/22Bet (1x-family) whitelist 1X2/DC/goals/team-goals/BTTS only,
+   so DNB/clean-sheet/win-either-half honestly fall back to copy-slip there. */
+var BUILDER_FAMILIES=[["result","1X2"],["dc","Double Chance"],["goals","Goals Over/Under"],["btts","Both Teams Score"],["dnb","Draw No Bet"],["teamgoals","Team Goals"],["cleansheet","Clean Sheet"],["eitherhalf","Win Either Half"]];
+var ovBuilderPool=null,ovBuilderPoolAt=0,ovBuilderPoolState="";
+function builderFamilyOf(l){if(l.family)return l.family;return l.market==="Double Chance"?"dc":"result"}
+function builderCandidates(fixtures){
+ var out=[],seen={};
+ (fixtures||[]).forEach(function(f){
+  if(!f||f.sport!=="football"||!f.kickoff||f.kickoff<=Date.now()+6e4)return;
+  predCandidates(f).forEach(function(c){
+   var bar=c.family==="result"?0.75:c.family==="dc"?0.85:c.family==="dnb"?0.75:0.82;
+   var est=c.family==="dnb"?(c.win!=null?c.win:c.est):c.est;
+   if(est<bar||c.odds<1.08)return;
+   if((c.family==="goals"||c.family==="teamgoals")){var tt=parseFloat(String(c.leg.specifier||"").replace("total=",""));if(isFinite(tt)&&Math.abs(tt%1)<0.01)return}
+   var dir=/^over/i.test(c.leg.sel)?"over":/^under/i.test(c.leg.sel)?"under":/^(yes|gg)$/i.test(c.leg.sel)?"yes":/^(no|ng)$/i.test(c.leg.sel)?"no":c.leg.sel;
+   var key=f.eventId+"|"+c.family+"|"+dir+"|"+(c.family==="teamgoals"||c.family==="cleansheet"||c.family==="eitherhalf"?c.leg.market:"");
+   if(seen[key]&&seen[key].est>=est)return;
+   var leg=Object.assign({},c.leg,{family:c.family,familyLabel:(BUILDER_FAMILIES.filter(function(x){return x[0]===c.family})[0]||[])[1]||c.family,est:est,source:"builder-live",
+    codeNote:["dnb","cleansheet","eitherhalf"].indexOf(c.family)>=0?"real code on SportyBet/MSport; Paripesa/22Bet copy-slip for this market":"real code on SportyBet/MSport/Paripesa/22Bet"});
+   if(c.family==="dnb"){leg.refund=c.refund;leg.lose=c.lose}
+   seen[key]={est:est,leg:leg};
+  })});
+ Object.keys(seen).forEach(function(k){out.push(seen[k].leg)});
+ out.sort(function(a,b){return b.est-a.est});
+ return out.slice(0,500)}
+function builderPoolAll(){
+ var researched=POOL.map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:prob(l.odds),source:l.source||"researched"})});
+ var live=(ovBuilderPool||[]).filter(function(l){return !researched.some(function(r){return sameLeg(r,l)})});
+ return researched.concat(live)}
+function fetchBuilderPool(){
+ if(ovBuilderPoolState==="loading")return;
+ if(ovBuilderPool&&Date.now()-ovBuilderPoolAt<600000)return;
+ ovBuilderPoolState="loading";
+ fetch("/api/fixtures?days=7&sport=football").then(function(r){return r.json()}).then(function(d){
+  ovBuilderPoolState=d&&d.ok?"ready":"error";
+  if(d&&d.ok){ovBuilderPool=builderCandidates(d.fixtures);ovBuilderPoolAt=Date.now()}
+  if(S.tab==="builder")render(false);else markDirty();
+ }).catch(function(){ovBuilderPoolState="error";if(S.tab==="builder")render(false)})}
 function builder(){
+ fetchBuilderPool();
  var b=S.b;
  var h='<div class="label">Bet slip generator</div><h2 class="screen">Build your slip</h2><p class="sub">Safest-first by default: <strong>3 odds, max 5 games, Safest strategy</strong>. Fewer games = higher chance. Estimated chance is shown before any code.</p>';
- h+=helpBox("builder","Builder makes a slip for you from today\'s researched games.",[
+ h+=helpBox("builder","Builder makes a slip from researched games plus safest-gated live markets (goals, BTTS, DNB, team goals, clean sheet, win either half).",[
  "<strong>Easy way:</strong> type what you want, like \"3 odds safe, max 5 legs\", and tap Build it. The safest zone is <strong>2 to 5 odds</strong>.",
  "<strong>Or set it yourself:</strong> target odds, strategy, max games, league and bet types, then tap Build.",
  "<strong>Target odds:</strong> 2 to 5 is the safest zone. Above 10 the chance drops fast. <strong>100, 1,000 and 10,000 are lottery</strong> — not recommended for protecting money.",
@@ -918,7 +1001,7 @@ function builder(){
 h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 3 odds safe football acca, max 5 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips">'+["3 odds safe, max 5 legs","2 odds safe, max 4 legs","5 odds bankers only","10 odds balanced acca"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
- h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.length+' games checked for '+LADDER_DATE+' (form, odds, risk). <strong>Ready for a real code:</strong> SportyBet, MSport, Paripesa and 22Bet. Builder uses only these researched games — no other games are added.</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
+ h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.length+' checked for '+LADDER_DATE+'. <strong>Plus safest-gated live markets:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" picks (goals, BTTS, DNB, team goals, clean sheet, win either half) clearing our bar":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Custom e.g. 10k, 1m" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
@@ -936,8 +1019,8 @@ h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div cla
   '<div class="grid2"><div><label class="f" for="bwindow">Kickoff window</label><select id="bwindow" onchange="setB(\'window\',this.value)">'+[["all","All dates"],["3","Next 3 days"],["7","Next 7 days"]].map(function(w){return '<option value="'+w[0]+'"'+(b.window===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div></div>'+
   '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div>"+
-  '<label class="f">Bet types</label><p class="dim small">Researched markets only. Other markets: Matches → More markets.</p><div class="chips">'+Array.from(new Set(POOL.map(function(l){return l.market}))).map(function(t){
-   return '<button class="chip'+(b.types.indexOf(t)>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(t)>=0)+'" onclick="toggleType('+jsq(t)+')">'+t+" ("+POOL.filter(function(l){return l.market===t}).length+")</button>"}).join("")+"</div>"+
+  '<label class="f">Bet types</label><p class="dim small">All safest-gated markets. Tap to limit Builder to those types; none tapped = all types. Corners/cards/handicaps are never Builder picks.</p><div class="chips">'+BUILDER_FAMILIES.map(function(fam){var n=builderPoolAll().filter(function(l){return builderFamilyOf(l)===fam[0]}).length;
+   return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" onclick="toggleType('+jsq(fam[0])+')">'+fam[1]+" ("+n+")</button>"}).join("")+"</div>"+
   '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value" onchange="saveState()">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label>'+
   '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">Build '+fmtO(b.target)+' odds slip</button></section>';
@@ -970,11 +1053,11 @@ function buildSlip(){S.b.important=false;clearLivePanels();
  var clean=b.league==="all"&&!b.types.length&&b.minTrust<=7&&b.window==="all"&&b.perPick==="any"&&!b.important&&!b.fewest&&b.kickoff==="any"&&b.strategy==="balanced"&&b.risk==="balanced"&&PRESETS[presetKey]&&PRESETS[presetKey].legs.length<=b.maxLegs&&PRESETS[presetKey].legs.every(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4});
  if(clean){b.result={legs:PRESETS[presetKey].legs,code:PRESETS[presetKey].code,preset:presetKey,target:b.target,maxLegs:b.maxLegs,notice:b.notice};render(false);return}
  var base=Date.now();
- var pool=POOL.filter(function(l){
+ var pool=builderPoolAll().filter(function(l){
   if(l.kickoff&&l.kickoff<=Date.now()-12e4)return false;
   if(b.league!=="all"&&l.league!==b.league)return false;
-  if(b.types.length&&b.types.indexOf(l.market)<0)return false;
-  if(trust(l.odds)<b.minTrust)return false;
+  if(b.types.length&&b.types.indexOf(builderFamilyOf(l))<0)return false;
+  if(legTrust(l)<b.minTrust)return false;
   if(b.window!=="all"&&l.kickoff>base+ +b.window*864e5)return false;
   if(b.perPick==="short"&&l.odds>1.30)return false;
   if(b.perPick==="mid"&&(l.odds<1.30||l.odds>1.60))return false;
@@ -991,7 +1074,7 @@ function buildSlip(){S.b.important=false;clearLivePanels();
   var a=list.slice();
   if(b.fewest)a.sort(function(x,y){return y.odds-x.odds});
   else if(b.strategy==="value")a.sort(function(x,y){return y.odds-x.odds});
-  else if(b.strategy==="banker")a.sort(function(x,y){return trust(y.odds)-trust(x.odds)||x.odds-y.odds});
+  else if(b.strategy==="banker")a.sort(function(x,y){return legTrust(y)-legTrust(x)||x.odds-y.odds});
   else if(b.strategy==="balanced")a.sort(function(x,y){return Math.abs(Math.log(x.odds/1.35))-Math.abs(Math.log(y.odds/1.35))||x.odds-y.odds});
   else a.sort(function(x,y){return x.odds-y.odds});
   return a}
@@ -1027,6 +1110,10 @@ function buildSlip(){S.b.important=false;clearLivePanels();
    var longestPool=pool.slice().sort(function(x,y){return y.odds-x.odds});
    var g3=greedy(longestPool,cap2);if(g3.length)cands.push(g3)}
   var qualifying=cands.filter(function(ls){return combined(ls)>=b.target*0.85});
+  if(!qualifying.length&&cands.length){
+   cands.sort(function(x,y){return Math.abs(Math.log(combined(x)/b.target))-Math.abs(Math.log(combined(y)/b.target))||estProb(y)-estProb(x)});
+   legs=cands[0];
+  }
   if(qualifying.length){
    qualifying.sort(function(x,y){return estProb(y)-estProb(x)||x.length-y.length||Math.abs(Math.log(combined(x)/b.target))-Math.abs(Math.log(combined(y)/b.target))});
    legs=qualifying[0];
@@ -1041,7 +1128,7 @@ function buildSlip(){S.b.important=false;clearLivePanels();
   var score=function(ls){return Math.abs(Math.log(combined(ls)/b.target))+(combined(ls)>b.target*1.25?1:0)};
   if(alt.length&&score(alt)<score(legs))legs=alt;
  }
- if(!legs.length){b.result={error:"No researched games match those settings. Loosen the league, bet types or minimum trust and build again."};render(false);return}
+ if(!legs.length){b.result={error:"No games match those settings yet"+(ovBuilderPoolState==="loading"?" — live markets are still loading, wait a few seconds and build again":"")+". Loosen the league, bet types or minimum trust and build again."};render(false);return}
  b.result={legs:legs,code:null,target:b.target,maxLegs:b.maxLegs,poolCount:pool.length,notice:b.notice,short:combined(legs)<b.target,shortReason:legs.length>=b.maxLegs?"maxlegs":"pool"};render(false)}
 function lowerTrustBuild(){S.b.minTrust=Math.max(1,S.b.minTrust-2);S.b.notice="Minimum trust lowered to "+S.b.minTrust+"/10 — weaker games can now be used, so chance per leg drops. Rebuilt below.";buildSlip()}
 function builderResult(r){
@@ -1049,7 +1136,7 @@ function builderResult(r){
  var legs=r.legs,weak=legs.slice().sort(function(a,b){return b.odds-a.odds}).slice(0,3);
  var copyStr=slipText("Builder slip — "+fmtO(combined(legs))+" odds",legs,r.code);
  var h='<section class="card"><h3>Your slip — '+legs.length+' legs</h3>'+(combined(legs)>10?'<div class="out"><strong>'+(combined(legs)>=100?'Lottery slip — not recommended for protecting money.':'Risky slip.')+'</strong> Estimated chance '+pct(estProb(legs))+'. Stake very small, or rebuild at 2 to 5 odds for a higher chance.</div>':"")+
-  (r.notice?'<div class="out"><strong>Please note:</strong> '+esc(r.notice)+'</div>':"")+(r.short?'<p class="amber">Closest honest build: target '+fmtTarget(r.target||S.b.target)+' odds · built '+fmtO(combined(legs))+' odds ('+(combined(legs)/(r.target||S.b.target)*100).toFixed(1)+'% of target; need x'+((r.target||S.b.target)/combined(legs)).toFixed(1)+' more) · '+legs.length+' of max '+(r.maxLegs||S.b.maxLegs)+' games. '+(r.shortReason==="maxlegs"?"Your Max games limit stopped us — raise Max games to get closer.":"We used the researched games that passed your filters ("+(r.poolCount||POOL.length)+" available) and ran out before target.")+" Minimum trust is "+S.b.minTrust+"/10 — lowering minimum trust is the lever that adds more (weaker) games."+(S.b.minTrust>1?' <button class="btn" onclick="lowerTrustBuild()">Lower trust to '+Math.max(1,S.b.minTrust-2)+'/10 and rebuild</button>':"")+' We stopped instead of padding with junk legs.</p>':"")+
+  (r.notice?'<div class="out"><strong>Please note:</strong> '+esc(r.notice)+'</div>':"")+(r.short?'<p class="amber">Closest honest build: target '+fmtTarget(r.target||S.b.target)+' odds · built '+fmtO(combined(legs))+' odds ('+(combined(legs)/(r.target||S.b.target)*100).toFixed(1)+'% of target; need x'+((r.target||S.b.target)/combined(legs)).toFixed(1)+' more) · '+legs.length+' of max '+(r.maxLegs||S.b.maxLegs)+' games. '+(r.shortReason==="maxlegs"?"Your Max games limit stopped us — raise Max games to get closer.":"We used the games that passed your filters ("+(r.poolCount||POOL.length)+" available) and ran out before target.")+" Minimum trust is "+S.b.minTrust+"/10 — lowering minimum trust is the lever that adds more (weaker) games."+(S.b.minTrust>1?' <button class="btn" onclick="lowerTrustBuild()">Lower trust to '+Math.max(1,S.b.minTrust-2)+'/10 and rebuild</button>':"")+' We stopped instead of padding with junk legs.</p>':"")+
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
@@ -1590,14 +1677,15 @@ function fetchLiveScores(force){
  var prev=ovLiveScores;ovLiveScores="loading";
  fetch("/api/live?sport="+encodeURIComponent(sport)).then(function(r){return r.json()}).then(function(d){
   ovLiveScores=d.ok?d:"error";ovLiveScoresAt=Date.now();
-  if(S.tab==="live"||S.tab==="myslips")render(false);else markDirty();
+  if(S.tab==="live"||S.tab==="myslips"||S.tab==="home")render(false);else markDirty();
  }).catch(function(){ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
 function setLiveSport(v){S.liveSport=v;ovLiveScores=null;render(false);fetchLiveScores(true)}
 function periodLabel(sc){var p=String(sc.period||"");if(!/^[1-5]$/.test(p))return"";var ml=String(sc.minuteLabel||"");if(/half|quarter|set|period|\bQ[1-4]\b/i.test(ml))return"";var unit={football:"half",basketball:"quarter",hockey:"period",tennis:"set"}[S.liveSport||"football"];if(!unit)return"";var ord=["1st","2nd","3rd","4th","5th"][+p-1];return ord?" · "+ord+" "+unit:""}
 function live(){
  fetchLiveScores(false);
  var sports=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"]];
- var h='<div class="label">Live scores</div><h2 class="screen">Live now</h2><p class="sub">Scores and minutes from SportyBet live (ESPN backup if it is busy). Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
+ var liveCount=(ovLiveScores&&ovLiveScores.scores)?ovLiveScores.scores.filter(function(x){return x.live}).length:0;
+ var h='<div class="label">Live scores</div><h2 class="screen">Live now '+(liveCount?'<span class="livebadge"><span class="livedot"></span>'+liveCount+' LIVE</span>':"")+'</h2><p class="sub">Scores and minutes from SportyBet live (ESPN backup if it is busy). Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
  h+='<div class="rail">'+sports.map(function(sp){return '<button class="chip'+((S.liveSport||"football")===sp[0]?" on":"")+'" aria-pressed="'+((S.liveSport||"football")===sp[0])+'" onclick="setLiveSport(\''+sp[0]+'\')">'+sp[1]+"</button>"}).join("")+'</div>';
  h+='<div class="row"><button class="btn blue" onclick="fetchLiveScores(true)">Refresh scores</button><span class="dim small">'+(ovLiveScores&&ovLiveScores.fetchedAt?"Updated "+kick(Date.parse(ovLiveScores.fetchedAt)):"")+"</span></div>";
  var tracked=[];
@@ -1613,11 +1701,11 @@ function live(){
   var groups={},order=[];
   ovLiveScores.scores.forEach(function(sc){var t=(sc.country?sc.country+" · ":"")+(sc.league||"Live");if(!groups[t]){groups[t]=[];order.push(t)}groups[t].push(sc)});
   order.forEach(function(t){
-   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta">'+groups[t].length+' live</span></div><section class="card">'+
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta livecount"><span class="livedot"></span> '+groups[t].length+' live</span></div><section class="card">'+
    groups[t].map(function(sc){
     return '<div class="liverow"><div class="grow"><div class="teams">'+crest(sc.home,20)+'<span class="tname">'+esc(sc.home)+'</span><span class="vs">vs</span>'+crest(sc.away,20)+'<span class="tname">'+esc(sc.away)+'</span></div>'+
-    '<div class="dim small">'+esc(sc.minuteLabel||sc.status||"Live")+periodLabel(sc)+"</div></div>"+
-    '<div class="scorebox big"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":"LIVE")+"</span></div>"+
+    '<div class="dim small"><span class="livemin">'+esc(sc.minuteLabel||sc.status||"Live")+'</span>'+periodLabel(sc)+"</div></div>"+
+    '<div class="scorebox big"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":'<span class="livedot"></span> LIVE')+"</span></div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
  }
  return h+mySlipBar()}

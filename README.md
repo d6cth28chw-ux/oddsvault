@@ -219,3 +219,28 @@ entered/daily-ready with x-push-secret.
 - **Compare 4 bookies**: SportyBet/MSport/Paripesa/22Bet per-leg + combined + ₦100 return + real codes for ladder/builder/my slip; partial failures shown per bookie, never substituted prices. Paripesa/22Bet capped at 40 legs, football-only, marketId-whitelisted (corners/cards/handicaps rejected, never mapped to goals).
 - **Install prompt** (beforeinstallprompt + iOS Add to Home Screen, dismiss remembered), **global search** (teams/leagues/markets/pages), **favourite teams/leagues + alerts** (push entered/daily only; price-drop alert local while app open), **first-visit onboarding** (3 steps, dismiss remembered).
 - No animations; logo still; Record today-only; notifications entered-only.
+
+## Builder expanded markets + daily pool procedure (2026-12-22 late)
+
+Builder bet types are no longer only 1X2/Double Chance. The Builder pool is:
+researched POOL legs (1X2/DC, form-checked daily) PLUS safest-gated live
+markets loaded in-browser from `/api/fixtures?days=7&sport=football`:
+Goals Over/Under, Both Teams Score (GG/NG), Draw No Bet, Team Goals,
+Clean Sheet, Win Either Half. Same safest-first bars as Matches predictions
+(result 75%+, double chance 85%+, other markets 82%+, DNB unconditional win
+75%+ with refund shown), estimated chance = devigged price, trust/risk from
+that estimate, one pick per match, integer-total (push) lines excluded.
+Corners/cards/handicaps/halves/player/exact markets are never Builder picks.
+
+Code reliability (verified live 2026-12-22): SportyBet + MSport mint every
+market above (goals+BTTS and DNB test codes minted/read back). Paripesa +
+22Bet whitelist 1X2/DC/goals/team-goals/BTTS only; DNB/clean-sheet/
+win-either-half honestly fall back to copy-slip there (422, no fake code).
+The UI labels this per leg and in Slip settings.
+
+Daily procedure: regenerate researched POOL/LADDER as before (all markets
+scanned per match, safest qualifying line, alt lines preferred); the live
+expanded Builder pool refreshes itself from fixtures, so no daily bake is
+needed for it — but verify after each daily publish that Builder chips show
+non-zero counts for goals/team-goals and that a goals-only build mints a real
+code on the selected bookie before announcing.

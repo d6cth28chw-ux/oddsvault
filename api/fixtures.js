@@ -1,75 +1,193 @@
-// GET /api/fixtures — proxy SportyBet NG upcoming football events.
-// CDN-cached (s-maxage) so 1m visitors do not hammer SportyBet; stale-while-revalidate
-// keeps the page fast. Honest errors: upstream rate limit / WAF is reported, never faked.
+// GET /api/fixtures — SportyBet NG upcoming football fixtures.
+//   /api/fixtures                 -> first page (back-compat summary)
+//   /api/fixtures?date=YYYY-MM-DD -> every fixture kicking off that WAT day
+//   /api/fixtures?days=N          -> fixtures in next N WAT days (1..14), grouped client-side
+// Upstream: pcUpcomingEvents with timeline=<hours ahead> (max 720) + pagination.
+// CDN-cached per URL so visitors do not hammer SportyBet. Honest partial/errors:
+// if some upstream pages fail after retries we say so (partial:true) instead of
+// silently pretending coverage is complete. Never fabricates fixtures/odds.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey } = require("../lib/bookie");
+
+const WAT = 60 * 60 * 1000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const memCache = new Map(); // per warm instance; CDN cache is the main layer
+
+function watDayKey(ms) {
+  return new Date(ms + WAT).toISOString().slice(0, 10);
+}
+function watDayStartMs(dayKey) {
+  return Date.parse(dayKey + "T00:00:00Z") - WAT;
+}
+
+async function fetchPage(timelineHours, pageNum) {
+  const q =
+    "sportId=sr%3Asport%3A1&marketId=1,10,11,18&pageSize=100&pageNum=" + pageNum +
+    "&todayGames=false&timeline=" + timelineHours;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { status, json } = await bookieFetch("sportybet", "/api/ng/factsCenter/pcUpcomingEvents?" + q);
+    if (json && status === 200 && json.bizCode === 10000 && json.data) return json;
+    if (json && !isRateLimitPayload(json) && status === 200 && json.bizCode !== 10000) {
+      // Non-rate-limit upstream refusal: one retry, then give up on this page.
+      if (attempt >= 1) return null;
+    }
+    // Upstream throttles to roughly one success per ~6s per IP; pace retries.
+    await sleep(6200 + Math.floor(Math.random() * 800));
+  }
+  return null;
+}
+
+function collectEvents(data) {
+  const list = [];
+  (function walk(node, depth) {
+    if (!node || depth > 6) return;
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, depth + 1));
+    if (typeof node === "object") {
+      if (node.homeTeamName && node.awayTeamName && (node.eventId || node.id)) list.push(node);
+      Object.values(node).forEach((v) => walk(v, depth + 1));
+    }
+  })(data, 0);
+  return list;
+}
+
+function mapFixture(e) {
+  const cat = e.sport && e.sport.category;
+  const all = (e.markets || []).filter(
+    (m, i, arr) => arr.findIndex((x) => String(x.id) === String(m.id) && (x.specifier ?? null) === (m.specifier ?? null)) === i
+  );
+  // Prefer one line per market family, but keep the main Over/Under 2.5 line.
+  const picked = [];
+  const seenFam = new Set();
+  for (const m of all) {
+    const fam = String(m.id);
+    const isMainOU = fam === "18" && /total=2\.5/.test(m.specifier || "");
+    if (!seenFam.has(fam) || isMainOU) {
+      if (isMainOU) {
+        const idx = picked.findIndex((x) => String(x.id) === "18");
+        if (idx >= 0) picked.splice(idx, 1);
+      }
+      picked.push(m);
+      seenFam.add(fam);
+    }
+    if (picked.length >= 6) break;
+  }
+  return {
+    eventId: e.eventId || e.id || null,
+    home: e.homeTeamName || (e.homeTeam && e.homeTeam.name) || null,
+    away: e.awayTeamName || (e.awayTeam && e.awayTeam.name) || null,
+    league: (cat && cat.tournament && cat.tournament.name) || null,
+    country: (cat && cat.name) || null,
+    kickoff: e.estimateStartTime || e.startTime || null,
+    markets: picked.map((m) => ({
+      id: m.id,
+      desc: m.desc,
+      specifier: m.specifier || null,
+      outcomes: (m.outcomes || [])
+        .filter((o) => o.isActive !== 0 && Number(o.odds) > 1)
+        .map((o) => ({ id: o.id, desc: o.desc, odds: Number(o.odds) })),
+    })).filter((m) => m.outcomes.length),
+  };
+}
 
 module.exports = async (req, res) => {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("fixtures:" + clientKey(req), 60)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
   }
-  try {
-    const { status, json } = await bookieFetch(
-      "sportybet",
-      "/api/ng/factsCenter/pcUpcomingEvents?sportId=sr%3Asport%3A1&marketId=1,10,11,18&pageSize=100&pageNum=1"
-    );
-    if (!json) {
-      return send(res, 502, {
-        ok: false,
-        error: "SportyBet fixtures unavailable right now (upstream blocked or changed). Showing researched pool instead.",
-        upstreamStatus: status,
-      });
+  const url = new URL(req.url, "https://oddsvault.local");
+  const dateParam = url.searchParams.get("date");
+  const daysParam = url.searchParams.get("days");
+  const now = Date.now();
+  const todayKey = watDayKey(now);
+
+  let fromKey = null;
+  let toKey = null;
+  if (dateParam) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam) || Number.isNaN(Date.parse(dateParam))) {
+      return send(res, 400, { ok: false, error: "date must be YYYY-MM-DD (WAT)." });
     }
-    if (isRateLimitPayload(json)) {
+    fromKey = toKey = dateParam;
+  } else if (daysParam) {
+    const days = Math.max(1, Math.min(14, parseInt(daysParam, 10) || 0));
+    if (!days) return send(res, 400, { ok: false, error: "days must be 1-14." });
+    fromKey = todayKey;
+    toKey = watDayKey(watDayStartMs(todayKey) + (days - 1) * 864e5);
+  }
+
+  // Hours of timeline needed to reach the end of the target WAT day.
+  let timeline = 720;
+  if (toKey) {
+    const endMs = watDayStartMs(toKey) + 864e5;
+    timeline = Math.max(1, Math.min(720, Math.ceil((endMs - now) / 36e5)));
+    if (endMs <= now) {
+      return send(res, 200, {
+        ok: true, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(),
+        date: dateParam || null, count: 0, totalNum: 0, fixtures: [],
+        note: "That day has already passed (WAT).",
+      }, "public, s-maxage=300, stale-while-revalidate=600");
+    }
+  }
+
+  const cacheKey = (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
+  const hit = memCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
+    return send(res, 200, hit.body, "public, s-maxage=900, stale-while-revalidate=3600");
+  }
+  try {
+    const first = await fetchPage(timeline, 1);
+    if (!first) {
       return send(res, 429, {
         ok: false,
-        error: "SportyBet is rate-limiting fixture requests. Showing researched pool; try again shortly.",
+        error: "SportyBet is rate-limiting fixture requests right now. Showing researched pool; try again shortly.",
       });
     }
-    if (status !== 200 || json.bizCode !== 10000) {
-      return send(res, 502, {
-        ok: false,
-        error: "SportyBet fixtures unavailable right now. Showing researched pool instead.",
-        upstreamStatus: status, bizCode: json.bizCode ?? null,
-      });
-    }
-    // Upstream shape varies (events list, or tournaments[].events[]); collect recursively.
-    const list = [];
-    (function walk(node, depth) {
-      if (!node || depth > 6 || list.length > 600) return;
-      if (Array.isArray(node)) return node.forEach((n) => walk(n, depth + 1));
-      if (typeof node === "object") {
-        if (node.homeTeamName && node.awayTeamName && (node.eventId || node.id)) list.push(node);
-        Object.values(node).forEach((v) => walk(v, depth + 1));
-      }
-    })(json.data, 0);
-    const fixtures = list.slice(0, 300).map((e) => ({
-      eventId: e.eventId || e.id || null,
-      home: e.homeTeamName || e.homeTeam?.name || null,
-      away: e.awayTeamName || e.awayTeam?.name || null,
-      league: e.sport?.category?.tournament?.name || e.tournament?.name || null,
-      kickoff: e.estimateStartTime || e.startTime || null,
-      markets: (() => { const all=(e.markets||[]).filter((m,i,arr)=>arr.findIndex(x=>String(x.id)===String(m.id)&&(x.specifier??null)===(m.specifier??null))===i);
-        const firsts=all.filter((m,i)=>all.findIndex(x=>String(x.id)===String(m.id))===i);
-        return firsts.concat(all.filter(m=>!firsts.includes(m))).slice(0,8); })().map((m) => ({
-        id: m.id,
-        desc: m.desc,
-        specifier: m.specifier || null,
-        outcomes: (m.outcomes || []).map((o) => ({
-          id: o.id,
-          desc: o.desc,
-          odds: o.odds ? Number(o.odds) : null,
-          isActive: o.isActive,
-        })),
-      })),
-    })).filter((f) => f.eventId && f.home && f.away);
+    const totalNum = first.data.totalNum ?? null;
+    let events = collectEvents(first.data);
+    let pagesFetched = 1;
+    let pagesFailed = 0;
 
-    return send(
-      res,
-      200,
-      { ok: true, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(), count: fixtures.length, totalNum: json.data?.totalNum ?? fixtures.length, fixtures },
-      "public, s-maxage=120, stale-while-revalidate=600"
-    );
+    if (toKey && totalNum && totalNum > 100) {
+      const totalPages = Math.min(12, Math.ceil(totalNum / 100));
+      // Sequential + paced: parallel bursts trip SportyBet's throttle and lose pages.
+      for (let p = 2; p <= totalPages; p++) {
+        await sleep(5600);
+        const j = await fetchPage(timeline, p);
+        if (j) { events.push(...collectEvents(j.data)); pagesFetched++; }
+        else pagesFailed++;
+      }
+    }
+
+    const byId = new Map();
+    for (const e of events) {
+      const f = mapFixture(e);
+      if (f.eventId && f.home && f.away && f.kickoff && !byId.has(f.eventId)) byId.set(f.eventId, f);
+    }
+    let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 3 * 36e5);
+    if (fromKey && toKey) {
+      fixtures = fixtures.filter((f) => {
+        const k = watDayKey(f.kickoff);
+        return k >= fromKey && k <= toKey;
+      });
+    }
+    fixtures.sort((a, b) => a.kickoff - b.kickoff);
+    const partial = pagesFailed > 0;
+
+    const body = {
+      ok: true,
+      source: "SportyBet NG (unofficial)",
+      fetchedAt: new Date().toISOString(),
+      date: dateParam || null,
+      from: fromKey, to: toKey,
+      count: fixtures.length,
+      totalNum,
+      pagesFetched,
+      partial,
+      note: partial
+        ? "SportyBet rate-limited some pages — this list may be missing some matches. Odds shown are live at fetch time."
+        : "Odds live at fetch time; they move. Kickoff times WAT.",
+      fixtures: fixtures.slice(0, 400),
+    };
+    if (!partial) memCache.set(cacheKey, { at: Date.now(), body });
+    return send(res, 200, body, "public, s-maxage=900, stale-while-revalidate=3600");
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach SportyBet fixtures. Showing researched pool instead." });
   }

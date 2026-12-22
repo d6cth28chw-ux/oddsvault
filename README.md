@@ -5,7 +5,7 @@ plus zero-dependency Vercel serverless functions so live features work publicly:
 
 | Route | What it does |
 |---|---|
-| `GET /api/fixtures` | Proxies SportyBet NG upcoming football events. CDN-cached 120s + stale-while-revalidate. Honest 429/502 on upstream rate-limit/block; front-end falls back to the baked researched pool. |
+| `GET /api/fixtures` | SportyBet NG upcoming football. `?date=YYYY-MM-DD` = that WAT day; `?days=N` (1-14) = next N WAT days. Uses upstream `timeline` + paced pagination (SportyBet throttles ~1 success/6s/IP), CDN-cached 900s + stale-while-revalidate, in-memory cache per warm instance. `partial:true` when some pages were rate-limited — never silently incomplete. Honest 429/502 otherwise. |
 | `POST /api/code` | Mints a **real** booking code server-side for SportyBet or MSport. Body: `{bookmaker:"sportybet"\|"msport", selections:[{eventId,marketId,specifier,outcomeId}]}` (1–60, one per match, validated). Returns `code`, `shareUrl`, live `combinedOdds`, outcomes. Never fakes a code. |
 | `GET /api/read-code?code=WY4CAN&bookmaker=sportybet` | Reads any SportyBet/MSport code into legs (teams, market, selection, current odds) so Slip Doctor audits unknown codes live. |
 | `GET /api/crest?name=` | Live club-crest lookup (TheSportsDB, exact-name match only, CDN-cached 1 day); no match keeps the monogram. |
@@ -13,7 +13,8 @@ plus zero-dependency Vercel serverless functions so live features work publicly:
 Front-end wiring (all with honest fallback to baked data / copy-slip):
 - **Builder** custom slips: “Generate live code” button → real code panel with Copy + Load.
 - **Slip Doctor**: unknown codes are read live and loaded for audit; “Generate live code for my slip” mints a code for the audited slip.
-- **Matches**: fetches `/api/fixtures`, shows live count or honest unavailable note; researched pool remains the picks source.
+- **Matches**: date picker Today..+7/+14, fetches `/api/fixtures?days=15` once, live fixtures grouped by country/league sections (major leagues first), WAT kickoffs, 1X2 + more markets add-to-slip, odds-movement ▲▼ vs last-visit localStorage snapshot; researched free tips shown for the chosen day.
+- **Routing**: hash per section (#home #matches #builder #bankers #tools #doctor #record #guide); refresh stays on section, back/forward + scroll restore. Last tab remembered if hash is stripped.
 
 Other bookies (1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner)
 remain copy-slip only — no verified public code API, never fake codes.

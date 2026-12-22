@@ -12,7 +12,7 @@
 :root{--bg:#05070d;--surface:#101827;--surface2:#16223a;--text:#f7fafd;--dim:#b9c8e2;--border:#22304d;--accent:#2f7bff;--accent-text:#7fb0ff;--on-accent:#05070d;--amber:#f0b35e;--red:#ff9a86;--panel:#000;--panel2:#22304d;--panel-dim:#bccdf0;--nav:rgba(10,16,29,.97)}
 @media(prefers-color-scheme:light){:root{--bg:#fff;--surface:#fff;--surface2:#eef3fb;--text:#0a1220;--dim:#46587a;--border:#c9d6ec;--accent-text:#1d4ed8;--amber:#9a5b00;--red:#c2410c;--panel:#05070d;--nav:rgba(255,255,255,.97)} .risk.lo{color:#15803d}}
 *{box-sizing:border-box}html{color-scheme:dark light;scroll-behavior:smooth}
-body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+html,body{overflow-x:clip;max-width:100%}body{margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--text);font-family:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
 h1,h2,h3,.brand{font-family:"Bricolage Grotesque","Familjen Grotesk",system-ui,sans-serif;letter-spacing:-.01em}
 a{color:var(--accent-text)}button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
 .wrap{max-width:768px;margin:0 auto;padding:0 16px calc(112px + env(safe-area-inset-bottom))}
@@ -39,7 +39,7 @@ h3{font-size:19px;margin:0 0 8px}h4{font-size:15px;margin:14px 0 6px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
 .tag{display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:999px;font-weight:700;border:1px solid var(--accent);color:var(--accent-text)}
 .tag.solid{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1;min-width:0}.right{margin-left:auto;text-align:right}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}.grow{flex:1 1 auto;min-width:0;overflow-wrap:break-word}.row>.grow{flex:1 1 200px;min-width:min(200px,100%)}img,svg,video{max-width:100%}input,select,textarea{font-size:16px;max-width:100%}.right{margin-left:auto;text-align:right}
 select,input[type=text],input[type=number],input[type=search]{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
 input[type=range]{width:100%;accent-color:var(--accent);min-height:44px}
 label.f{display:block;font-weight:600;margin:12px 0 6px}
@@ -47,7 +47,7 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-weight:600;color:var(--text)}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.rail{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}.rail .chip{flex:none}
+.rail{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 0 10px;scrollbar-width:none;max-width:100%}.rail::-webkit-scrollbar{display:none}.rail .chip{flex:none}
 .menu{margin:0 0 16px}.menuitem{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;font-weight:700;min-height:52px;color:var(--text)}
 .step{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--border)}.step:first-of-type{border-top:0}
 .stepn{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:800;display:grid;place-items:center;flex:none}
@@ -56,14 +56,14 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .odds{background:var(--accent);color:var(--on-accent);border-radius:10px;min-width:64px;min-height:56px;padding:8px;font-weight:800;font-size:16px;display:grid;place-items:center;flex:none}
 .odds.added{outline:3px solid var(--amber)}
 .pct{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;font-weight:800;text-align:right}
-.legrow{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--border)}.legrow:first-of-type{border-top:0}
+.legrow{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--border);min-width:0}.legrow>.grow{flex:1 1 240px;min-width:min(240px,100%);overflow-wrap:break-word}.legrow>.btn,.legrow>.circle,.legrow>.odds,.legrow>.risk,.legrow>strong{flex:none}.legmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.mv{font-size:11px;font-weight:800}.mv.up{color:#3fae6a}.mv.down{color:var(--red)}.fxhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0 4px}.fxhead h3{margin:0}.fxmeta{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.legrow:first-of-type{border-top:0}
 .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;flex:1;min-width:60px}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .panel{background:var(--panel);color:#f7fafd;border-radius:16px;padding:16px;margin:14px 0}.panel .dim{color:var(--panel-dim)}
-.code{font-family:"Bricolage Grotesque",sans-serif;font-size:40px;font-weight:800;letter-spacing:.14em;line-height:1.15;word-break:break-all}
+.code{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(28px,9vw,40px);font-weight:800;letter-spacing:.14em;line-height:1.15;word-break:break-all}
 .bigodds{font-family:"Bricolage Grotesque",sans-serif;font-size:34px;font-weight:800;line-height:1.1}
 .amber{color:var(--amber);font-weight:700}.red{color:var(--red);font-weight:700}
 ul{margin:8px 0;padding-left:20px}li{margin:5px 0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:12px 0}
 .stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}.stat b{font-size:19px;display:block;font-family:"Bricolage Grotesque",sans-serif}
 .ctabar{width:100%;background:var(--accent);color:var(--on-accent);border-radius:16px;padding:18px;font-weight:800;font-size:17px;text-align:left;margin:0 0 16px}
 .nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--nav);border-top:1px solid var(--border);z-index:20}
@@ -77,13 +77,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .star{font-size:20px;color:var(--dim);min-width:44px;min-height:44px}.star.on{color:var(--amber)}
 .risk{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--border)}
 .risk.lo{color:#3fae6a}.risk.mid{color:var(--amber)}.risk.hi{color:var(--red)}
-.outcome{flex:1;min-width:96px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;color:var(--text)}
+.outcome{flex:1 1 90px;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;color:var(--text)}
 .outcome b{font-size:18px;display:block}.outcome.added{outline:3px solid var(--amber)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.check input{width:20px;height:20px;accent-color:var(--accent)}
 .out{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;white-space:pre-line}
 .footnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(max-width:480px){.grid2{grid-template-columns:1fr}.brand{font-size:19px}.help{padding:0 12px}table{display:block;overflow-x:auto}}
+@media(max-width:560px){.legrow>.grow{flex-basis:100%}.legrow .pct{text-align:left}.legrow>.btn{flex:1 1 auto}.matchline{font-size:15px}}@media(max-width:480px){.grid2{grid-template-columns:1fr}.brand{font-size:19px}.help{padding:0 12px}table{display:block;overflow-x:auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 <div class="wrap">
@@ -130,7 +130,7 @@ function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&ty
 var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
  my:lsArr("ov-my").filter(validLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},
- m:{sport:"football",q:"",day:"all",league:"all",favOnly:false},
+ m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
  b:{target:10,custom:"",source:"live",sport:"football",risk:"balanced",maxLegs:12,league:"all",strategy:"balanced",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
  doc:{audit:null,msg:"",stake:100}};
 function $(id){return document.getElementById(id)}
@@ -218,8 +218,18 @@ function renderShell(){
 }
 function setBookie(v){S.bookie=v;lsSet("ov-bookie",v);render(false);toast("Bookie set to "+v)}
 function toggleMenu(){S.menu=!S.menu;renderShell()}
-function go(tab){S.tab=tab;S.menu=false;if(location.hash!=="#"+tab)history.pushState(null,"","#"+tab);render(true)}
-window.addEventListener("hashchange",function(){var t=location.hash.replace("#","");if(["home","matches","builder","bankers","tools","doctor","record","guide"].indexOf(t)>=0&&t!==S.tab){S.tab=t;render(true)}});
+var TABS=["home","matches","builder","bankers","tools","doctor","record","guide"];
+function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
+function go(tab){if(TABS.indexOf(tab)<0)tab="home";
+ try{history.replaceState({tab:S.tab,scroll:window.scrollY},"","#"+S.tab)}catch(e){}
+ S.tab=tab;S.menu=false;lsSet("ov-tab",tab);
+ if(location.hash!=="#"+tab){try{history.pushState({tab:tab,scroll:0},"","#"+tab)}catch(e){location.hash=tab}}
+ render(true)}
+function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.tab=t;S.menu=false;lsSet("ov-tab",t);
+ var sc=(history.state&&history.state.tab===t&&history.state.scroll)||0;render(false);
+ requestAnimationFrame(function(){window.scrollTo(0,sc)})}
+window.addEventListener("hashchange",routeFromHash);
+window.addEventListener("popstate",routeFromHash);
 function render(scroll){renderShell();var f={home:home,matches:matches,builder:builder,bankers:bankers,tools:tools,doctor:doctor,record:record,guide:guide}[S.tab]||home;
  try{$("screen").innerHTML=f();hydrateCrests()}catch(e){$("screen").innerHTML='<section class="card"><h3>Something broke loading this screen.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
  if(S.tab==="tools")calcAll();if(S.tab==="matches")renderMatchList();if(scroll)window.scrollTo(0,0)}
@@ -241,7 +251,7 @@ function slipCard(s,idx){
  codePanel(s.code,s.code,copyStr,true)+
  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+s.code+'\')">🩺 Doctor it</button></div></section>'}
 function toggleLegs(c){S.showLegs[c]=!S.showLegs[c];render(false)}
-function doctorCode(c){S.tab="doctor";S.doc.audit=auditCode(c);if(location.hash!=="#doctor")history.pushState(null,"","#doctor");render(true)}
+function doctorCode(c){S.doc.audit=auditCode(c);go("doctor")}
 function home(){
  var top=sortedPool(),feat=top[0],fi=POOL.indexOf(feat);
  var steps=bk().mode==="copy"?[
@@ -291,49 +301,107 @@ function home(){
 function vote(v){S.vote=v;lsSet("ov-vote",v);render(false);toast("Vote saved on this device")}
 function leagues(){var c={};POOL.forEach(function(l){c[l.league]=(c[l.league]||0)+1});return Object.keys(c).sort(function(a,b){return c[b]-c[a]})}
 function dayKey(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date(ms))}
+function watToday(){return dayKey(Date.now())}
+function addDaysKey(key,n){var d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function dayLabel(key,n){if(n===0)return "Today";if(n===1)return "Tomorrow";
+ var d=new Date(key+"T12:00:00Z");
+ var wd=new Intl.DateTimeFormat("en-GB",{weekday:"short",timeZone:"UTC"}).format(d);
+ var dm=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}).format(d);
+ return (n===7?"Next week · ":"")+wd+" "+dm}
+var LEAGUE_ORDER=["UEFA Champions League","UEFA Europa League","UEFA Conference League","Premier League","LaLiga","Serie A","Bundesliga","Ligue 1","Championship","Eredivisie","Liga Portugal","Super Lig","Premiership","FA Cup","EFL Cup","Coppa Italia","DFB Pokal","Coupe de France","Copa del Rey"];
+function leagueRank(f){var i=LEAGUE_ORDER.indexOf(f.league);
+ if(i>=0&&!(f.league==="Premier League"&&f.country!=="England"))return i;
+ if(/Champions League/.test(f.league||""))return 0;if(/Europa League/.test(f.league||""))return 1;
+ return 100}
+function leagueTitle(f){return (f.country?f.country+" · ":"")+(f.league||"Other")}
 function matches(){
- var m=S.m;
- var h='<div class="label">Matches</div><h2 class="screen">Fixtures & free tips</h2><p class="sub">Every researched fixture with its free tip, confidence and one-tap add. One pick per match — adding a second selection swaps the first.</p>';
+ var m=S.m,today=watToday();
+ var h='<div class="label">Matches</div><h2 class="screen">Fixtures & free tips</h2><p class="sub">Pick a day — today, tomorrow, next week. Live SportyBet fixtures and odds by league, plus our researched free tips. Tap any odds to add it to your slip; one pick per match.</p>';
  h+='<div class="rail" role="tablist">'+["football","basketball","tennis","hockey"].map(function(s){
    return '<button class="chip'+(m.sport===s?" on":"")+'" onclick="setM(\'sport\',\''+s+'\')">'+s[0].toUpperCase()+s.slice(1)+"</button>"}).join("")+"</div>";
- if(m.sport!=="football")return h+'<section class="card"><h3>No '+m.sport+' legs in today\'s researched pool</h3><p class="dim">The public site carries today\'s baked football research only. We won\'t invent '+m.sport+' fixtures or odds — check back when a researched '+m.sport+' slate is published.</p></section>'+mySlipBar();
- h+='<p class="dim small" id="livefix">Checking live SportyBet fixtures…</p>';ovFetchFixtures();
+ if(m.sport!=="football")return h+'<section class="card"><h3>No '+m.sport+' fixtures loaded</h3><p class="dim">Live fixture browsing is football for now. We won\'t invent '+m.sport+' fixtures or odds.</p></section>'+mySlipBar();
+ var offsets=[0,1,2,3,4,5,6,7,14];
+ h+='<div class="rail" aria-label="Choose day">'+offsets.map(function(n){var key=addDaysKey(today,n);
+   return '<button class="chip'+(m.day===String(n)?" on":"")+'" onclick="setM(\'day\',\''+n+'\')">'+dayLabel(key,n)+"</button>"}).join("")+"</div>";
+ h+='<p class="dim small" id="livefix">Loading live fixtures…</p>';ovFetchFixtures();
  h+='<input type="search" id="mq" placeholder="Search team or league…" value="'+esc(m.q)+'" oninput="S.m.q=this.value;renderMatchList()" aria-label="Search matches">';
- var base=new Date("2026-12-22T12:00:00+01:00").getTime();
- var days=[["all","All"],["0","Today"],["1","Tomorrow"],["2","+2 days"],["3","+3 days"]];
- h+='<div class="rail" style="margin-top:10px">'+days.map(function(d){return '<button class="chip'+(m.day===d[0]?" on":"")+'" onclick="setM(\'day\',\''+d[0]+'\')">'+d[1]+"</button>"}).join("")+"</div>";
- h+='<div class="rail"><button class="chip'+(m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
-   leagues().map(function(l){return '<button class="chip'+(m.league===l?" on":"")+'" onclick="setM(\'league\',\''+esc(l).replace(/'/g,"\\'")+'\')">'+esc(l)+"</button>"}).join("")+"</div>";
+ h+='<div class="rail" style="margin-top:10px"><button class="chip'+(m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
+   liveLeagues().map(function(l){return '<button class="chip'+(m.league===l?" on":"")+'" onclick="setM(\'league\',\''+esc(l).replace(/'/g,"\\'")+'\')">'+esc(l)+"</button>"}).join("")+"</div>";
  h+='<label class="check"><input type="checkbox" '+(m.favOnly?"checked":"")+' onchange="S.m.favOnly=this.checked;renderMatchList()"> Favourites only (starred teams)</label>';
  h+='<div id="mlist"></div>'+mySlipBar();
  return h}
 function setM(k,v){S.m[k]=v;render(false)}
+function liveLeagues(){var seen={},out=[];
+ if(ovLiveFixtures&&ovLiveFixtures.fixtures)ovLiveFixtures.fixtures.forEach(function(f){
+  var t=leagueTitle(f);if(!seen[t]){seen[t]=1;out.push(t)}});
+ out.sort(function(a,b){return a.localeCompare(b)});
+ return out.slice(0,40)}
 function toggleFav(team){var i=S.favs.indexOf(team);if(i>=0)S.favs.splice(i,1);else S.favs.push(team);lsSet("ov-favs",JSON.stringify(S.favs));renderMatchList()}
 function toggleExpand(id){S.expanded[id]=!S.expanded[id];renderMatchList()}
+function oddsMove(f,mk,o){var snap=ovOddsSnap||{};var prev=snap[f.eventId+"|"+mk.id+"|"+(mk.specifier||"")+"|"+o.id];
+ if(!prev||Math.abs(prev-o.odds)<0.005)return "";
+ var up=o.odds>prev;return ' <span class="mv '+(up?"up":"down")+'" title="Odds '+(up?"up":"down")+' since your last visit ('+prev.toFixed(2)+' → '+o.odds.toFixed(2)+')">'+(up?"▲":"▼")+"</span>"}
+function addLive(fi,mi,oi){var f=ovLiveFixtures&&ovLiveFixtures.fixtures[fi];if(!f)return;
+ var mk=f.markets[mi],o=mk&&mk.outcomes[oi];if(!mk||!o)return;
+ addLeg({eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id),
+  home:f.home,away:f.away,league:f.league+(f.country?" ("+f.country+")":""),market:mk.desc+(mk.specifier?" "+mk.specifier.replace("total=",""):""),
+  sel:o.desc,odds:o.odds,kickoff:f.kickoff})}
+function liveFixtureCard(f,fi){
+ var ex=S.expanded[f.eventId];
+ var m1=null,m1i=-1;f.markets.forEach(function(mk,i){if(String(mk.id)==="1"&&m1i<0){m1=mk;m1i=i}});
+ var h='<div style="padding:14px 0;border-top:1px solid var(--border)">';
+ h+='<div class="row">'+crest(f.home,30)+"<strong>"+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,30)+"<strong>"+esc(f.away)+"</strong>"+
+  '<button class="star'+(S.favs.indexOf(f.home)>=0?" on":"")+'" aria-label="Favourite '+esc(f.home)+'" onclick="toggleFav(\''+esc(f.home).replace(/'/g,"\\'")+'\')">'+(S.favs.indexOf(f.home)>=0?"★":"☆")+"</button></div>";
+ h+='<div class="dim small">'+esc(leagueTitle(f))+" · "+kick(f.kickoff)+"</div>";
+ if(m1)h+='<div class="row" style="margin-top:10px">'+m1.outcomes.map(function(o,oi){
+   var leg={eventId:f.eventId,marketId:String(m1.id),outcomeId:String(o.id)};
+   return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+m1i+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,m1,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓ tap to remove":"+ Add")+"</span></button>"}).join("")+"</div>";
+ h+='<div class="row" style="margin-top:10px"><button class="btn" onclick="toggleExpand(\''+f.eventId+'\')">'+(ex?"Hide markets":"More markets")+"</button></div>";
+ if(ex){h+=f.markets.map(function(mk,mi){if(mi===m1i)return "";
+   return '<div class="small dim" style="margin-top:10px;font-weight:700">'+esc(mk.desc)+(mk.specifier?" · "+esc(mk.specifier.replace("total=","total ")):"")+'</div><div class="row" style="margin-top:6px">'+
+    mk.outcomes.map(function(o,oi){var leg={eventId:f.eventId,marketId:String(mk.id),outcomeId:String(o.id)};
+     return '<button class="outcome'+(inMy(leg)?" added":"")+'" onclick="addLive('+fi+","+mi+","+oi+')"><span class="small dim">'+esc(o.desc)+'</span><b>'+o.odds.toFixed(2)+oddsMove(f,mk,o)+'</b><span class="small dim">'+(inMy(leg)?"Added ✓":"+ Add")+"</span></button>"}).join("")+"</div>"}).join("")}
+ return h+"</div>"}
 function renderMatchList(){
- var el=$("mlist");if(!el)return;var m=S.m,base=new Date("2026-12-22T12:00:00+01:00").getTime();
- var list=POOL.filter(function(l){
-  if(m.q&&(l.home+" "+l.away+" "+l.league).toLowerCase().indexOf(m.q.toLowerCase())<0)return false;
-  if(m.league!=="all"&&l.league!==m.league)return false;
-  if(m.day!=="all"&&dayKey(l.kickoff)!==dayKey(base+ +m.day*864e5))return false;
-  if(m.favOnly&&S.favs.indexOf(l.home)<0&&S.favs.indexOf(l.away)<0)return false;
-  return true});
- var h='<p class="dim small">Showing '+list.length+" of "+POOL.length+' researched legs. One pick per match.</p>';
- if(!list.length)h+='<section class="card"><h3>No fixtures match those filters</h3><p class="dim">Try All days or All leagues — today\'s researched pool is a baked snapshot spanning 22–30 Dec.</p></section>';
- var groups={};list.forEach(function(l){(groups[l.league]=groups[l.league]||[]).push(l)});
- Object.keys(groups).forEach(function(lg){
-  h+='<h3 style="margin:18px 0 4px">'+esc(lg)+'</h3><section class="card">';
-  h+=groups[lg].map(function(l){var i=POOL.indexOf(l),ex=S.expanded[l.eventId];
-   return '<div style="padding:14px 0;border-top:1px solid var(--border)"><div class="row">'+crest(l.home,30)+"<strong>"+esc(l.home)+'</strong><span class="vs">vs</span>'+crest(l.away,30)+"<strong>"+esc(l.away)+'</strong>'+
-   '<button class="star'+(S.favs.indexOf(l.home)>=0?" on":"")+'" aria-label="Favourite '+esc(l.home)+'" onclick="toggleFav(\''+esc(l.home).replace(/'/g,"\\'")+'\')">'+(S.favs.indexOf(l.home)>=0?"★":"☆")+"</button></div>"+
-   '<div class="dim small">'+esc(l.league)+" · "+kick(l.kickoff)+'</div>'+
-   '<div class="row" style="margin-top:8px"><span class="tag solid" style="background:#000;color:#fff;border-color:#000">Free tip: '+esc(selName(l))+'</span><span class="dim small">'+esc(l.market)+'</span>'+riskChip(l.odds)+"</div>"+
-   '<div class="row" style="margin-top:8px"><span class="small dim">Confidence</span><div class="bar"><i style="width:'+(trust(l.odds)*10)+'%"></i></div><span class="small">trust '+trust(l.odds)+"/10 · "+Math.round(prob(l.odds)*100)+'%</span></div>'+
-   '<div class="row" style="margin-top:10px"><button class="outcome'+(inMy(l)?" added":"")+'" onclick="addPool('+i+')"><span class="small dim">'+esc(l.sel)+'</span><b>'+l.odds.toFixed(2)+'</b><span class="small dim">'+(inMy(l)?"Added ✓ tap to remove":"+ Add")+'</span></button>'+
-   '<button class="btn" onclick="toggleExpand(\''+l.eventId+'\')">'+(ex?"Hide markets":"All markets")+"</button></div>"+
-   (ex?'<div class="out">Researched market: '+esc(l.market)+' — '+esc(l.sel)+' @ '+l.odds.toFixed(2)+'\nEstimated chance '+Math.round(prob(l.odds)*100)+'%, trust '+trust(l.odds)+'/10, risk '+risk(l.odds)+'.\nOnly this selection is priced in today\'s baked pool; other markets load on your bookie. We never invent odds.</div>':"")+"</div>"}).join("");
-  h+="</section>"});
- el.innerHTML=h}
+ var el=$("mlist");if(!el)return;var m=S.m;
+ var targetKey=addDaysKey(watToday(),+m.day||0);
+ var q=m.q.toLowerCase();
+ function matchQ(home,away,league){return !q||(home+" "+away+" "+league).toLowerCase().indexOf(q)>=0}
+ function matchFav(home,away){return !m.favOnly||S.favs.indexOf(home)>=0||S.favs.indexOf(away)>=0}
+ var h="";
+ // Researched free tips for the chosen day
+ var pool=POOL.filter(function(l){return dayKey(l.kickoff)===targetKey&&matchQ(l.home,l.away,l.league)&&matchFav(l.home,l.away)&&
+   (m.league==="all"||m.league.indexOf(l.league)>=0)});
+ if(pool.length){
+  h+='<div class="fxhead"><h3>Researched free tips</h3><span class="fxmeta">'+dayLabel(targetKey,+m.day||0)+" · "+pool.length+" pick"+(pool.length===1?"":"s")+"</span></div>";
+  h+='<section class="card">'+pool.map(function(l){var i=POOL.indexOf(l);
+   return '<div style="padding:14px 0;border-top:1px solid var(--border)"><div class="row">'+crest(l.home,30)+"<strong>"+esc(l.home)+'</strong><span class="vs">vs</span>'+crest(l.away,30)+"<strong>"+esc(l.away)+"</strong></div>"+
+   '<div class="dim small">'+esc(l.league)+" · "+kick(l.kickoff)+"</div>"+
+   '<div class="row" style="margin-top:8px"><span class="tag solid" style="background:#000;color:#fff;border-color:#000">Free tip: '+esc(selName(l))+'</span><span class="dim small">'+esc(l.market)+"</span>"+riskChip(l.odds)+"</div>"+
+   '<div class="row" style="margin-top:8px"><span class="small dim">Confidence</span><div class="bar"><i style="width:'+(trust(l.odds)*10)+'%"></i></div><span class="small">trust '+trust(l.odds)+"/10 · "+Math.round(prob(l.odds)*100)+"%</span></div>"+
+   '<div class="row" style="margin-top:10px"><button class="outcome'+(inMy(l)?" added":"")+'" onclick="addPool('+i+')"><span class="small dim">'+esc(l.sel)+"</span><b>"+l.odds.toFixed(2)+'</b><span class="small dim">'+(inMy(l)?"Added ✓ tap to remove":"+ Add")+"</span></button></div></div>"}).join("")+"</section>"}
+ // Live fixtures for the chosen day, grouped by league section
+ if(!ovLiveFixtures||ovLiveFixtures==="loading"){
+  h+='<section class="card"><h3>Live fixtures</h3><p class="dim">Loading live SportyBet fixtures for the next two weeks… first load can take a little while; after that, day switching is instant.</p></section>';
+ }else if(ovLiveFixtures==="error"){
+  h+='<section class="card"><h3>Live fixtures unavailable right now</h3><p class="dim">SportyBet is rate-limiting us. Researched tips above still work — try again in a few minutes.</p></section>';
+ }else{
+  var live=[];
+  ovLiveFixtures.fixtures.forEach(function(f,fi){if(dayKey(f.kickoff)===targetKey&&matchQ(f.home,f.away,leagueTitle(f))&&matchFav(f.home,f.away)&&
+    (m.league==="all"||leagueTitle(f)===m.league))live.push({f:f,fi:fi})});
+  h+='<p class="dim small">'+live.length+" live match"+(live.length===1?"":"es")+" · "+dayLabel(targetKey,+m.day||0)+
+     (ovLiveFixtures.partial?" · list may be missing some matches (SportyBet rate limit)":"")+
+     " · odds live at load, ▲▼ vs your last visit</p>";
+  if(!live.length)h+='<section class="card"><h3>No live fixtures found for this day</h3><p class="dim">Try another day or clear the search/league filter.</p></section>';
+  var groups={},order=[];
+  live.forEach(function(x){var t=leagueTitle(x.f);if(!groups[t]){groups[t]=[];order.push(t)}groups[t].push(x)});
+  order.sort(function(a,b){var ra=leagueRank(groups[a][0].f),rb=leagueRank(groups[b][0].f);
+   return ra-rb||a.localeCompare(b)});
+  order.forEach(function(t){
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta">'+groups[t].length+" match"+(groups[t].length===1?"":"es")+"</span></div>";
+   h+='<section class="card">'+groups[t].map(function(x){return liveFixtureCard(x.f,x.fi)}).join("")+"</section>"});
+ }
+ el.innerHTML=h;hydrateCrests()}
 function builder(){
  var b=S.b;
  var h='<div class="label">Bet slip generator</div><h2 class="screen">Build your slip</h2><p class="sub">Set a target, pick a strategy, and we build from researched legs — one pick per match, estimated chance shown before any code.</p>';
@@ -664,18 +732,31 @@ function liveCode(legs,elId){
  }).catch(function(){el.innerHTML='<div class="out">Live code service unreachable. Copy the slip below instead — no fake code.</div>'});
 }
 function liveReadCode(code){return fetch("/api/read-code?bookmaker="+ovBookieKey()+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
-var ovLiveFixtures=null;
+var ovLiveFixtures=null,ovOddsSnap=null;
+try{ovOddsSnap=JSON.parse(lsGet("ov-odds-snap")||"null")}catch(e){ovOddsSnap=null}
 function ovFetchFixtures(){
  var el0=document.getElementById("livefix");
- if(ovLiveFixtures&&ovLiveFixtures!=="loading"){if(el0)el0.textContent=ovLiveFixtures==="error"?"Live fixtures unavailable right now — showing today's researched pool.":("Live SportyBet fixtures loaded: "+ovLiveFixtures.count+" of "+(ovLiveFixtures.totalNum||ovLiveFixtures.count)+" upcoming matches (cached). Researched pool below stays the picks source.");return}
- if(ovLiveFixtures==="loading")return;ovLiveFixtures="loading";
- fetch("/api/fixtures").then(function(r){return r.json()}).then(function(d){
-  ovLiveFixtures=d.ok?d:"error";var el=document.getElementById("livefix");
-  if(el)el.textContent=d.ok?("Live SportyBet fixtures loaded: "+d.count+" of "+(d.totalNum||d.count)+" upcoming matches (cached). Researched pool below stays the picks source."):"Live fixtures unavailable right now — showing today's researched pool.";
- }).catch(function(){ovLiveFixtures="error";var el=document.getElementById("livefix");if(el)el.textContent="Live fixtures unavailable — showing today's researched pool."});
+ function status(){var el=document.getElementById("livefix");if(!el)return;
+  el.textContent=ovLiveFixtures==="error"?"Live fixtures unavailable right now — researched tips still show below.":
+   ovLiveFixtures&&ovLiveFixtures.fixtures?("Live SportyBet fixtures loaded: "+ovLiveFixtures.count+" matches over the next two weeks"+(ovLiveFixtures.partial?" (partial — SportyBet rate limit)":"")+". Odds at load time; ▲▼ shows movement since your last visit."):
+   "Loading live fixtures…"}
+ if(ovLiveFixtures&&ovLiveFixtures!=="loading"){status();return}
+ if(ovLiveFixtures==="loading"){status();return}
+ ovLiveFixtures="loading";status();
+ fetch("/api/fixtures?days=15").then(function(r){return r.json()}).then(function(d){
+  ovLiveFixtures=d.ok?d:"error";status();
+  if(d.ok&&d.fixtures){
+   var snap={};d.fixtures.forEach(function(f){f.markets.forEach(function(mk){mk.outcomes.forEach(function(o){
+    snap[f.eventId+"|"+mk.id+"|"+(mk.specifier||"")+"|"+o.id]=o.odds})})});
+   // Keep the previous snapshot for movement arrows this visit; save current for next visit.
+   setTimeout(function(){try{lsSet("ov-odds-snap",JSON.stringify(snap))}catch(e){}},4000);
+  }
+  if(S.tab==="matches")render(false);
+ }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList()});
 }
-
-(function(){var t=location.hash.replace("#","");if(["home","matches","builder","bankers","tools","doctor","record","guide"].indexOf(t)>=0)S.tab=t;
+(function(){var t=tabFromHash()||lsGet("ov-tab");if(TABS.indexOf(t)>=0)S.tab=t;
+ try{history.replaceState({tab:S.tab,scroll:0},"","#"+S.tab)}catch(e){}
+ if("scrollRestoration" in history)history.scrollRestoration="manual";
  if(!navigator.onLine)banner("You are offline. OddsVault still works — slips, codes and tools are on this page — but bookie links need data.");
  render(true)})();
 </script></body></html>

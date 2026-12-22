@@ -156,8 +156,8 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .trackrow>.grow,.liverow>.grow{flex:1 1 220px;min-width:min(220px,100%)}
 .scorebox{min-width:76px;text-align:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:7px 8px}
 .scorebox b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.scorebox span{display:block;font-size:11px;color:var(--dim);font-weight:700}
-.scorebox.big{min-width:88px}.status-won,.status-winning{border-color:#3fae6a!important;color:#3fae6a!important}
-.status-lost,.status-losing{border-color:var(--red)!important;color:var(--red)!important}
+.scorebox.big{min-width:88px}.tag.status-won,.tag.status-winning{border-color:#3fae6a!important;color:#3fae6a!important}
+.tag.status-lost,.tag.status-losing{border-color:var(--red)!important;color:var(--red)!important}
 .trackrow.status-won,.trackrow.status-winning{box-shadow:inset 3px 0 0 #3fae6a;padding-left:10px}
 .trackrow.status-lost,.trackrow.status-losing{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
 .installcard,.onboard{border-color:var(--accent)}
@@ -173,6 +173,25 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .matchline>span:not(.vs),.fxcard .row>strong{flex:0 1 auto;min-width:min-content;max-width:100%;word-break:normal;overflow-wrap:break-word;hyphens:none}
 .featteam span{word-break:normal;hyphens:none}
 .trackrow strong,.cmptable td strong{word-break:normal;hyphens:none}
+/* Owner screenshot fix 2026-12-22 late: compact live/track rows, no side border, smaller thumb/pills/headings */
+input[type=range]::-webkit-slider-thumb{width:22px;height:22px;border-width:2px;margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
+.tag.small{min-height:24px;padding:2px 10px;font-size:11.5px;vertical-align:middle}
+.trackrow,.liverow{display:grid;align-items:center;gap:8px;padding:8px 0}
+.liverow{grid-template-columns:minmax(0,1fr) 62px 38px}
+.trackrow{grid-template-columns:minmax(0,1fr) auto}
+.trackrow>.grow,.liverow>.grow{min-width:0;flex:none}
+.scorebox{min-width:62px;padding:5px 6px;border-radius:10px}
+.scorebox b{font-size:15px}.scorebox.big{min-width:62px}
+.star{min-width:38px;min-height:44px;font-size:17px;padding:0}
+.tag.status-won,.tag.status-winning{border-color:#3fae6a;color:#3fae6a}
+.tag.status-lost,.tag.status-losing{border-color:var(--red);color:var(--red)}
+.trackrow.status-won,.trackrow.status-winning,.trackrow.status-lost,.trackrow.status-losing{box-shadow:none;padding-left:0;color:inherit}
+.fxhead{margin:14px 0 2px}.fxhead h3{font-size:15px}
+.tracktitle{font-size:14px;margin:10px 0 2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.check{min-height:40px}
+.outcome{min-height:84px}
+.legrow{padding:10px 0}
 
 </style></head><body>
 <div class="wrap">
@@ -249,7 +268,7 @@ var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
 try{var savedState=JSON.parse(lsGet("ov-state")||"null");
  if(savedState&&typeof savedState==="object"){
   if(savedState.b&&typeof savedState.b==="object")Object.assign(S.b,savedState.b);
-  if(!savedState.builderV2){S.b.minTrust=7;S.b.notice="";if(!(S.b.target>1)||S.b.target>1000000)S.b.target=Math.min(1000000,Math.max(3,S.b.target||3));S.b.custom=S.b.target>=100?String(Math.round(S.b.target)).replace(/\B(?=(\d{3})+(?!\d))/g,","):"";S.b.result=null}if(!savedState.safestV){S.b.target=3;S.b.maxLegs=5;S.b.strategy="safest";S.b.risk="safe";S.b.result=null}
+  if(!savedState.builderV2){S.b.minTrust=7;S.b.notice="";if(!(S.b.target>1)||S.b.target>1000000)S.b.target=Math.min(1000000,Math.max(3,S.b.target||3));S.b.custom=S.b.target>=100?String(Math.round(S.b.target)).replace(/\B(?=(\d{3})+(?!\d))/g,","):"";S.b.result=null}if(!savedState.safestV){S.b.target=3;S.b.maxLegs=5;S.b.strategy="safest";S.b.risk="safe";S.b.result=null}if(!savedState.trustV3){if(S.b.minTrust!==7)S.b.notice="Minimum trust reset to the safest default 7/10 (it was "+S.b.minTrust+"/10). Lower it below only if you want weaker games.";S.b.minTrust=7;S.b.important=false}
   if(savedState.m&&typeof savedState.m==="object")Object.assign(S.m,savedState.m);
   (function(){var b=S.b,m=S.m;
    function num(v,lo,hi,def){return (typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi)?v:def}
@@ -437,7 +456,7 @@ var TABS=["home","picks","live","myslips","search","matches","builder","bankers"
 function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
 function pane(tab){var el=$("pane-"+tab);if(!el){el=document.createElement("div");el.id="pane-"+tab;el.className="tabpane";$("screen").appendChild(el)}return el}
 function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
-function restoreInputs(){Object.keys(S.inputs).forEach(function(id){if(id==="bmaxlegs"||id==="custom")return;var el=$(id);if(!el)return;if(el.tagName==="DETAILS")el.open=!!S.inputs[id];else if(el.type==="checkbox")el.checked=!!S.inputs[id];else if(el.value!==String(S.inputs[id]))el.value=S.inputs[id]})}
+function restoreInputs(){Object.keys(S.inputs).forEach(function(id){if(id==="bmaxlegs"||id==="custom"||id==="bmintrust")return;var el=$(id);if(!el)return;if(el.tagName==="DETAILS")el.open=!!S.inputs[id];else if(el.type==="checkbox")el.checked=!!S.inputs[id];else if(el.value!==String(S.inputs[id]))el.value=S.inputs[id]})}
 function restoreLivePanels(){Object.keys(S.livePanels).forEach(function(id){var el=$(id);if(el)el.innerHTML=S.livePanels[id]})}
 function clearLivePanels(){S.livePanels={}}
 function markDirty(){TABS.forEach(function(t){if(t!==S.tab)S.dirty[t]=1})}
@@ -462,7 +481,7 @@ function routeFromHash(){var t=tabFromHash();if(!t||t===S.tab)return;S.menu=fals
  var sc=(history.state&&history.state.tab===t&&history.state.scroll!=null)?history.state.scroll:null;showTab(t,sc,true)}
 window.addEventListener("hashchange",routeFromHash);
 window.addEventListener("popstate",routeFromHash);
-function saveState(){try{lsSet("ov-state",JSON.stringify({b:S.b,m:S.m,bank:S.bank,stake:S.doc.stake,safestV:1,builderV2:1}))}catch(e){}}
+function saveState(){try{lsSet("ov-state",JSON.stringify({b:S.b,m:S.m,bank:S.bank,stake:S.doc.stake,safestV:1,builderV2:1,trustV3:1}))}catch(e){}}
 function render(scroll){var y=window.scrollY;markDirty();renderShell();renderTab(S.tab);window.scrollTo(0,y);saveState()}
 function notStarted(l){return !l.kickoff||l.kickoff>Date.now()}
 function sortedPool(){return POOL.filter(notStarted).sort(function(a,b){return a.odds-b.odds})}
@@ -915,14 +934,13 @@ h+='<section class="card"><h3>Ask in plain English</h3><div class="row"><div cla
    ["banker","Banker Led","Built around the highest-trust favourites only."]].map(function(s){
     return '<button class="menuitem" aria-pressed="'+(b.strategy===s[0])+'" style="'+(b.strategy===s[0]?"outline:3px solid var(--accent)":"")+'" onclick="setB(\'strategy\',\''+s[0]+'\')">'+s[1]+'<div class="dim small" style="font-weight:400">'+s[2]+"</div></button>"}).join("")+"</div>"+
   '<div class="grid2"><div><label class="f" for="bwindow">Kickoff window</label><select id="bwindow" onchange="setB(\'window\',this.value)">'+[["all","All dates"],["3","Next 3 days"],["7","Next 7 days"]].map(function(w){return '<option value="'+w[0]+'"'+(b.window===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
-  '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div></div>"+
-  '<label class="f">Bet types</label><p class="dim small">Only markets in the researched pool are shown, with game counts. Goals, BTTS, corners and every other market live in Matches → More markets; Builder stays on researched picks so codes remain reliable.</p><div class="chips">'+Array.from(new Set(POOL.map(function(l){return l.market}))).map(function(t){
+  '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div></div>'+
+  '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div>"+
+  '<label class="f">Bet types</label><p class="dim small">Researched markets only. Other markets: Matches → More markets.</p><div class="chips">'+Array.from(new Set(POOL.map(function(l){return l.market}))).map(function(t){
    return '<button class="chip'+(b.types.indexOf(t)>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(t)>=0)+'" onclick="toggleType('+jsq(t)+')">'+t+" ("+POOL.filter(function(l){return l.market===t}).length+")</button>"}).join("")+"</div>"+
-  '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value">'+
+  '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value" onchange="saveState()">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label>'+
-  '<label class="check"><input type="checkbox" '+(b.important?"checked":"")+' onchange="S.b.important=this.checked"> Highest-trust legs only (trust 7+/10)</label>'+
-  '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">🎲 Build '+fmtO(b.target)+' odds slip</button></section>';
+  '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">Build '+fmtO(b.target)+' odds slip</button></section>';
  if(b.result)h+=builderResult(b.result);
  h+=mySlipBar();return h}
 function setB(k,v){if(k==="target"){applyTarget(v,false)}else{S.b[k]=v}render(false)}
@@ -944,7 +962,7 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S
  if(/basketball|tennis|hockey|darts/.test(q))S.b.sport=q.match(/basketball|tennis|hockey|darts/)[0];
  S.b.notice=(S.b.notice?S.b.notice+" ":"")+"Chat reset applied: league all, bet types cleared, minimum trust 7/10, kickoff window/time any, odds-per-pick any, sport "+S.b.sport+", strategy "+S.b.strategy+", risk "+S.b.risk+(l?", max "+S.b.maxLegs+" games":"")+". Change any setting below and tap Build to override.";
  buildSlip()}
-function buildSlip(){clearLivePanels();
+function buildSlip(){S.b.important=false;clearLivePanels();
  var b=S.b;
  if(!(b.target>1)){b.result={error:"Target odds must be above 1.00 — try 2, 5 or 10."};render(false);return}
  if(b.sport!=="football"){b.result={error:"No "+b.sport+" games researched today — we won't invent games or odds. Pick football for now."};render(false);return}
@@ -1143,7 +1161,7 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   '<div><label class="f" for="mm">Market</label><select id="mm"><option>1X2</option><option>Double Chance</option><option>Over 2.5</option><option>BTTS</option><option>Corners</option><option>Other</option></select></div>'+
   '<div><label class="f" for="ms">Selection</label><input type="text" id="ms" placeholder="e.g. Home"></div>'+
   '<div><label class="f" for="mo">Odds</label><input type="number" id="mo" min="1.01" step="0.01" placeholder="1.85"></div>'+
-  '<div><label class="f" for="mp">Your estimated chance % (optional)</label><input type="number" id="mp" min="1" max="99" placeholder="e.g. 55"></div></div>'+
+  '<div style="grid-column:1/-1"><label class="f" for="mp">Your estimated chance % (optional)</label><input type="number" id="mp" min="1" max="99" placeholder="e.g. 55"></div></div>'+
   '<button class="btn blue" style="margin-top:12px" onclick="manualAdd()">Add leg</button></section>';
  if(!S.my.length){h+='<section class="card"><h3>My slip is empty</h3><p class="dim">Add legs from Matches, Bankers or the Builder, paste a code above, or add a leg by hand — then the Doctor scores it here.</p><div class="row"><button class="btn blue" onclick="go(\'matches\')">Browse matches</button><button class="btn" onclick="go(\'builder\')">Open Builder</button></div></section>';return h}
  h+='<section class="card"><h3>My slip audit — '+S.my.length+' legs</h3><div class="statgrid">'+
@@ -1560,11 +1578,11 @@ function slipLiveStatus(s){
  if(st.every(function(x){return x.state==="won"||x.state==="void"}))return{state:"won",label:"Entered ✓"};
  if(st.some(function(x){return x.state==="winning"||x.state==="losing"}))return{state:"live",label:"Live now"};
  return{state:"pending",label:"Pending"}}
-function statusTag(st){var c=st.state==="won"?"solid":"";return '<span class="tag '+c+' status-'+st.state+'">'+esc(st.label)+"</span>"}
+function statusTag(st,small){var c=st.state==="won"?"solid":"";return '<span class="tag '+(small?"small ":"")+c+' status-'+st.state+'">'+esc(st.label)+"</span>"}
 function trackedLegRows(legs){
  return legs.map(function(l){var st=legLiveStatus(l),sc=st.score;
-  return '<div class="trackrow status-'+st.state+'"><div class="grow"><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+'</div></div>'+
-  '<div class="scorebox"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div>'+statusTag(st)+"</div>"}).join("")}
+  return '<div class="trackrow status-'+st.state+'"><div class="grow"><div class="teams">'+crest(l.home,18)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,18)+'<span class="tname">'+esc(l.away)+'</span></div><div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+' '+statusTag(st,true)+'</div></div>'+
+  '<div class="scorebox"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div></div>'}).join("")}
 function fetchLiveScores(force){
  var sport=S.liveSport||"football";
  if(!force&&ovLiveScores&&ovLiveScores.sport===sport&&Date.now()-ovLiveScoresAt<45000)return;
@@ -1575,6 +1593,7 @@ function fetchLiveScores(force){
   if(S.tab==="live"||S.tab==="myslips")render(false);else markDirty();
  }).catch(function(){ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
 function setLiveSport(v){S.liveSport=v;ovLiveScores=null;render(false);fetchLiveScores(true)}
+function periodLabel(sc){var p=String(sc.period||"");if(!/^[1-5]$/.test(p))return"";var ml=String(sc.minuteLabel||"");if(/half|quarter|set|period|\bQ[1-4]\b/i.test(ml))return"";var unit={football:"half",basketball:"quarter",hockey:"period",tennis:"set"}[S.liveSport||"football"];if(!unit)return"";var ord=["1st","2nd","3rd","4th","5th"][+p-1];return ord?" · "+ord+" "+unit:""}
 function live(){
  fetchLiveScores(false);
  var sports=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"]];
@@ -1586,7 +1605,7 @@ function live(){
  savedSlips().forEach(function(s){tracked.push(s)});
  if(S.my.length)tracked.push({title:"My current slip",legs:S.my,code:"",manualStatus:""});
  var liveTracked=tracked.filter(function(s){return s.legs.some(function(l){var sc=scoreForLeg(l);return sc&&(sc.live||sc.finished)})});
- if(liveTracked.length)h+='<section class="card"><h3>Your legs live</h3>'+liveTracked.map(function(s){return '<h4>'+esc(s.title)+' '+statusTag(slipLiveStatus(s))+"</h4>"+trackedLegRows(s.legs)}).join("")+"</section>";
+ if(liveTracked.length)h+='<section class="card"><h3>Your legs live</h3>'+liveTracked.map(function(s){return '<h4 class="tracktitle">'+esc(s.title)+' '+statusTag(slipLiveStatus(s),true)+"</h4>"+trackedLegRows(s.legs)}).join("")+"</section>";
  if(ovLiveScores==="loading"||!ovLiveScores)h+='<section class="card"><h3>Loading live scores…</h3><p class="dim">Checking the live score feed.</p></section>';
  else if(ovLiveScores==="error")h+='<section class="card"><h3>Live scores unavailable right now</h3><p class="dim">The live score feed did not answer. Your slips are still saved — tap Refresh in a minute. We will not invent scores.</p></section>';
  else if(!ovLiveScores.scores||!ovLiveScores.scores.length)h+='<section class="card"><h3>No live games right now</h3><p class="dim">'+esc(ovLiveScores.note||"Nothing is in play for this sport at this moment. Check Matches for upcoming games.")+'</p></section>';
@@ -1597,7 +1616,7 @@ function live(){
    h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta">'+groups[t].length+' live</span></div><section class="card">'+
    groups[t].map(function(sc){
     return '<div class="liverow"><div class="grow"><div class="teams">'+crest(sc.home,20)+'<span class="tname">'+esc(sc.home)+'</span><span class="vs">vs</span>'+crest(sc.away,20)+'<span class="tname">'+esc(sc.away)+'</span></div>'+
-    '<div class="dim small">'+esc(sc.minuteLabel||sc.status||"Live")+(sc.period?" · "+esc(sc.period):"")+"</div></div>"+
+    '<div class="dim small">'+esc(sc.minuteLabel||sc.status||"Live")+periodLabel(sc)+"</div></div>"+
     '<div class="scorebox big"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":"LIVE")+"</span></div>"+
     '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
  }

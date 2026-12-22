@@ -150,7 +150,10 @@ Never fake/inflate estimated chances.
   safest qualifying selection (thresholds unchanged; correct/exact/first/
   player-novelty shown, never predicted). CDN+memory cache per event.
 - Catalogue: workspace/sportybet-model/SPORTYBET-CATALOGUE.md; model rules
-  master prompt section 16.
+  master prompt section 16. Daily procedure (section 17): ground every pick
+  in timestamped structured tool/API outputs, output projection/P/fair
+  odds/edge/drivers/freshness/uncertainty, refuse stale data, pre-register
+  picks for CLV/calibration.
 - Push notifications (PWA): sw.js + Notify me card (Home) + /api/push
   (config/subscribe/unsubscribe/send). OWNER RULE: only daily-ready and
   entered (won) alerts; cut/lost rejected server+SW. Sender protected by
@@ -169,3 +172,29 @@ Never fake/inflate estimated chances.
   internally (bet-log/learning ledger), clear display by publishing new
   LADDER/LADDER_DATE/SLIPS, never display old clutter. Losers stay visible
   for their day; internal history kept for calibration.
+
+### Push setup status 2026-12-22 20:11 WAT
+VAPID keypair + PUSH_ADMIN_SECRET generated locally, stored only in
+`.push-secrets.local` (chmod 600, gitignored, never commit/report values).
+Live `/api/push?action=config` still ready:false (no storage/env yet).
+Vercel connector not connected. Remaining: in signed-in Vercel dashboard
+(team mayorTeam, project oddsvault) create/connect free KV (Upstash) or
+Blob storage, set Production env VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY/
+VAPID_SUBJECT/PUSH_ADMIN_SECRET from .push-secrets.local, redeploy, verify
+config ready:true, test subscribe + send rejects cut/lost, accepts
+entered/daily-ready with x-push-secret.
+
+## Statistical engine + calibration + consensus (2026-12-22 night)
+- model.json (Elo+Dixon-Coles, 12 leagues/250 teams) + calibration.json at
+  site root. Matches prediction panel: Model chance vs Market chance +
+  30/70 blend where mapping confident, honest no-model otherwise.
+  Record: calibration card, sample-size honesty (<1000 settled = no claim).
+- /api/consensus: Pinnacle sharp reference (public guest API, devigged,
+  timestamped, exact match only). /api/snapshots: Blob odds snapshot store,
+  POST x-push-secret from daily/nightly routines, GET movement history.
+  Consensus >=3 books only (SportyBet+MSport+Pinnacle published picks).
+  Bet9ja/1xBet/BetKing/Betway blocked in probe; free odds API needs owner key.
+- Nightly: python3 ~/workspace/sportybet-model/engine/engine.py;
+  ledger settle + ledger.py report; snapshot closing odds for CLV;
+  publish model.json/calibration.json with site. Daily: log every published
+  leg in ledger BEFORE kickoff; snapshot opening odds.

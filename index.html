@@ -654,14 +654,80 @@ function predRow(f,fi,c,isMain){
   :'<button class="odds'+(added?" added":"")+'" aria-pressed="'+added+'" onclick="addPool('+POOL.indexOf(leg)+')">'+c.odds.toFixed(2)+"</button>";
  return '<div class="predrow"><div class="grow"><div class="'+(isMain?"predmain":"predalso")+'">'+(isMain?"Backing: ":"Also fits: ")+esc(c.label)+" @ "+c.odds.toFixed(2)+" · est. "+Math.round(est)+'%</div>'+
   '<div class="predwhy">'+esc(c.why)+' Needs '+be.toFixed(1)+"% to break even · estimate "+est.toFixed(1)+"% ("+(diff>=0?"+":"")+diff.toFixed(1)+' pts). '+(added?"Added ✓ tap odds to remove.":"Tap odds to add — one pick per match.")+"</div></div>"+btn+"</div>"}
+
+// ---- Statistical engine v1 (Elo + Dixon-Coles, model.json) + sharp reference ----
+// Model chance is independent of today's price. Published blend = 30% model
+// + 70% devigged market. Backtest: closing market beat the model on log-loss
+// in all 12 leagues, so no edge is claimed; overlap model+sharp = conviction.
+var ovModel=null,ovCalib=null,ovSharp={};
+function modelTeam(name){
+ if(!ovModel)return null;
+ var cand=[name,(ovModel.aliases||{})[name]].filter(Boolean);
+ for(var c=0;c<cand.length;c++)for(var code in ovModel.leagues){
+  var lg=ovModel.leagues[code];
+  if(lg.teams[cand[c]])return{league:lg,team:lg.teams[cand[c]],name:cand[c]}}
+ return null}
+function poissonPmf(k,lam){var r=Math.exp(-lam);for(var i=1;i<=k;i++)r*=lam/i;return r}
+function modelProbs(f){
+ if(f.sport&&f.sport!=="football")return null;
+ var h=modelTeam(f.home),a=modelTeam(f.away);
+ if(!h||!a||h.league!==a.league)return null;
+ var lg=h.league,lam=Math.exp(lg.mu+lg.home+h.team.attack-a.team.defence),
+     mu=Math.exp(lg.mu+a.team.attack-h.team.defence),rho=lg.rho;
+ var H=0,D=0,A=0,over25=0,btts=0,tot=0;
+ for(var i=0;i<=10;i++)for(var j=0;j<=10;j++){
+  var g=poissonPmf(i,lam)*poissonPmf(j,mu);
+  if(i===0&&j===0)g*=1-lam*mu*rho;else if(i===0&&j===1)g*=1+lam*rho;
+  else if(i===1&&j===0)g*=1+mu*rho;else if(i===1&&j===1)g*=1-rho;
+  if(g<0)g=0;tot+=g;if(i>j)H+=g;else if(i===j)D+=g;else A+=g;
+  if(i+j>2.5)over25+=g;if(i>0&&j>0)btts+=g}
+ return{p:[H/tot,D/tot,A/tot],xg:[lam,mu],over25:over25/tot,btts:btts/tot,league:lg.name}}
+function modelLine(f){
+ if(!ovModel)return "";
+ var mp=modelProbs(f);
+ if(!mp)return '<div class="predwhy">Statistical model: no confident team match for this league yet — price-based only, no model chance invented.</div>';
+ var m1=f.markets.filter(function(mk){return String(mk.id)==="1"})[0];
+ var mk=m1?devigProbs(m1):null;
+ var pc=function(x){return Math.round(x*100)+"%"};
+ var h='<div class="predwhy"><strong>Model chance</strong> ('+esc(mp.league)+' Elo + Dixon-Coles): '+
+  esc(f.home)+' '+pc(mp.p[0])+' · Draw '+pc(mp.p[1])+' · '+esc(f.away)+' '+pc(mp.p[2])+
+  ' · expected goals '+mp.xg[0].toFixed(2)+'-'+mp.xg[1].toFixed(2)+' · Over 2.5 '+pc(mp.over25)+' · BTTS '+pc(mp.btts)+'.';
+ if(mk){var bl=mp.p.map(function(x,i){return 0.3*x+0.7*mk[i]});
+  h+=' <strong>Market chance:</strong> '+pc(mk[0])+'/'+pc(mk[1])+'/'+pc(mk[2])+
+     '. <strong>Blend (30% model + 70% market):</strong> '+pc(bl[0])+'/'+pc(bl[1])+'/'+pc(bl[2])+'.'}
+ h+=' Backtest honest note: closing market beat our model, so blend is the number to trust — no proven edge.</div>';
+ return h}
+function sharpLine(f,fi){
+ if(f.sport&&f.sport!=="football")return "";
+ var st=ovSharp[f.eventId];
+ var btn='<button class="btn" onclick="checkSharp('+fi+')">Check sharp reference (Pinnacle)</button>';
+ if(!st)return '<div class="row" style="margin-top:6px">'+btn+'</div>';
+ if(st==="loading")return '<div class="predwhy">Checking Pinnacle sharp reference…</div>';
+ if(!st.priced)return '<div class="predwhy">Sharp reference: '+esc(st.note||"no confident match")+'</div>';
+ var pc=function(x){return Math.round(x*100)+"%"};
+ var mp=modelProbs(f),overlap="";
+ if(mp){var fav=mp.p[0]>=mp.p[2]?0:2;
+  overlap=(st.devigged[fav]>=0.5&&mp.p[fav]>=0.5)?' Model and sharp agree on the favourite — higher conviction, still not sure.':' Model and sharp do not fully agree — lower conviction, be careful.'}
+ return '<div class="predwhy"><strong>Sharp reference (Pinnacle, margin removed):</strong> '+
+  esc(f.home)+' '+pc(st.devigged[0])+' @ '+st.odds.home.toFixed(2)+' · Draw '+pc(st.devigged[1])+
+  ' · '+esc(f.away)+' '+pc(st.devigged[2])+' @ '+st.odds.away.toFixed(2)+
+  ' · checked '+esc(String(st.fetchedAt||"").slice(11,16))+' UTC.'+overlap+
+  ' Consensus needs 3 books same market/line; SportyBet + MSport + Pinnacle on published picks.</div>'}
+function checkSharp(fi){
+ var f=ovLiveFixtures&&ovLiveFixtures.fixtures[fi];if(!f)return;
+ ovSharp[f.eventId]="loading";renderMatchList();
+ fetch("/api/consensus?home="+encodeURIComponent(f.home)+"&away="+encodeURIComponent(f.away)+"&kickoff="+(f.kickoff||0))
+  .then(function(r){return r.json()}).then(function(d){ovSharp[f.eventId]=d;renderMatchList()})
+  .catch(function(){ovSharp[f.eventId]={priced:false,note:"reference unavailable right now"};renderMatchList()})}
+
 function predictionPanel(f,fi){
  var pr=matchPrediction(f);
- if(!pr.main)return '<div class="predbox"><div class="predhead">Our prediction</div><div class="predskip">No confident prediction — skip this match.</div><div class="predwhy">No market clears our safest-first bar here (straight win 75%+, double chance 85%+, other markets 82%+), so we will not force a pick. Skipping protects your money. You can still add any odds yourself below.</div></div>';
+ if(!pr.main)return '<div class="predbox"><div class="predhead">Our prediction</div><div class="predskip">No confident prediction — skip this match.</div><div class="predwhy">No market clears our safest-first bar here (straight win 75%+, double chance 85%+, other markets 82%+), so we will not force a pick. Skipping protects your money. You can still add any odds yourself below.</div>'+modelLine(f)+sharpLine(f,fi)+'</div>';
  var head=pr.researched?"Our prediction · researched pick":"Our prediction · price-based from live odds";
  var h='<div class="predbox"><div class="predhead">'+head+"</div>"+predRow(f,fi,pr.main,true);
  if(pr.researched&&pr.pool)h+='<div class="predwhy">'+esc(whyText(pr.pool))+"</div>";
  pr.extras.forEach(function(c){h+=predRow(f,fi,c,false)});
- return h+"</div>"}
+ return h+modelLine(f)+sharpLine(f,fi)+"</div>"}
 
 function liveFixtureCard(f,fi){
  var ex=S.expanded[f.eventId];
@@ -1219,6 +1285,7 @@ function record(){
   '<li><strong>Losers stay for the day.</strong> Every pick published today stays here today, won or cut — nothing edited after kickoff. Tomorrow the page clears for the new day and today is archived internally for learning.</li>'+
   '<li><strong>Learning loop:</strong> each cut names the game that killed it; we track failing leagues/bet types and compare estimated vs actual, then tighten the next day.</li>'+
   '<li><strong>Selectivity:</strong> sometimes the best pick is no bet. Fewer, stronger picks beat forcing a slip every day.</li></ul></section>';
+ h+='<section class="card"><h3>Calibration — are our percents honest?</h3>'+(ovCalib?('<p class="dim">Pre-registered ledger: <b>'+ovCalib.published+'</b> published picks logged before kickoff, <b>'+ovCalib.settled+'</b> settled. '+(ovCalib.claim_allowed?'':'<b>Sample too small for any performance claim</b> (need 1,000+ settled legs) — we show the count, not a boast.')+(ovCalib.settled?(' Brier '+ovCalib.brier+' · hit rate '+Math.round(ovCalib.hit_rate*100)+'% vs avg predicted '+Math.round(ovCalib.avg_model_p*100)+'%'+(ovCalib.clv_mean_log!=null?' · CLV '+ovCalib.clv_mean_log:'')+'.'):' Settlement + calibration buckets + CLV update nightly.')+'</p><p class="dim small">Historical walk-forward backtest (23,707 matches, 12 leagues): closing market beat our statistical model on log-loss in every league, so published chance is a 30% model + 70% market blend. No proven edge claimed.</p>'):'<p class="dim">Loading calibration ledger…</p>')+'</section>';
  h+='<div class="statgrid"><div class="stat"><span class="dim small">Picks tracked</span><b>'+entries.length+'</b></div><div class="stat"><span class="dim small">Settled</span><b>'+settled.length+'</b></div><div class="stat"><span class="dim small">Pending</span><b>'+(entries.length-settled.length)+'</b></div><div class="stat"><span class="dim small">Won</span><b>'+(settled.length?won:"—")+'</b></div><div class="stat"><span class="dim small">Hit rate</span><b>'+(settled.length?Math.round(won/settled.length*100)+"%":"—")+'</b></div></div>';
  if(!settled.length)h+='<section class="card"><h3>No settled picks yet</h3><p class="dim">Today\'s picks are still to play, so there is no result to post yet. Wins stay blank until results are real — a track record with invented numbers is marketing, not maths.</p></section>';
  h+='<section class="card"><h3>How we learn from a cut</h3><ul><li>We name the game that killed the slip and check its risk score — did we warn about it?</li><li>We track which leagues and bet types keep cutting, and stop trusting them.</li><li>We compare our estimated chance with what really landed, so the percent gets more honest over time.</li><li>Losing picks stay on this page forever. That is the proof we are not hiding.</li></ul></section>';
@@ -1375,6 +1442,8 @@ function ovFetchFixtures(){
  if("scrollRestoration" in history)history.scrollRestoration="manual";
  if(!navigator.onLine)banner("You are offline. OddsVault still works — slips, codes and tools are on this page — but bookie links need data.");
  showTab(S.tab,0);
+ fetch("/model.json").then(function(r){return r.json()}).then(function(d){ovModel=d;if(S.tab==="matches")renderMatchList()}).catch(function(){});
+ fetch("/calibration.json").then(function(r){return r.json()}).then(function(d){ovCalib=d}).catch(function(){});
  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
  // Retry saving a subscription made before server storage was connected.
  try{var savedSub=JSON.parse(lsGet("ov-push-sub")||"null");

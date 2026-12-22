@@ -1,0 +1,100 @@
+// POST /api/code — mint a real booking code server-side (browser CORS blocks this client-side).
+// Body: { bookmaker: "sportybet"|"msport", selections: [{eventId, marketId, specifier, outcomeId}] }
+// Returns the bookmaker's real shareCode/shareURL + live outcomes. Never fabricates a code:
+// any upstream failure is an honest error and the front-end falls back to copy-slip.
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS } = require("../lib/bookie");
+
+function validSelection(s) {
+  return (
+    s && typeof s === "object" &&
+    typeof s.eventId === "string" && /^sr:(match|event):\d+$/.test(s.eventId) &&
+    typeof String(s.marketId) === "string" && /^\d+$/.test(String(s.marketId)) &&
+    typeof String(s.outcomeId) === "string" && /^[\w.]+$/.test(String(s.outcomeId)) &&
+    (s.specifier == null || (typeof s.specifier === "string" && s.specifier.length <= 80))
+  );
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
+  if (rateLimited("code:" + clientKey(req), 20)) {
+    return send(res, 429, { ok: false, error: "Too many code requests — wait a minute and try again." });
+  }
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
+  if (!body || typeof body !== "object") return send(res, 400, { ok: false, error: "JSON body required." });
+
+  const bookmaker = String(body.bookmaker || "sportybet").toLowerCase();
+  if (!HOSTS[bookmaker]) {
+    return send(res, 400, { ok: false, error: "Real codes are only available for SportyBet and MSport. Other bookies use copy-slip." });
+  }
+  const selections = body.selections;
+  if (!Array.isArray(selections) || selections.length < 1 || selections.length > 60) {
+    return send(res, 400, { ok: false, error: "Send 1–60 selections." });
+  }
+  if (!selections.every(validSelection)) {
+    return send(res, 400, { ok: false, error: "Each selection needs eventId (sr:match:…), numeric marketId and outcomeId." });
+  }
+  const seen = new Set();
+  for (const s of selections) {
+    if (seen.has(s.eventId)) return send(res, 400, { ok: false, error: "One selection per match — duplicate event " + s.eventId });
+    seen.add(s.eventId);
+  }
+  const payload = {
+    selections: selections.map((s) => ({
+      eventId: s.eventId,
+      marketId: String(s.marketId),
+      specifier: s.specifier ?? null,
+      outcomeId: String(s.outcomeId),
+    })),
+  };
+
+  try {
+    const { status, json } = await bookieFetch(bookmaker, "/api/ng/orders/share", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (!json) {
+      return send(res, 502, { ok: false, error: "Bookmaker code service unavailable right now. Copy the slip instead — no fake code.", upstreamStatus: status });
+    }
+    if (isRateLimitPayload(json)) {
+      return send(res, 429, { ok: false, error: "Bookmaker is rate-limiting code requests. Wait a moment, or copy the slip." });
+    }
+    const data = json.data || {};
+    const code = data.shareCode || null;
+    if (!code) {
+      return send(res, 502, {
+        ok: false,
+        error: "Bookmaker did not return a code (a leg may be unavailable or already kicked off). Copy the slip instead.",
+        unavailable: data.unavailableOutcomes || undefined,
+      });
+    }
+    const outcomes = (data.outcomes || []).map((o) => ({
+      eventId: o.eventId,
+      home: o.homeTeamName || null,
+      away: o.awayTeamName || null,
+      kickoff: o.estimateStartTime || null,
+      markets: (o.markets || []).map((m) => ({
+        id: m.id, desc: m.desc,
+        outcomes: (m.outcomes || []).map((x) => ({ id: x.id, desc: x.desc, odds: x.odds ? Number(x.odds) : null })),
+      })),
+    }));
+    let combinedOdds = null;
+    const prices = outcomes.flatMap((o) => o.markets.flatMap((m) => m.outcomes.map((x) => x.odds))).filter(Boolean);
+    if (prices.length === selections.length) combinedOdds = prices.reduce((a, b) => a * b, 1);
+
+    return send(res, 200, {
+      ok: true,
+      bookmaker,
+      code,
+      shareUrl: data.shareURL || `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+      deadline: data.deadline || null,
+      combinedOdds,
+      legs: selections.length,
+      outcomes,
+      unavailable: data.unavailableOutcomes || [],
+      note: "Odds at booking time; they may move before you load the code. Code dies at first kickoff.",
+    });
+  } catch (err) {
+    return send(res, 502, { ok: false, error: "Could not reach the bookmaker code service. Copy the slip instead — no fake code." });
+  }
+};

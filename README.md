@@ -1,0 +1,72 @@
+# OddsVault — Vercel project
+
+Identical OddsVault site (copied from `oddsvault-public/index.html`, dark in-app parity build)
+plus zero-dependency Vercel serverless functions so live features work publicly:
+
+| Route | What it does |
+|---|---|
+| `GET /api/fixtures` | Proxies SportyBet NG upcoming football events. CDN-cached 120s + stale-while-revalidate. Honest 429/502 on upstream rate-limit/block; front-end falls back to the baked researched pool. |
+| `POST /api/code` | Mints a **real** booking code server-side for SportyBet or MSport. Body: `{bookmaker:"sportybet"\|"msport", selections:[{eventId,marketId,specifier,outcomeId}]}` (1–60, one per match, validated). Returns `code`, `shareUrl`, live `combinedOdds`, outcomes. Never fakes a code. |
+| `GET /api/read-code?code=WY4CAN&bookmaker=sportybet` | Reads any SportyBet/MSport code into legs (teams, market, selection, current odds) so Slip Doctor audits unknown codes live. |
+| `GET /api/crest?name=` | Live club-crest lookup (TheSportsDB, exact-name match only, CDN-cached 1 day); no match keeps the monogram. |
+
+Front-end wiring (all with honest fallback to baked data / copy-slip):
+- **Builder** custom slips: “Generate live code” button → real code panel with Copy + Load.
+- **Slip Doctor**: unknown codes are read live and loaded for audit; “Generate live code for my slip” mints a code for the audited slip.
+- **Matches**: fetches `/api/fixtures`, shows live count or honest unavailable note; researched pool remains the picks source.
+
+Other bookies (1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner)
+remain copy-slip only — no verified public code API, never fake codes.
+
+## Deploy (team: mayorTeam)
+
+**Recommended: GitHub import** (no Vercel token needed): push this folder's text files to a
+GitHub repo, then Vercel dashboard → Add New → Project → import repo. Framework preset:
+**Other**. Root directory: repo root (this folder). No build command, no output directory,
+no env vars. Every later push auto-deploys.
+
+**Alternative: CLI with token:**
+```bash
+cd oddsvault-vercel
+npx vercel deploy --prod --token <VERCEL_TOKEN> --scope mayorTeam --yes
+```
+
+
+**Zip:** `oddsvault-vercel.zip` is provided for completeness, but Vercel dashboard does **not**
+accept drag-drop zip deploys for projects with serverless functions reliably — prefer CLI token
+or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
+
+## Daily updates
+Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
+Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
+
+## Local test
+```bash
+node test-local.js   # live SportyBet/MSport calls; minted codes are real, no stake placed
+```
+Verified 2026-12-22: SportyBet code `MF128Z` and MSport code `B2E26YZ` minted for Ross County
+home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached SportyBet
+(rate-limited from the test VM at times — CDN cache + honest fallback handle this in production).
+
+## Notes
+- Unofficial SportyBet/MSport connection; may break if they change their system. Headers mimic
+  the mobile web client (required — bare requests get WAF 403).
+- Hobby plan is personal/non-commercial; 100GB transfer + 1M function calls/month free.
+  Static page is ~27KB gzipped and CDN-cached, so reads scale; functions only fire on
+  Generate/Doctor/fixtures actions and are rate-limited per IP in `lib/bookie.js`.
+- 18+. Research, not a guarantee.
+
+## Logo & crests (2026-12-22 fix)
+- Owner logo (green recoloured to brand blue #2f7bff), text-only snapshot: logo mark,
+  full logo, favicon and apple-touch icon are embedded as data URIs in `index.html`/`404.html`;
+  manifest icon is `icon.svg` and share image is `og-image.svg` (SVG text files wrapping the
+  raster as a data URI). No binary files are needed to deploy. Note: some social crawlers
+  ignore SVG `og:image`, so link previews may show no image until a raster og-image is hosted.
+- Real club crests (TheSportsDB badge images, hotlinked with monogram fallback on error,
+  lazy-loaded): baked map covers 65/69 clubs in today's researched pool
+  (missing, monogram shown: Bandirmaspor, Queen of the South, Queens Park FC, Wydad Temara —
+  no verified crest in source; note Queens Park FC ≠ Queens Park Rangers).
+- `GET /api/crest?name=` looks up crests live for other teams (builder/live fixtures/Doctor),
+  exact-name match only, CDN-cached 1 day; no match keeps the monogram, never a wrong crest.
+- Crest images are club trademarks served by TheSportsDB; hotlinking can break if they
+  change URLs (fallback covers it) and may need a licence review before commercial use.

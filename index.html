@@ -1385,7 +1385,7 @@ function liveCode(legs,elId){
  if(!isX&&sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
  if(!isX&&!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
  setPanel('<div class="out">Generating real '+esc(bookie)+' code…</div>');
- fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isX?{bookmaker:bookie.toLowerCase(),legs:(legs||[]).map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null}})}:{bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
+ fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isX?{bookmaker:bookie.toLowerCase(),legs:(legs||[]).map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null,league:l.league||null}})}:{bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
  .then(function(r){return r.json().catch(function(){return{ok:false,error:"Code service returned an unreadable response."}})})
  .then(function(d){
   if(!d.ok){setPanel('<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>');return}

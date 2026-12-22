@@ -212,3 +212,10 @@ entered/daily-ready with x-push-secret.
   paid/key-gated — not integrated, no fake codes).
 - No verified per-match search URL exists for copy bookies; UI copies the search
   term per leg instead of inventing links.
+
+## 9/10 upgrade pack (2026-12-22)
+- **Live scores** (`GET /api/live?sport=football|basketball|tennis|hockey|darts`): ESPN public scoreboard, cached 45s. SportyBet has no verified public live-scores endpoint, so source is labelled honestly; darts returns an honest unavailable note. Saved/published legs turn green/red/pending only where the score determines the market; corners/cards/halves say check bookie.
+- **My Slips**: localStorage `ov-saved-slips` (max 50), save/delete/copy code/share slip image (Web Share files or PNG download), manual Auto/Entered/Cut/Pending + auto status from live scores.
+- **Compare 4 bookies**: SportyBet/MSport/Paripesa/22Bet per-leg + combined + ₦100 return + real codes for ladder/builder/my slip; partial failures shown per bookie, never substituted prices. Paripesa/22Bet capped at 40 legs, football-only, marketId-whitelisted (corners/cards/handicaps rejected, never mapped to goals).
+- **Install prompt** (beforeinstallprompt + iOS Add to Home Screen, dismiss remembered), **global search** (teams/leagues/markets/pages), **favourite teams/leagues + alerts** (push entered/daily only; price-drop alert local while app open), **first-visit onboarding** (3 steps, dismiss remembered).
+- No animations; logo still; Record today-only; notifications entered-only.

@@ -147,14 +147,30 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .ladderchip b{display:block;font-size:17px}.ladderchip span{font-size:11px;color:var(--dim);line-height:1.35;display:block}
 .resulttag{font-weight:800}.resulttag.won{color:#3fae6a}.resulttag.lost{color:var(--red)}
 @media(max-width:480px){.laddergrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Still UI (owner instruction 2026-12-22): instant state changes only. */
+/* Still UI: instant only. 9/10 polish. */
+.card{box-shadow:0 10px 28px rgba(0,0,0,.18)}@media(prefers-color-scheme:light){.card{box-shadow:0 8px 24px rgba(10,30,80,.08)}}
+.btn,.chip,.menuitem,.ladderchip,.outcome{border-radius:12px}.btn{font-weight:700}
+.quickgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.quickbtn{min-height:64px;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:var(--text);font-weight:800;font-size:13px;padding:8px 4px}
+.quickbtn span{display:block;font-size:20px;line-height:1.2;color:var(--accent-text)}
+.trackrow,.liverow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--border)}
+.trackrow>.grow,.liverow>.grow{flex:1 1 220px;min-width:min(220px,100%)}
+.scorebox{min-width:76px;text-align:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:7px 8px}
+.scorebox b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.scorebox span{display:block;font-size:11px;color:var(--dim);font-weight:700}
+.scorebox.big{min-width:88px}.status-won,.status-winning{border-color:#3fae6a!important;color:#3fae6a!important}
+.status-lost,.status-losing{border-color:var(--red)!important;color:var(--red)!important}
+.trackrow.status-won,.trackrow.status-winning{box-shadow:inset 3px 0 0 #3fae6a;padding-left:10px}
+.trackrow.status-lost,.trackrow.status-losing{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
+.installcard,.onboard{border-color:var(--accent)}
+@media(max-width:560px){.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.scorebox{min-width:68px}}
+
 </style></head><body>
 <div class="wrap">
 <header>
  <div class="logo"><img src="data:image/webp;base64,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" alt="OddsVault logo" width="66" height="44"></div>
  <div class="brand">Odds<span>Vault</span></div>
  <button class="help" onclick="go('guide')">? Help</button>
- <button class="circle" aria-label="Search matches" onclick="go('matches');setTimeout(function(){var q=document.getElementById('mq');if(q)q.focus()},80)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+ <button class="circle" aria-label="Search OddsVault" onclick="go('search');setTimeout(function(){var q=document.getElementById('gq');if(q)q.focus()},80)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
  <button class="circle" aria-label="Menu" aria-expanded="false" id="menubtn" onclick="toggleMenu()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
 <div id="banner" class="banner" role="alert"></div>
@@ -210,9 +226,9 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsArr(k){try{var v=JSON.parse(lsGet(k)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function validLeg(l){return l&&typeof l==="object"&&typeof l.home==="string"&&l.home&&typeof l.away==="string"&&typeof l.odds==="number"&&isFinite(l.odds)&&l.odds>1&&l.odds<1000&&l.eventId&&typeof l.market==="string"&&typeof l.sel==="string"}
-function cleanLeg(l){l.league=typeof l.league==="string"?l.league:"";l.kickoff=(typeof l.kickoff==="number"&&isFinite(l.kickoff))?l.kickoff:null;l.marketId=String(l.marketId==null?"":l.marketId);l.outcomeId=String(l.outcomeId==null?"":l.outcomeId);l.specifier=l.specifier||null;return l}
+function cleanLeg(l){l.league=typeof l.league==="string"?l.league:"";l.kickoff=(typeof l.kickoff==="number"&&isFinite(l.kickoff))?l.kickoff:null;l.marketId=String(l.marketId==null?"":l.marketId);l.outcomeId=String(l.outcomeId==null?"":l.outcomeId);l.specifier=l.specifier||null;l.sport=typeof l.sport==="string"?l.sport:"football";return l}
 var S={tab:"home",menu:false,bookie:lsGet("ov-bookie")||"SportyBet",
- my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),
+ my:lsArr("ov-my").filter(validLeg).map(cleanLeg),favs:lsArr("ov-favs").filter(function(x){return typeof x==="string"}),favLeagues:lsArr("ov-fav-leagues").filter(function(x){return typeof x==="string"}),searchQ:"",liveSport:"football",cmpSource:"ladder",
  vote:lsGet("ov-vote")||"",showLegs:{},expanded:{},mktQ:{},
  m:{sport:"football",q:"",day:"0",league:"all",favOnly:false},
  b:{target:3,custom:"",source:"live",sport:"football",risk:"safe",maxLegs:5,league:"all",strategy:"safest",window:"all",kickoff:"any",perPick:"any",types:[],minTrust:1,fewest:false,important:false,result:null,chat:""},
@@ -354,7 +370,7 @@ function renderShell(){
  if(shellKeys.bookie!==S.bookie){shellKeys.bookie=S.bookie;$("bookie").innerHTML='<section class="card" aria-label="My bookie"><div class="row"><label for="bookiesel" style="font-weight:700">My bookie</label><div class="grow"><select id="bookiesel" onchange="setBookie(this.value)">'+
   BOOKIES.map(function(x){return '<option value="'+x.name+'"'+(x.name===S.bookie?" selected":"")+">"+x.name+(x.mode==="copy"?" — copy slip":" — real code")+"</option>"}).join("")+
   '</select></div></div><div class="row" style="margin-top:12px"><span class="tag'+(real?" solid":"")+'">'+(real?"Real code":"Copy slip")+'</span><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div><p class="tiny dim" style="margin:12px 0 0">'+esc(expl)+"</p></section>";}
- var items=[["home","Home — today\'s slips"],["picks","Today\'s picks — 5 to 100 odds"],["matches","Matches — games by day and league"],["builder","Builder — make your own slip"],["bankers","Safest picks — strongest favourites"],["tools","Tools — odds calculators"],["doctor","Slip Doctor — check a slip"],["record","Track record — our results"],["guide","How to use OddsVault"]];
+ var items=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores — legs green/red"],["myslips","My Slips — saved slips"],["search","Search — team, league, market"],["matches","Matches — games by day and league"],["builder","Builder — make your own slip"],["bankers","Safest picks — strongest favourites"],["tools","Tools — compare 4 bookies + calculators"],["doctor","Slip Doctor — check a slip"],["record","Track record — today only"],["guide","How to use OddsVault"]];
  if(shellKeys.menu!==(S.menu?1:0)){shellKeys.menu=S.menu?1:0;$("menu").innerHTML=S.menu?'<section class="card menu"><h3>Explore OddsVault</h3><button class="btn blue full" style="justify-content:space-between;text-align:left" onclick="go(\'guide\')"><span>How to use OddsVault<br><span class="small">New here or confused? Start with this guide</span></span><span>→</span></button><div class="grid2" style="margin-top:12px">'+
   items.map(function(x){return '<button class="menuitem" onclick="go(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";}
@@ -369,12 +385,12 @@ function renderShell(){
   return '<button class="'+(S.tab===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')" aria-current="'+(S.tab===x[0])+'"><svg viewBox="0 0 24 24">'+icons[x[0]]+"</svg>"+x[1]+"</button>"}).join("");}
  if(!shellKeys.footer){shellKeys.footer=1;$("footer").innerHTML='<footer><section class="card"><h3>OddsVault Pro — coming soon</h3><p>Everything is free right now: daily slips, live fixtures, real codes, Doctor and tools.</p><p class="dim">Pro may add team alerts and deeper research later. There is no paywall on the core.</p></section>'+
  '<div class="row"><div class="logo"><img src="data:image/webp;base64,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" alt="OddsVault logo" width="66" height="44"></div><div class="brand">Odds<span>Vault</span></div></div>'+
- '<div class="footnav"><button class="chip" onclick="go(\'guide\')">? How to use OddsVault</button><button class="chip" onclick="go(\'home\')">Today\'s slips</button><button class="chip" onclick="go(\'picks\')">Today\'s picks</button><button class="chip" onclick="go(\'builder\')">Builder</button><button class="chip" onclick="go(\'doctor\')">Slip Doctor</button><button class="chip" onclick="go(\'record\')">Track record</button></div>'+
- '<p><strong>18+. Bet responsibly.</strong></p><p class="dim">OddsVault is research and probability maths. It is not a guarantee.</p><p class="dim">No slip here is "sure". Past results do not predict future ones.</p><p class="dim">Bet only what you can afford to lose. Never chase losses, and never stake rent money. If betting stops being fun, stop and talk to someone you trust.</p><p class="dim">Odds are from when we checked; they may have changed, and may differ on your bookmaker.</p><p class="dim">OddsVault is not affiliated with SportyBet or any other bookmaker listed. Fixture odds and booking codes use unofficial SportyBet/MSport connections that may break if they change their systems. For other bookies we give a copy slip, never a fake code.</p></footer>';}
+ '<div class="footnav"><button class="chip" onclick="go(\'live\')">Live scores</button><button class="chip" onclick="go(\'myslips\')">My Slips</button><button class="chip" onclick="go(\'search\')">Search</button><button class="chip" onclick="go(\'guide\')">? How to use OddsVault</button><button class="chip" onclick="go(\'home\')">Today\'s slips</button><button class="chip" onclick="go(\'picks\')">Today\'s picks</button><button class="chip" onclick="go(\'builder\')">Builder</button><button class="chip" onclick="go(\'doctor\')">Slip Doctor</button><button class="chip" onclick="go(\'record\')">Track record</button></div>'+
+ '<p><strong>18+. Bet responsibly.</strong></p><p class="dim">OddsVault is research and probability maths. It is not a guarantee.</p><p class="dim">No slip here is "sure". Past results do not predict future ones.</p><p class="dim">Bet only what you can afford to lose. Never chase losses, and never stake rent money. If betting stops being fun, stop and talk to someone you trust.</p><p class="dim">Odds are from when we checked; they may have changed, and may differ on your bookmaker.</p><p class="dim">OddsVault is not affiliated with SportyBet or any other bookmaker listed. Fixture odds and booking codes use unofficial SportyBet/MSport/Paripesa/22Bet connections that may break if they change their systems. For other bookies we give a copy slip, never a fake code.</p></footer>';}
 }
 function setBookie(v){S.bookie=v;lsSet("ov-bookie",v);delete S.livePanels.livecode;delete S.livePanels.doclive;render(false);toast("Bookie set to "+v)}
 function toggleMenu(){S.menu=!S.menu;renderShell()}
-var TABS=["home","picks","matches","builder","bankers","tools","doctor","record","guide"];
+var TABS=["home","picks","live","myslips","search","matches","builder","bankers","tools","doctor","record","guide"];
 function tabFromHash(){var t=location.hash.replace("#","").split("/")[0];return TABS.indexOf(t)>=0?t:null}
 function pane(tab){var el=$("pane-"+tab);if(!el){el=document.createElement("div");el.id="pane-"+tab;el.className="tabpane";$("screen").appendChild(el)}return el}
 function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
@@ -382,9 +398,9 @@ function restoreInputs(){Object.keys(S.inputs).forEach(function(id){var el=$(id)
 function restoreLivePanels(){Object.keys(S.livePanels).forEach(function(id){var el=$(id);if(el)el.innerHTML=S.livePanels[id]})}
 function clearLivePanels(){S.livePanels={}}
 function markDirty(){TABS.forEach(function(t){if(t!==S.tab)S.dirty[t]=1})}
-function renderTab(tab){captureInputs();var f={home:home,picks:picks,matches:matches,builder:builder,bankers:bankers,tools:tools,doctor:doctor,record:record,guide:guide}[tab]||home;var el=pane(tab);
+function renderTab(tab){captureInputs();var f={home:home,picks:picks,live:live,myslips:myslips,search:searchPage,matches:matches,builder:builder,bankers:bankers,tools:tools,doctor:doctor,record:record,guide:guide}[tab]||home;var el=pane(tab);
  try{el.innerHTML=f()}catch(e){el.innerHTML='<section class="card"><h3>Something broke loading this page.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
- restoreInputs();restoreLivePanels();hydrateCrests();if(tab==="tools")calcAll();if(tab==="matches")renderMatchList();S.dirty[tab]=0}
+ restoreInputs();restoreLivePanels();hydrateCrests();if(tab==="tools")calcAll();if(tab==="matches")renderMatchList();if(tab==="search")renderSearchResults();S.dirty[tab]=0}
 function showTab(tab,scrollPos){captureInputs();if(tab!==S.tab)S.scroll[S.tab]=window.scrollY;
  TABS.forEach(function(t){pane(t).hidden=t!==tab});S.tab=tab;renderShell();
  if(!pane(tab).innerHTML||S.dirty[tab])renderTab(tab);
@@ -434,7 +450,7 @@ function home(){
  var h='<section class="hero"><h1>Research first.<br><span class="ink">Code in one tap.</span></h1>'+
  '<p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Every slip shows its estimated chance of landing — not just the payout. Build yours, then generate a real code for your bookie where supported, copy it, done.</p>'+
  '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+POOL.length+' researched games — ready for a real code</span><span class="pilltag">Free, no paywall</span></div></section>';
- h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
+ h+=onboardingCard()+installCard();h+='<div class="quickgrid"><button class="quickbtn" onclick="go(\'live\')"><span>●</span>Live scores</button><button class="quickbtn" onclick="go(\'myslips\')"><span>▣</span>My Slips</button><button class="quickbtn" onclick="go(\'search\')"><span>⌕</span>Search</button><button class="quickbtn" onclick="compare4Go(\'ladder\',2)"><span>⇄</span>Compare 4 bookies</button></div>';h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
    return '<div class="step"><div class="stepn">'+(i+1)+'</div><div><strong>'+esc(s[0])+'</strong><p class="dim" style="margin:4px 0 0">'+esc(s[1])+"</p></div></div>"}).join("")+"</section>";
  var safestHome=top.filter(function(l){return prob(l.odds)>=0.75}).slice(0,6);
  h+='<section class="card"><h3>Safest picks first</h3><p class="dim">Start here: only picks with 75%+ estimated chance. Safest does not mean sure. For a ready-made slip, the <strong>1.5 and 2 odds picks</strong> below are our safestst choice — 30/50/100 odds are high-risk lottery slips.</p>'+
@@ -514,8 +530,8 @@ var SPORT_TABS=[["football","Football"],["basketball","Basketball"],["tennis","T
  h+='<input type="search" id="mq" placeholder="Search team or league…" value="'+esc(m.q)+'" oninput="S.m.q=this.value;renderMatchList()" aria-label="Search matches">';
  h+='<div class="rail" id="leagueRail" style="margin-top:10px"><button class="chip'+(m.league==="all"?" on":"")+'" onclick="setM(\'league\',\'all\')">All leagues</button>'+
    liveLeagues().map(function(l){return '<button class="chip'+(m.league===l?" on":"")+'" onclick="setM(\'league\','+jsq(l)+')">'+esc(l)+"</button>"}).join("")+"</div>";
- h+='<label class="check"><input type="checkbox" '+(m.favOnly?"checked":"")+' onchange="S.m.favOnly=this.checked;renderMatchList()"> Favourites only (starred teams)</label>';
- h+='<div id="mlist"></div>'+mySlipBar();
+ h+='<label class="check"><input type="checkbox" '+(m.favOnly?"checked":"")+' onchange="S.m.favOnly=this.checked;renderMatchList()"> Favourites only (starred teams/leagues)</label>';
+ h+=favouritesCard();h+='<div id="mlist"></div>'+mySlipBar();
  return h}
 function setM(k,v){S.m[k]=v;if(k==="sport")S.m.league="all";render(false)}
 function liveLeagues(){var seen={},out=[];
@@ -558,7 +574,7 @@ function addLive(fi,mi,oi){var f=ovLiveFixtures&&ovLiveFixtures.fixtures[fi];if(
  var mk=f.markets[mi],o=mk&&mk.outcomes[oi];if(!mk||!o)return;
  addLeg({eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id),
   home:f.home,away:f.away,league:f.league+(f.country?" ("+f.country+")":""),market:liveMarketName(f,mk),
-  sel:o.desc,odds:o.odds,kickoff:f.kickoff})}
+  sel:o.desc,odds:o.odds,kickoff:f.kickoff,sport:f.sport||"football"})}
 function liveMarketName(f,mk){var id=String(mk.id),tot=mk.specifier?mk.specifier.replace("total=",""):"";
  if(id==="219"||id==="186")return "Winner";
  if((id==="18"||id==="189")&&f.sport&&f.sport!=="football")return "Total "+({basketball:"points",tennis:"games",darts:"legs",cricket:"runs","american-football":"points",handball:"goals",volleyball:"points","table-tennis":"points",rugby:"points",baseball:"runs",hockey:"goals"}[f.sport]||"points")+" Over/Under "+tot;
@@ -782,10 +798,10 @@ function renderMatchList(){
  var targetKey=addDaysKey(watToday(),+m.day||0);
  var q=m.q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
  function matchQ(home,away,league){return !q||(home+" "+away+" "+league).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").indexOf(q)>=0}
- function matchFav(home,away){return !m.favOnly||S.favs.indexOf(home)>=0||S.favs.indexOf(away)>=0}
+ function matchFav(home,away,league){return !m.favOnly||S.favs.indexOf(home)>=0||S.favs.indexOf(away)>=0||(league&&(S.favLeagues||[]).indexOf(league)>=0)}
  var h="";
  // Researched free tips for the chosen day
- var pool=m.sport!=="football"?[]:POOL.filter(function(l){return dayKey(l.kickoff)===targetKey&&(!l.kickoff||l.kickoff>Date.now()-12e4)&&matchQ(l.home,l.away,l.league)&&matchFav(l.home,l.away)&&
+ var pool=m.sport!=="football"?[]:POOL.filter(function(l){return dayKey(l.kickoff)===targetKey&&(!l.kickoff||l.kickoff>Date.now()-12e4)&&matchQ(l.home,l.away,l.league)&&matchFav(l.home,l.away,l.league)&&
    (m.league==="all"||m.league===l.league||m.league.slice(-(l.league.length+3))===" · "+l.league)});
  if(pool.length){
   h+='<div class="fxhead"><h3>Researched free tips</h3><span class="fxmeta">'+dayLabel(targetKey,+m.day||0)+" · "+pool.length+" pick"+(pool.length===1?"":"s")+"</span></div>";
@@ -797,7 +813,7 @@ function renderMatchList(){
   h+='<section class="card"><h3>Live fixtures unavailable right now</h3><p class="dim">SportyBet is rate-limiting us. Researched tips above still work — try again in a few minutes.</p></section>';
  }else{
   var live=[];
-  ovLiveFixtures.fixtures.forEach(function(f,fi){if(f.kickoff>Date.now()-12e4&&dayKey(f.kickoff)===targetKey&&matchQ(f.home,f.away,leagueTitle(f))&&matchFav(f.home,f.away)&&
+  ovLiveFixtures.fixtures.forEach(function(f,fi){if(f.kickoff>Date.now()-12e4&&dayKey(f.kickoff)===targetKey&&matchQ(f.home,f.away,leagueTitle(f))&&matchFav(f.home,f.away,leagueTitle(f))&&
     (m.league==="all"||leagueTitle(f)===m.league))live.push({f:f,fi:fi})});
   var predCount=live.filter(function(x){return matchPrediction(x.f).main}).length;
   h+='<p class="dim small">'+live.length+" live match"+(live.length===1?"":"es")+" · "+dayLabel(targetKey,+m.day||0)+" · our prediction on "+predCount+" of "+live.length+" matches ("+(live.length-predCount)+" skipped - not confident enough)"+
@@ -809,7 +825,7 @@ function renderMatchList(){
   order.sort(function(a,b){var ra=leagueRank(groups[a][0].f),rb=leagueRank(groups[b][0].f);
    return ra-rb||a.localeCompare(b)});
   order.forEach(function(t){
-   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta">'+groups[t].length+" match"+(groups[t].length===1?"":"es")+"</span></div>";
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><button class="star'+((S.favLeagues||[]).indexOf(t)>=0?" on":"")+'" aria-label="Favourite league" onclick="toggleFavLeague('+jsq(t)+')">'+((S.favLeagues||[]).indexOf(t)>=0?"★":"☆")+'</button><span class="fxmeta">'+groups[t].length+" match"+(groups[t].length===1?"":"es")+"</span></div>";
    h+='<section class="card">'+groups[t].map(function(x){return liveFixtureCard(x.f,x.fi)}).join("")+"</section>"});
  }
  el.innerHTML=h;hydrateCrests()}
@@ -942,7 +958,7 @@ function builderResult(r){
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
  h+=codePanel(r.code,r.preset,copyStr,true,null,legs);
  if(!r.code&&bk().mode!=="copy"&&bk().mode!=="xfamily")h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">'+(bk().mode==="copy"?"Copy slip":"Real code")+'</span></div><p class="dim">'+(bk().mode==="copy"?("Real codes work for SportyBet/MSport/Paripesa/22Bet. For "+esc(S.bookie)+", copy the slip and add the legs in their app — never a fake code."):"Tap Generate live code for a real "+esc(S.bookie)+" code — this works for 10,000+ too.")+'</p><div id="livecode"></div><div class="row">'+(bk().mode==="copy"?"":'<button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button>')+'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
- h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
+ h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn blue" onclick="saveBuilderSlip()">Save slip</button><button class="btn" onclick="compare4Go(\'builder\')">Compare 4 bookies</button><button class="btn" onclick="slipImageFor(S.b.result.legs,\'Builder slip\',S.b.result.code||\'\')">Share image</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
  return h}
 function useAsMySlip(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
 function auditLegs(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy()}go("doctor")}
@@ -961,7 +977,7 @@ function ladderCard(p){
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · first game '+kick(first.kickoff)+' (code dies then)':'')+(weak?'<br>Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this pick cuts, it will most likely cut here.':'')+'</p>';
  h+=legs.map(function(l){return pickRow(l)}).join("");
  h+=codePanel(p.code,null,copyStr,true,p.mscode,legs);
- h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compareGo('+p.target+')">Compare SportyBet vs MSport prices</button></div>';
+ h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compare4Go(\'ladder\','+p.target+')">Compare 4 bookies</button><button class="btn blue" onclick="saveLadderSlip('+p.target+')">Save slip</button></div>';
  h+='<p class="dim small">Result will be posted here and on Track Record after the games finish — win or cut, nothing is hidden.</p></section>';
  return h}
 function picks(){
@@ -1061,7 +1077,7 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   legs.map(function(l){var idx=S.my.indexOf(l);
    return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:(legProb(l)<0.70?'<div class="red" style="margin-top:6px">RISKY — estimated chance '+Math.round(legProb(l)*100)+'% (under 70%). Consider removing it.</div>':'<div class="dim small" style="margin-top:6px">Safer zone — estimated chance '+Math.round(legProb(l)*100)+'%.</div>')+'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
   (bk().mode==='copy'||bk().mode==='xfamily'?codePanel(null,null,copyStr,false,null,S.my):'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>')+
-  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
+  '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn blue" onclick="saveCurrentSlip()">Save slip</button><button class="btn" onclick="compare4Go(\'my\')">Compare 4 bookies</button><button class="btn" onclick="slipImageFor(S.my,\'My slip\',\'\')">Share image</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
  return h}
 var auditSeq=0;
 function runAudit(){var v=$("dcode").value;S.doc.audit=auditCode(v);if(!S.doc.audit){toast("Paste a code first");render(false);return}
@@ -1113,17 +1129,7 @@ function optimise(){clearLivePanels();if(!S.my.length){toast("My slip is empty")
 function exportSlip(){if(!S.my.length){toast("My slip is empty");return}
  var blob=new Blob([slipText("My slip",S.my,null)],{type:"text/plain"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="oddsvault-slip.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);toast("Slip exported")}
-function slipImage(){if(!S.my.length){toast("My slip is empty");return}
- var c=document.createElement("canvas");c.width=800;c.height=220+S.my.length*54;
- var x=c.getContext("2d");x.fillStyle="#05070d";x.fillRect(0,0,c.width,c.height);
- x.fillStyle="#2f7bff";x.fillRect(0,0,c.width,8);x.fillStyle="#f7fafd";
- x.font="800 40px sans-serif";x.fillText("OddsVault slip",36,64);try{var li=new Image();li.onload=function(){x.drawImage(li,650,16,114,76);var a=document.createElement("a");a.download="oddsvault-slip.png";a.href=c.toDataURL("image/png");a.click()};li.onerror=function(){var a=document.createElement("a");a.download="oddsvault-slip.png";a.href=c.toDataURL("image/png");a.click()};li.src="data:image/webp;base64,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"}catch(e){}
- x.font="24px sans-serif";x.fillStyle="#b9c8e2";
- x.fillText(S.my.length+" legs · "+fmtO(combined(S.my))+" odds · est. chance "+pct(estProb(S.my)),36,104);
- x.fillStyle="#f7fafd";x.font="22px sans-serif";
- S.my.forEach(function(l,i){x.fillText((i+1)+". "+l.home+" vs "+l.away+" — "+l.sel+" @ "+l.odds.toFixed(2),36,152+i*54)});
- x.fillStyle="#f0b35e";x.font="20px sans-serif";x.fillText("Research, not a guarantee. 18+. Bet responsibly.",36,c.height-28);
- toast("Slip image downloaded")}
+function slipImage(){slipImageFor(S.my,"My slip","")}
 function manualAdd(){clearLivePanels();var match=$("mh").value.trim(),odds=parseFloat($("mo").value);
  if(!match||!(odds>1)||odds>=1000){toast("Enter a match and odds above 1.00");return}
  var parts=match.split(/\s+vs\.?\s+/i);
@@ -1143,44 +1149,53 @@ function clearSlip(){clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(fals
 function toolCard(id,title,desc,fields){return '<section class="card"><h3>'+title+'</h3><p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'"></div></section>'}
 function num(id,label,val,step){return '<label class="f" for="'+id+'">'+label+'</label><input type="number" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="calcAll()">'}
 function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" id="'+id+'" value="'+val+'" oninput="calcAll()">'}
-/* Compare bookies: real live SportyBet vs MSport prices via booking-code read-back.
-   Other bookies have no public live odds feed we can honestly use, so copy-slip only. */
+/* Compare 4 real-code bookies live. */
 function compareCard(){
- var opts=LADDER.map(function(p){return '<option value="'+p.target+'">Today\'s '+p.target+' odds pick ('+p.code+' / '+p.mscode+')</option>'}).join("");
- return '<section class="card" id="compare"><h3>Compare bookies — SportyBet vs MSport, live</h3>'+
- '<p class="dim">Same games, both bookies\' real prices right now. Higher odds = bigger payout for the same stake. Prices move, so we show the check time.</p>'+
- '<label class="f" for="cmp-pick">Pick to compare</label><select id="cmp-pick">'+opts+'</select>'+
+ var opts=LADDER.map(function(p){return '<option value="'+p.target+'">Today\'s '+p.target+' odds pick</option>'}).join("");
+ return '<section class="card" id="compare"><h3>Compare 4 real-code bookies — live</h3>'+
+ '<p class="dim">Same games, four real prices: <strong>SportyBet, MSport, Paripesa, 22Bet</strong>. Higher combined odds = bigger payout for same stake. We mint/read real codes and show unmatched legs honestly.</p>'+
+ '<label class="f" for="cmp-source">Slip to compare</label><select id="cmp-source" onchange="S.cmpSource=this.value">'+
+ '<option value="ladder">Today\'s pick below</option><option value="builder">Builder slip</option><option value="my">My current slip</option></select>'+
+ '<label class="f" for="cmp-pick">Today\'s pick</label><select id="cmp-pick" onchange="S.cmpTarget=+this.value">'+opts+'</select>'+
  '<div class="row" style="margin-top:10px"><button class="btn blue" onclick="comparePick()">Compare live prices</button></div>'+
- '<div id="cmp-out" style="margin-top:10px"><p class="dim small">Tap Compare — we read both real booking codes live and line the prices up game by game.</p></div>'+
- '<p class="dim small"><strong>Why only these two?</strong> SportyBet and MSport let us read real codes and prices. 1xBet, Bet9ja, BetKing and the other bookies do not give us a live price feed we can trust, so we will not invent or copy stale prices for them — for those, use Copy slip and check the price in their app before you stake.</p></section>'}
-function compareGo(target){S.cmpTarget=target;go('tools');setTimeout(function(){var el=$("cmp-pick");if(el)el.value=String(target);comparePick()},60)}
+ '<div id="cmp-out" style="margin-top:10px"><p class="dim small">Tap Compare — prices and codes are checked live. Other bookies stay copy-slip; we will not invent prices for them.</p></div></section>'}
+function compareGo(target){compare4Go("ladder",target)}
 var cmpSeq=0;
 function comparePick(){
- var seq=++cmpSeq;
- var sel=$("cmp-pick");var target=sel?+sel.value:(S.cmpTarget||5);
- var p=LADDER.filter(function(x){return x.target===target})[0]||LADDER[0];
- var out=$("cmp-out");if(!out)return;
+ var seq=++cmpSeq,out=$("cmp-out");if(!out)return;
  function set(html){out.innerHTML=html;S.livePanels["cmp-out"]=html}
- set('<p class="dim">Reading both codes live…</p>');
- function read(bm,code){return fetch("/api/read-code?bookmaker="+bm+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
- Promise.all([read("sportybet",p.code),read("msport",p.mscode)]).then(function(rs){
+ var src=compareLegsSource(),legs=src.legs||[];
+ if(!legs.length){set('<p class="dim">No legs to compare yet. Build a slip first, add games to My slip, or choose today\'s pick.</p>');return}
+ set('<p class="dim">Checking SportyBet, MSport, Paripesa and 22Bet live…</p>');
+ var names=["SportyBet","MSport","Paripesa","22Bet"];
+ Promise.all(names.map(function(n){return mintForBookie(n,legs,src.ladder).catch(function(){return{bookie:n,ok:false,error:"Service unreachable"}})}))
+ .then(function(rs){
   if(seq!==cmpSeq)return;
-  var sp=rs[0],ms=rs[1];
-  if(!sp.ok||!ms.ok){set('<p class="dim">Could not read '+(!sp.ok&&!ms.ok?"either code":sp.ok?"the MSport code":"the SportyBet code")+' live right now ('+esc((!sp.ok?sp:ms).error||"service error")+'). No stale prices shown — try again in a minute, or check in the bookie app.</p>');return}
-  if(sp.legs.length!==ms.legs.length){set('<p class="dim">The two codes do not contain the same number of games right now, so a fair price comparison is not possible. No verdict shown.</p>');return}
-  var msBy={};ms.legs.forEach(function(l){msBy[l.eventId]=l});
-  var rows=sp.legs.map(function(l){var m=msBy[l.eventId];var so=l.odds,mo=m?m.odds:null;
-   var sb=mo&&so>mo,mb=mo&&mo>so;
-   return '<tr><td><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><br><span class="dim">Backing: '+esc(backingText(l))+'</span></td><td class="num'+(sb?" best":"")+'">'+(so?so.toFixed(2):"—")+(sb?" ✓":"")+'</td><td class="num'+(mb?" best":"")+'">'+(mo?mo.toFixed(2):"not offered")+(mb?" ✓":"")+'</td></tr>'}).join("");
-  var sc=sp.combinedOdds,mc=ms.combinedOdds;
-  var verdict=sc&&mc?(Math.abs(sc-mc)<0.01?"Both bookies pay about the same for this pick right now.":(mc>sc?"<strong>MSport pays more</strong> for this pick right now ("+fmtO(mc)+" vs "+fmtO(sc)+" combined).":"<strong>SportyBet pays more</strong> for this pick right now ("+fmtO(sc)+" vs "+fmtO(mc)+" combined).")):"";
-  var fetched=[sp.fetchedAt,ms.fetchedAt].filter(Boolean).sort()[0];
-  var when=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(fetched?new Date(fetched):new Date());
-  set('<p>'+verdict+'</p><div class="cmpwrap"><table class="cmptable"><thead><tr><th>Game</th><th class="num">SportyBet<br>'+esc(p.code)+'</th><th class="num">MSport<br>'+esc(p.mscode)+'</th></tr></thead><tbody>'+rows+
-   '<tr><td><strong>Combined odds</strong></td><td class="num'+(sc&&mc&&sc>mc?" best":"")+'"><strong>'+(sc?fmtO(sc):"—")+'</strong></td><td class="num'+(sc&&mc&&mc>sc?" best":"")+'"><strong>'+(mc?fmtO(mc):"—")+'</strong></td></tr>'+
-   '<tr><td>₦100 returns if it lands</td><td class="num">'+(sc?money(100*sc):"—")+'</td><td class="num">'+(mc?money(100*mc):"—")+'</td></tr></tbody></table></div>'+
-   '<p class="dim small">Prices fetched '+when+' WAT (may be cached up to a minute). ✓ = better price for that game. Odds can move before you load a code — always confirm in the bookie app. Higher odds do not make the pick more likely to win.</p>');
- }).catch(function(){if(seq===cmpSeq)set('<p class="dim">Compare service unreachable right now. No stale prices shown — try again shortly.</p>')});
+  var priced=rs.filter(function(r){return r.ok&&r.combined});
+  var best=priced.slice().sort(function(a,b){return b.combined-a.combined})[0];
+  var when=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date());
+  var head=best?'<p><strong>'+esc(best.bookie)+' pays most</strong> for '+esc(src.title)+' right now: '+fmtO(best.combined)+' combined ('+money(100*best.combined)+' from ₦100).</p>'
+   :'<p>No bookie returned a complete live price right now. No stale prices shown.</p>';
+  var rows=legs.map(function(l,i){
+   var cells=rs.map(function(r){
+    var leg=(r.legs||[]).filter(function(x){return x.eventId===l.eventId})[0]||(r.legs||[])[i];
+    var odds=leg&&leg.odds?+leg.odds:null;
+    var isBest=odds&&rs.every(function(x){var xl=(x.legs||[]).filter(function(y){return y.eventId===l.eventId})[0]||(x.legs||[])[i];return !xl||!xl.odds||odds>=+xl.odds});
+    return '<td class="num'+(isBest?" best":"")+'">'+(odds?odds.toFixed(2)+(isBest?" ✓":""):"—")+"</td>"}).join("");
+   return '<tr><td><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><br><span class="dim">Backing: '+esc(backingText(l))+"</span></td>"+cells+"</tr>"}).join("");
+  var combRow='<tr><td><strong>Combined odds</strong></td>'+rs.map(function(r){
+   return '<td class="num'+(best&&r.bookie===best.bookie?" best":"")+'"><strong>'+(r.ok&&r.combined?fmtO(r.combined):"—")+"</strong></td>"}).join("")+"</tr>";
+  var retRow='<tr><td>₦100 returns</td>'+rs.map(function(r){
+   return '<td class="num">'+(r.ok&&r.combined?money(100*r.combined):"—")+"</td>"}).join("")+"</tr>";
+  var codeRow='<tr><td>Real code</td>'+rs.map(function(r){
+   return '<td class="num">'+(r.ok&&r.code?'<strong>'+esc(r.code)+'</strong><br><button class="btn" onclick="copyText('+jsq(r.code)+',\'Code copied\')">Copy</button>'+(r.shareUrl?' <a class="btn" target="_blank" rel="noopener" href="'+esc(r.shareUrl)+'">Load</a>':''):"—")+"</td>"}).join("")+"</tr>";
+  var errors=rs.filter(function(r){return !r.ok}).map(function(r){
+   return '<p class="dim small"><strong>'+esc(r.bookie)+':</strong> '+esc(r.error||"Could not match every leg live.")+" Copy slip still works.</p>"}).join("");
+  set(head+'<div class="cmpwrap"><table class="cmptable"><thead><tr><th>Game</th>'+names.map(function(n){return '<th class="num">'+n+"</th>"}).join("")+
+   "</tr></thead><tbody>"+rows+combRow+retRow+codeRow+"</tbody></table></div>"+errors+
+   '<p class="dim small">Checked '+when+' WAT. ✓ = best price for that game. Odds move before loading — confirm in bookie app. Higher odds do not make pick more likely.</p>');
+  if(best&&best.code)saveSlip(src.title,legs,best.code,best.bookie,true);
+ }).catch(function(){if(seq===cmpSeq)set('<p class="dim">Compare service unreachable right now. No stale prices shown.</p>')});
 }
 
 function tools(){
@@ -1353,11 +1368,13 @@ function guide(){
    "<strong>Honest results:</strong> picks are posted before kickoff and never edited or deleted after. Results count every pick, wins and cuts, so the record cannot be made to look better than it is.",
    "<strong>Sample size:</strong> judge over 100+ settled picks. One big win proves nothing.",
    "<strong>No bet is a pick.</strong> If no price passes, skipping protects your money better than forcing a slip."]],
-  ["accuracy","14. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
+  ["upgrade","14. Live, My Slips, search and favourites","Track games live, save slips, compare four real-code bookies, and find anything fast.","Open My Slips","myslips",
+   ["<strong>Live scores</strong> shows in-play games. Saved/published legs turn green when winning and red when cut; markets score alone cannot judge say check bookie.","<strong>My Slips</strong> saves slips on this device, copies codes, shares a slip image, and lets you mark entered/cut yourself.","<strong>Compare 4 bookies</strong> checks SportyBet, MSport, Paripesa and 22Bet live prices and codes. Unmatched legs are shown honestly.","<strong>Search</strong> finds teams, leagues, markets and pages. <strong>Favourites</strong> star teams/leagues; push alerts are entered-only, never cut/lost.","<strong>Install</strong> OddsVault to your home screen. iPhone: Share, then Add to Home Screen."]],
+   ["accuracy","15. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
   ["Check <strong>kickoff time</strong> - codes die at first kickoff. Build close to the games when you can.","Check <strong>odds in your bookie</strong> after loading. If odds dropped a lot, skip or rebuild.","Prefer <strong>fewer, stronger games</strong>. Every extra game cuts the chance.","One pick per match, always. Avoid correct score and first scorer - pure lottery.","Read <strong>estimated chance</strong> before payout. If chance looks too small for the stake, reduce stake or skip.","Compare the price at your bookie with other bookies if you can. Never take a much worse price.",
    "Sometimes the best pick is no bet. Quality over quantity.",
    "Stake only what you can afford to lose. Never chase losses. 18+ only."]]];
-var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Research first, code in one tap — and the honest maths behind every slip, in thirteen short steps.</p></section>';
+var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Research first, code in one tap — and the honest maths behind every slip, in fifteen short steps.</p></section>';
  h+='<section class="hero" style="text-align:center"><img class="logofull" width="800" height="486" src="data:image/webp;base64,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" alt="OddsVault logo" loading="lazy"><p class="dim" style="margin:0">Research first. Code in one tap.</p></section>';
  h+='<div class="rail">'+secs.map(function(s){return '<a class="chip" href="#guide" onclick="document.getElementById(\'g-'+s[0]+'\').scrollIntoView({behavior:\'auto\'});return false">'+s[1].split(". ")[1]+"</a>"}).join("")+"</div>";
  h+=secs.map(function(s){
@@ -1367,6 +1384,301 @@ var h='<section class="hero"><h2>How to use OddsVault</h2><p style="color:var(--
  h+='<section class="panel"><h3>The honest note</h3><p class="dim">OddsVault is research and probability maths. It is not a guarantee, and no slip here is "sure". Most long-odds slips lose — the estimated chance on every card tells you roughly how often. Bet only what you can afford to lose, never chase losses, and never stake rent money. 18+.</p></section>';
  h+='<button class="btn blue full" onclick="go(\'home\')">Back to today\'s slips</button>';
  return h}
+/* ---- 9/10 upgrade pack: live, my slips, search, favourites, install ---- */
+var ovLiveScores=null,ovLiveScoresAt=0,ovInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ovInstallPrompt=e;if(S.tab==="home"||S.tab==="myslips")render(false)});
+function savedSlips(){return lsArr("ov-saved-slips").filter(function(s){return s&&Array.isArray(s.legs)&&s.legs.length})}
+function storeSavedSlips(a){lsSet("ov-saved-slips",JSON.stringify(a.slice(0,50)))}
+function saveSlip(title,legs,code,bookie,quiet){
+ legs=(legs||[]).filter(validLeg).map(function(l){return cleanLeg(Object.assign({},l))});
+ if(!legs.length){if(!quiet)toast("No legs to save");return null}
+ var a=savedSlips(),key=(code||"")+"|"+legs.map(function(l){return l.eventId+"|"+l.marketId+"|"+l.outcomeId}).join(",");
+ var old=a.filter(function(s){return s.key===key})[0];
+ if(old){if(code&&!old.code){old.code=code;old.bookie=bookie||old.bookie;storeSavedSlips(a)}if(!quiet)toast("Already in My Slips");return old}
+ var s={id:"s"+Date.now()+Math.floor(Math.random()*9999),key:key,title:title||"My slip",legs:legs,code:code||"",bookie:bookie||S.bookie,created:Date.now(),manualStatus:""};
+ a.unshift(s);storeSavedSlips(a);if(!quiet)toast("Saved to My Slips");return s}
+function saveCurrentSlip(){saveSlip("My slip",S.my,"",S.bookie);render(false)}
+function saveBuilderSlip(){if(S.b.result&&S.b.result.legs)saveSlip("Builder slip",S.b.result.legs,S.b.result.code||"",S.bookie);render(false)}
+function saveLadderSlip(target){var p=LADDER.filter(function(x){return x.target===target})[0];if(p)saveSlip("Today's "+target+" odds pick",ladderLegs(p),p.code,"SportyBet");render(false)}
+function deleteSavedSlip(id){storeSavedSlips(savedSlips().filter(function(s){return s.id!==id}));render(false);toast("Slip deleted")}
+function setSavedStatus(id,v){var a=savedSlips();a.forEach(function(s){if(s.id===id)s.manualStatus=v});storeSavedSlips(a);render(false)}
+function loadSavedSlip(id){var s=savedSlips().filter(function(x){return x.id===id})[0];if(!s)return;S.my=s.legs.slice();saveMy();go("doctor")}
+function nameScore(a,b){function tok(x){return String(x||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").filter(function(w){return w.length>2&&["the","and","fc","cf","sc"].indexOf(w)<0})}
+ var A=tok(a),B=tok(b);if(!A.length||!B.length)return 0;
+ var hit=A.filter(function(w){return B.indexOf(w)>=0}).length;return hit/Math.max(A.length,B.length)}
+function scoreForLeg(l){
+ if(!ovLiveScores||!ovLiveScores.scores)return null;
+ var exact=ovLiveScores.scores.filter(function(x){return x.eventId===l.eventId})[0];if(exact)return exact;
+ var best=null,bs=0;
+ ovLiveScores.scores.forEach(function(x){
+  var sc=Math.min(nameScore(x.home,l.home),nameScore(x.away,l.away));
+  if(l.kickoff&&x.kickoff&&Math.abs(x.kickoff-l.kickoff)>36*3600*1000)sc=0;
+  if(sc>bs){bs=sc;best=x}});
+ return bs>=0.5?best:null}
+function legLiveStatus(l){
+ var sc=scoreForLeg(l);if(!sc||sc.homeScore==null||sc.awayScore==null)return{state:"pending",label:"Pending",score:sc};
+ var h=+sc.homeScore,a=+sc.awayScore,fin=!!sc.finished,total=h+a;
+ var market=String(l.market||"").toLowerCase(),sel=String(l.sel||"").toLowerCase().trim(),spec=String(l.specifier||"");
+ function done(win){return{state:fin?(win?"won":"lost"):(win?"winning":"losing"),label:fin?(win?"Entered ✓":"Cut ✗"):(win?"Winning now":"Losing now"),score:sc}}
+ function unknown(){return{state:"pending",label:fin?"Finished — check bookie":"Live — check bookie",score:sc}}
+ var lineM=spec.match(/total=([\d.]+)/)||sel.match(/([\d]+(?:\.5)?)\b/)||market.match(/([\d]+(?:\.5)?)\b/);
+ var line=lineM?+lineM[1]:null;
+ if(/both teams|btts|gg\/ng/.test(market)){
+   var both=h>0&&a>0;
+   if(sel.indexOf("yes")===0||sel==="gg")return both?done(true):(fin?done(false):{state:"pending",label:"Needs both to score",score:sc});
+   if(sel.indexOf("no")===0||sel==="ng")return both?done(false):(fin?done(true):{state:"winning",label:"Winning now",score:sc});
+ }
+ if(/clean sheet/.test(market)){
+   var homeSide=sel.indexOf("home")>=0||sel.indexOf(String(l.home).toLowerCase())>=0;
+   var conceded=homeSide?a:h;return conceded>0?done(false):(fin?done(true):{state:"winning",label:"Winning now",score:sc});
+ }
+ if((sel.indexOf("over")===0||sel.indexOf("under")===0)&&line!=null&&!/corner|card|half|quarter|set|period/.test(market)){
+   var teamTotal=/team|home|away/.test(market)&&!/total goals|total points|over\/under/.test(market);
+   var val=total;
+   if(teamTotal||String(l.marketId)==="19"||String(l.marketId)==="20")val=(/away/.test(market)||String(l.marketId)==="20")?a:h;
+   if(val===line)return{state:fin?"void":"pending",label:fin?"Push / void":"On the line",score:sc};
+   return done(sel.indexOf("over")===0?val>line:val<line);
+ }
+ if(/double chance/.test(market)||["home or draw","draw or away","home or away"].indexOf(sel)>=0){
+   if(sel.indexOf("home")>=0&&sel.indexOf("draw")>=0)return done(h>=a);
+   if(sel.indexOf("draw")>=0&&sel.indexOf("away")>=0)return done(a>=h);
+   if(sel.indexOf("home")>=0&&sel.indexOf("away")>=0)return fin?done(h!==a):{state:h!==a?"winning":"losing",label:h!==a?"Winning now":"Losing now",score:sc};
+ }
+ if(/draw no bet|dnb/.test(market)){
+   if(h===a)return{state:fin?"void":"pending",label:fin?"Void — stake back":"Level now",score:sc};
+   return done(sel.indexOf("away")>=0||sel==="2"?a>h:h>a);
+ }
+ if(market==="1x2"||/winner|full time result|match result/.test(market)||["home","away","draw","x","1","2","3"].indexOf(sel)>=0){
+   if(sel==="draw"||sel==="x"||sel==="2"&&market==="1x2")return done(h===a);
+   if(sel==="away"||sel==="2"||sel===String(l.away).toLowerCase())return done(a>h);
+   if(sel==="home"||sel==="1"||sel===String(l.home).toLowerCase())return done(h>a);
+ }
+ return unknown()}
+function slipLiveStatus(s){
+ if(s.manualStatus)return{state:s.manualStatus,label:s.manualStatus==="won"?"Entered ✓":s.manualStatus==="lost"?"Cut ✗":"Pending"};
+ var st=s.legs.map(legLiveStatus);
+ if(st.some(function(x){return x.state==="lost"}))return{state:"lost",label:"Cut ✗"};
+ if(st.every(function(x){return x.state==="won"||x.state==="void"}))return{state:"won",label:"Entered ✓"};
+ if(st.some(function(x){return x.state==="winning"||x.state==="losing"}))return{state:"live",label:"Live now"};
+ return{state:"pending",label:"Pending"}}
+function statusTag(st){var c=st.state==="won"?"solid":"";return '<span class="tag '+c+' status-'+st.state+'">'+esc(st.label)+"</span>"}
+function trackedLegRows(legs){
+ return legs.map(function(l){var st=legLiveStatus(l),sc=st.score;
+  return '<div class="trackrow status-'+st.state+'"><div class="grow"><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><div class="dim small">Backing: '+esc(backingText(l))+' @ '+l.odds.toFixed(2)+'</div></div>'+
+  '<div class="scorebox"><b>'+(sc&&sc.homeScore!=null?sc.homeScore+" - "+sc.awayScore:"—")+'</b><span>'+esc(sc?(sc.minuteLabel||sc.status||""):"Not started")+'</span></div>'+statusTag(st)+"</div>"}).join("")}
+function fetchLiveScores(force){
+ var sport=S.liveSport||"football";
+ if(!force&&ovLiveScores&&ovLiveScores.sport===sport&&Date.now()-ovLiveScoresAt<45000)return;
+ if(ovLiveScores==="loading")return;
+ var prev=ovLiveScores;ovLiveScores="loading";
+ fetch("/api/live?sport="+encodeURIComponent(sport)).then(function(r){return r.json()}).then(function(d){
+  ovLiveScores=d.ok?d:"error";ovLiveScoresAt=Date.now();
+  if(S.tab==="live"||S.tab==="myslips")render(false);else markDirty();
+ }).catch(function(){ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
+function setLiveSport(v){S.liveSport=v;ovLiveScores=null;render(false);fetchLiveScores(true)}
+function live(){
+ fetchLiveScores(false);
+ var sports=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"]];
+ var h='<div class="label">Live scores</div><h2 class="screen">Live now</h2><p class="sub">Scores and minutes from the ESPN public scoreboard — major leagues covered best; small leagues may be missing. Your saved and published legs turn green when winning and red when cut. If a market cannot be judged from the score, we say check bookie — never guess.</p>';
+ h+='<div class="rail">'+sports.map(function(sp){return '<button class="chip'+((S.liveSport||"football")===sp[0]?" on":"")+'" onclick="setLiveSport(\''+sp[0]+'\')">'+sp[1]+"</button>"}).join("")+'</div>';
+ h+='<div class="row"><button class="btn blue" onclick="fetchLiveScores(true)">Refresh scores</button><span class="dim small">'+(ovLiveScores&&ovLiveScores.fetchedAt?"Updated "+kick(Date.parse(ovLiveScores.fetchedAt)):"")+"</span></div>";
+ var tracked=[];
+ LADDER.forEach(function(p){tracked.push({title:"Today's "+p.target+" odds pick",legs:ladderLegs(p),code:p.code,manualStatus:""})});
+ savedSlips().forEach(function(s){tracked.push(s)});
+ if(S.my.length)tracked.push({title:"My current slip",legs:S.my,code:"",manualStatus:""});
+ var liveTracked=tracked.filter(function(s){return s.legs.some(function(l){var sc=scoreForLeg(l);return sc&&(sc.live||sc.finished)})});
+ if(liveTracked.length)h+='<section class="card"><h3>Your legs live</h3>'+liveTracked.map(function(s){return '<h4>'+esc(s.title)+' '+statusTag(slipLiveStatus(s))+"</h4>"+trackedLegRows(s.legs)}).join("")+"</section>";
+ if(ovLiveScores==="loading"||!ovLiveScores)h+='<section class="card"><h3>Loading live scores…</h3><p class="dim">Checking the live score feed.</p></section>';
+ else if(ovLiveScores==="error")h+='<section class="card"><h3>Live scores unavailable right now</h3><p class="dim">The live score feed did not answer. Your slips are still saved — tap Refresh in a minute. We will not invent scores.</p></section>';
+ else if(!ovLiveScores.scores||!ovLiveScores.scores.length)h+='<section class="card"><h3>No live games right now</h3><p class="dim">'+esc(ovLiveScores.note||"Nothing is in play for this sport at this moment. Check Matches for upcoming games.")+'</p></section>';
+ else{
+  var groups={},order=[];
+  ovLiveScores.scores.forEach(function(sc){var t=(sc.country?sc.country+" · ":"")+(sc.league||"Live");if(!groups[t]){groups[t]=[];order.push(t)}groups[t].push(sc)});
+  order.forEach(function(t){
+   h+='<div class="fxhead"><h3>'+esc(t)+'</h3><span class="fxmeta">'+groups[t].length+' live</span></div><section class="card">'+
+   groups[t].map(function(sc){
+    return '<div class="liverow"><div class="grow"><div class="teams">'+crest(sc.home,20)+'<span class="tname">'+esc(sc.home)+'</span><span class="vs">vs</span>'+crest(sc.away,20)+'<span class="tname">'+esc(sc.away)+'</span></div>'+
+    '<div class="dim small">'+esc(sc.minuteLabel||sc.status||"Live")+(sc.period?" · "+esc(sc.period):"")+"</div></div>"+
+    '<div class="scorebox big"><b>'+(sc.homeScore==null?"—":sc.homeScore+" - "+sc.awayScore)+'</b><span>'+(sc.finished?"Finished":"LIVE")+"</span></div>"+
+    '<button class="star'+(S.favs.indexOf(sc.home)>=0?" on":"")+'" aria-label="Favourite '+esc(sc.home)+'" onclick="toggleFav('+jsq(sc.home)+')">'+(S.favs.indexOf(sc.home)>=0?"★":"☆")+"</button></div>"}).join("")+"</section>"});
+ }
+ return h+mySlipBar()}
+function slipImageFor(legs,title,code){
+ legs=(legs||[]).filter(validLeg);if(!legs.length){toast("No legs for image");return}
+ var c=document.createElement("canvas");c.width=900;c.height=Math.max(420,300+legs.length*58);
+ var x=c.getContext("2d");x.fillStyle="#05070d";x.fillRect(0,0,c.width,c.height);
+ x.fillStyle="#2f7bff";x.fillRect(0,0,c.width,10);x.fillStyle="#f7fafd";
+ x.font="800 42px sans-serif";x.fillText("OddsVault",40,70);
+ x.font="700 28px sans-serif";x.fillText(String(title||"My slip").slice(0,42),40,116);
+ x.font="24px sans-serif";x.fillStyle="#b9c8e2";
+ x.fillText(legs.length+" legs · "+fmtO(combined(legs))+" odds · est. chance "+pct(estProb(legs))+(code?" · Code "+code:""),40,156);
+ x.fillStyle="#f7fafd";x.font="23px sans-serif";
+ legs.forEach(function(l,i){
+  var line=(i+1)+". "+l.home+" vs "+l.away+" — "+backingText(l)+" @ "+l.odds.toFixed(2);
+  while(x.measureText(line).width>820&&line.length>20)line=line.slice(0,-2);
+  x.fillText(line,40,212+i*58)});
+ x.fillStyle="#f0b35e";x.font="21px sans-serif";
+ x.fillText("Research, not a guarantee. 18+. Bet responsibly. oddsvaultng.vercel.app",40,c.height-34);
+ function done(blob){
+  var file=null;try{file=new File([blob],"oddsvault-slip.png",{type:"image/png"})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+   navigator.share({files:[file],title:"OddsVault slip",text:(title||"OddsVault slip")+(code?" — code "+code:"")}).catch(function(){});
+  }else{
+   var a=document.createElement("a");a.download="oddsvault-slip.png";a.href=URL.createObjectURL(blob);a.click();
+   setTimeout(function(){URL.revokeObjectURL(a.href)},2000);toast("Slip image downloaded")}}
+ if(c.toBlob)c.toBlob(done,"image/png");else{var a=document.createElement("a");a.download="oddsvault-slip.png";a.href=c.toDataURL("image/png");a.click()}}
+function shareSavedSlip(id){var s=savedSlips().filter(function(x){return x.id===id})[0];if(s)slipImageFor(s.legs,s.title,s.code)}
+function favouritesCard(){
+ var prefs=alertPrefs();
+ var h='<section class="card"><h3>Favourites & alerts</h3><p class="dim">Star teams and leagues in Matches or Live. Favourites filter your games. Push alerts stay entered-only: daily picks ready and picks that entered — never cut/lost.</p>';
+ h+='<h4>Teams</h4>'+(S.favs.length?'<div class="chips">'+S.favs.map(function(t){return '<button class="chip on" onclick="toggleFav('+jsq(t)+')">'+esc(t)+' ★</button>'}).join("")+"</div>":'<p class="dim small">No favourite teams yet. Tap ☆ beside a team.</p>');
+ h+='<h4>Leagues</h4>'+((S.favLeagues||[]).length?'<div class="chips">'+S.favLeagues.map(function(t){return '<button class="chip on" onclick="toggleFavLeague('+jsq(t)+')">'+esc(t)+' ★</button>'}).join("")+"</div>":'<p class="dim small">No favourite leagues yet. Tap ☆ beside a league in Matches.</p>');
+ h+='<label class="check"><input type="checkbox" '+(prefs.price?"checked":"")+' onchange="setAlertPref(\'price\',this.checked)"> Price-drop alert on this device while OddsVault is open (favourite team odds shorten)</label>';
+ h+='<label class="check"><input type="checkbox" '+(prefs.entered?"checked":"")+' onchange="setAlertPref(\'entered\',this.checked)"> Entered alerts (push, when notifications are on)</label>';
+ h+='<label class="check"><input type="checkbox" '+(prefs.daily?"checked":"")+' onchange="setAlertPref(\'daily\',this.checked)"> Daily picks ready alert (push, when notifications are on)</label>';
+ h+='<div class="row"><button class="btn blue" onclick="S.m.favOnly=true;go(\'matches\')">See favourite games</button><button class="btn" onclick="go(\'live\')">Live favourites</button></div></section>';
+ return h}
+function alertPrefs(){try{var p=JSON.parse(lsGet("ov-alert-prefs")||"null");if(p&&typeof p==="object")return{price:p.price!==false,entered:p.entered!==false,daily:p.daily!==false}}catch(e){}return{price:true,entered:true,daily:true}}
+function setAlertPref(k,v){var p=alertPrefs();p[k]=!!v;lsSet("ov-alert-prefs",JSON.stringify(p));toast("Alert choice saved")}
+function toggleFavLeague(name){
+ S.favLeagues=S.favLeagues||[];var i=S.favLeagues.indexOf(name);
+ if(i>=0)S.favLeagues.splice(i,1);else S.favLeagues.push(name);
+ lsSet("ov-fav-leagues",JSON.stringify(S.favLeagues));
+ if(S.tab==="matches")renderMatchList();else render(false)}
+function checkFavouritePriceAlerts(fixtures){
+ if(!alertPrefs().price||!S.favs.length||!ovOddsSnap)return;
+ var seen={};try{seen=JSON.parse(lsGet("ov-price-alerted")||"{}")}catch(e){}
+ var changed=false;
+ (fixtures||[]).forEach(function(f){
+  if(S.favs.indexOf(f.home)<0&&S.favs.indexOf(f.away)<0)return;
+  var mk=(f.markets||[]).filter(function(m){return ["1","219","186"].indexOf(String(m.id))>=0})[0];if(!mk)return;
+  mk.outcomes.forEach(function(o){
+   var key=f.eventId+"|"+mk.id+"|"+o.id,prev=ovOddsSnap[key];
+   if(prev&&o.odds<prev-0.02&&!seen[key]){
+    seen[key]=Date.now();changed=true;
+    toast("Price drop: "+f.home+" vs "+f.away+" — "+o.desc+" "+prev.toFixed(2)+" → "+o.odds.toFixed(2))}})});
+ if(changed)lsSet("ov-price-alerted",JSON.stringify(seen))}
+function myslips(){
+ fetchLiveScores(false);
+ var a=savedSlips();
+ var h='<div class="label">My Slips</div><h2 class="screen">Saved slips</h2><p class="sub">Saved on this device. Track legs live, copy codes, share a slip image, or mark the result yourself.</p>';
+ h+=installCard();
+ if(S.my.length)h+='<section class="card"><h3>Current slip — '+S.my.length+' legs · '+fmtO(combined(S.my))+' odds</h3>'+trackedLegRows(S.my)+
+  '<div class="row"><button class="btn blue" onclick="saveCurrentSlip()">Save this slip</button><button class="btn" onclick="slipImageFor(S.my,\'My slip\',\'\')">Share image</button><button class="btn" onclick="go(\'doctor\')">Open in Doctor</button></div></section>';
+ if(!a.length)h+='<section class="card"><h3>No saved slips yet</h3><p class="dim">Build a slip or open today\'s picks, then tap Save slip. Generated codes save here automatically.</p><div class="row"><button class="btn blue" onclick="go(\'picks\')">Today\'s picks</button><button class="btn" onclick="go(\'builder\')">Builder</button></div></section>';
+ h+=a.map(function(s){
+  var st=slipLiveStatus(s);
+  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(s.title)+"</h3>"+statusTag(st)+"</div>"+
+  '<p class="dim small">'+s.legs.length+' legs · '+fmtO(combined(s.legs))+' combined · est. chance '+pct(estProb(s.legs))+' · saved '+kick(s.created)+(s.bookie?" · "+esc(s.bookie):"")+"</p>"+
+  trackedLegRows(s.legs)+
+  (s.code?'<div class="panel"><div class="dim small">Booking code</div><div class="code">'+esc(s.code)+'</div></div>':"")+
+  '<div class="row"><button class="btn blue" onclick="loadSavedSlip(\''+s.id+'\')">Load slip</button>'+
+  (s.code?'<button class="btn" onclick="copyText('+jsq(s.code)+',\'Code copied\')">Copy code</button>':"")+
+  '<button class="btn" onclick="shareSavedSlip(\''+s.id+'\')">Share image</button>'+
+  '<button class="btn" data-copy="'+esc(slipText(s.title,s.legs,s.code))+'">Copy slip text</button>'+
+  '<button class="btn" onclick="deleteSavedSlip(\''+s.id+'\')">Delete</button></div>'+
+  '<label class="f">Mark result yourself</label><div class="row">'+
+  [["","Auto"],["won","Entered"],["lost","Cut"],["pending","Pending"]].map(function(o){
+   return '<button class="chip'+((s.manualStatus||"")===o[0]?" on":"")+'" onclick="setSavedStatus(\''+s.id+'\',\''+o[0]+'\')">'+o[1]+"</button>"}).join("")+
+  "</div></section>"}).join("");
+ h+=favouritesCard()+notifyCard();
+ return h}
+function isStandalone(){return window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent||"")}
+function installCard(){
+ if(isStandalone()||lsGet("ov-install-dismiss")==="1")return"";
+ var ios=isIOS();
+ return '<section class="card installcard"><div class="row"><div class="grow"><h3 style="margin:0">Install OddsVault</h3><p class="dim" style="margin:6px 0 0">'+
+ (ios?"On iPhone: tap Share, then <strong>Add to Home Screen</strong>. Open OddsVault from the new icon — notifications work from there.":
+  ovInstallPrompt?"Add OddsVault to your home screen for one-tap access, like a real app.":
+  "Add OddsVault to your home screen from your browser menu for one-tap access, like a real app.")+
+ '</p></div><button class="circle" aria-label="Dismiss install prompt" onclick="dismissInstall()">×</button></div>'+
+ (!ios&&ovInstallPrompt?'<button class="btn blue" style="margin-top:10px" onclick="installApp()">Install app</button>':"")+"</section>"}
+function dismissInstall(){lsSet("ov-install-dismiss","1");render(false)}
+function installApp(){
+ if(!ovInstallPrompt){toast("Use your browser menu: Add to Home Screen");return}
+ ovInstallPrompt.prompt();
+ if(ovInstallPrompt.userChoice)ovInstallPrompt.userChoice.then(function(r){
+  if(r&&r.outcome==="accepted")lsSet("ov-install-dismiss","1");
+  ovInstallPrompt=null;render(false)})}
+function onboardingCard(){
+ if(lsGet("ov-onboarded")==="1")return"";
+ return '<section class="card onboard"><div class="row"><h3 class="grow" style="margin:0">Start in 30 seconds</h3><button class="circle" aria-label="Dismiss" onclick="dismissOnboarding()">×</button></div>'+
+ '<div class="step"><div class="stepn">1</div><div><strong>Pick safest first</strong><p class="dim" style="margin:4px 0 0">Open 1.5 or 2 odds picks. Read estimated chance before payout.</p></div></div>'+
+ '<div class="step"><div class="stepn">2</div><div><strong>Copy the real code</strong><p class="dim" style="margin:4px 0 0">SportyBet, MSport, Paripesa and 22Bet codes are real and verified.</p></div></div>'+
+ '<div class="step"><div class="stepn">3</div><div><strong>Paste, check, stake small</strong><p class="dim" style="margin:4px 0 0">Check every game in your bookie. No pick is sure.</p></div></div>'+
+ '<div class="row"><button class="btn blue" onclick="dismissOnboarding();go(\'picks\')">See safest picks</button><button class="btn" onclick="dismissOnboarding()">Got it</button></div></section>'}
+function dismissOnboarding(){lsSet("ov-onboarded","1");if(S.tab==="home")render(false)}
+function normQ(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function searchPage(){
+ var q=S.searchQ||"",nq=normQ(q.trim());
+ var h='<div class="label">Search</div><h2 class="screen">Search OddsVault</h2><p class="sub">Team, league, market or page. Results open in the right place.</p>';
+ h+='<input type="search" id="gq" placeholder="Search team, league, market…" value="'+esc(q)+'" aria-label="Search OddsVault" oninput="S.searchQ=this.value;renderSearchResults()">';
+ h+='<div id="search-results"></div>';
+ return h}
+function renderSearchResults(){
+ var el=$("search-results");if(!el)return;
+ var q=normQ((S.searchQ||"").trim());
+ if(q.length<2){el.innerHTML='<section class="card"><h3>Try a team or league</h3><p class="dim">Examples: Arsenal, Premier League, Over 2.5, darts, safest, live, my slips.</p><div class="chips">'+
+  ["Arsenal","Premier League","Over 2.5","Safest","Live","My Slips"].map(function(x){return '<button class="chip" onclick="S.searchQ='+jsq(x)+';var i=document.getElementById(\'gq\');if(i)i.value='+jsq(x)+';renderSearchResults()">'+x+"</button>"}).join("")+"</div></section>";return}
+ var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Safest picks"],["doctor","Slip Doctor"],["tools","Tools — compare bookies and calculators"],["record","Track Record — today only"],["guide","Guide — how to use OddsVault"]];
+ var pageHits=pages.filter(function(p){return normQ(p[1]).indexOf(q)>=0});
+ var poolHits=POOL.filter(function(l){return normQ(l.home+" "+l.away+" "+l.league+" "+l.market+" "+backingText(l)).indexOf(q)>=0}).slice(0,20);
+ var fixHits=[];
+ if(ovLiveFixtures&&ovLiveFixtures.fixtures)fixHits=ovLiveFixtures.fixtures.filter(function(f){
+  return normQ(f.home+" "+f.away+" "+leagueTitle(f)+" "+(f.markets||[]).map(function(m){return m.desc}).join(" ")).indexOf(q)>=0}).slice(0,30);
+ var marketNames={};
+ POOL.forEach(function(l){marketNames[l.market]=1});
+ if(ovLiveFixtures&&ovLiveFixtures.fixtures)ovLiveFixtures.fixtures.forEach(function(f){(f.markets||[]).forEach(function(m){marketNames[m.desc]=1})});
+ var marketHits=Object.keys(marketNames).filter(function(m){return normQ(m).indexOf(q)>=0}).slice(0,20);
+ var h="";
+ if(pageHits.length)h+='<section class="card"><h3>Pages</h3><div class="grid2">'+pageHits.map(function(p){return '<button class="menuitem" onclick="go(\''+p[0]+'\')">'+esc(p[1])+"</button>"}).join("")+"</div></section>";
+ if(poolHits.length)h+='<section class="card"><h3>Researched picks</h3>'+poolHits.map(function(l){return pickRow(l,{be:true})}).join("")+"</section>";
+ if(fixHits.length)h+='<section class="card"><h3>Fixtures</h3>'+fixHits.map(function(f){
+   return '<div class="trackrow"><div class="grow"><strong>'+esc(f.home)+' vs '+esc(f.away)+'</strong><div class="dim small">'+esc(leagueTitle(f))+' · '+kick(f.kickoff)+'</div></div><button class="btn" onclick="openSearchFixture('+jsq(f.home)+')">Open</button></div>'}).join("")+"</section>";
+ if(marketHits.length)h+='<section class="card"><h3>Markets</h3><div class="chips">'+marketHits.map(function(m){return '<button class="chip" onclick="openSearchFixture('+jsq(m)+')">'+esc(m)+"</button>"}).join("")+'</div><p class="dim small">Open Matches, expand a game, then search this market inside More markets.</p></section>';
+ if(!h)h='<section class="card"><h3>No results</h3><p class="dim">Try a shorter team or league name. Live fixtures load in Matches first for the widest search.</p><button class="btn blue" onclick="go(\'matches\')">Browse matches</button></section>';
+ el.innerHTML=h;hydrateCrests()}
+function openSearchFixture(q){S.m.q=q;S.m.league="all";go("matches")}
+function compareLegsSource(){
+ var sel=$("cmp-source");var src=sel?sel.value:(S.cmpSource||"ladder");
+ if(src==="my")return{title:"My current slip",legs:S.my,ladder:null};
+ if(src==="builder"&&S.b.result&&S.b.result.legs)return{title:"Builder slip",legs:S.b.result.legs,ladder:null};
+ var pickSel=$("cmp-pick");var target=pickSel?+pickSel.value:(S.cmpTarget||2);
+ var p=LADDER.filter(function(x){return x.target===target})[0]||LADDER[1]||LADDER[0];
+ return{title:"Today's "+p.target+" odds pick",legs:ladderLegs(p),ladder:p}}
+function mintForBookie(name,legs,ladder){
+ if((name==="Paripesa"||name==="22Bet")&&legs.length>40)return Promise.resolve({bookie:name,ok:false,error:"Paripesa/22Bet codes are capped at 40 legs."});
+ if(name==="SportyBet"&&ladder)return fetch("/api/read-code?bookmaker=sportybet&code="+encodeURIComponent(ladder.code)).then(function(r){return r.json()}).then(function(d){
+  return{bookie:name,ok:!!d.ok,code:ladder.code,combined:d.combinedOdds,legs:d.legs||[],error:d.error}});
+ if(name==="MSport"&&ladder)return fetch("/api/read-code?bookmaker=msport&code="+encodeURIComponent(ladder.mscode)).then(function(r){return r.json()}).then(function(d){
+  return{bookie:name,ok:!!d.ok,code:ladder.mscode,combined:d.combinedOdds,legs:d.legs||[],error:d.error}});
+ var isX=name==="Paripesa"||name==="22Bet";
+ var body=isX?{bookmaker:name.toLowerCase(),legs:legs.map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null,league:l.league||null,marketId:l.marketId,outcomeId:l.outcomeId,sport:l.sport||"football"}})}
+  :{bookmaker:name.toLowerCase(),selections:ovSelections(legs)};
+ if(!isX&&body.selections.length!==legs.length)return Promise.resolve({bookie:name,ok:false,error:"Some legs have no bookmaker IDs (added by hand)."});
+ return fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+  .then(function(r){return r.json()}).then(function(d){
+   var priced=[];
+   if(d.ok&&d.matched)priced=d.matched.map(function(m,i){return{home:legs[i].home,away:legs[i].away,odds:m.odds}});
+   else if(d.ok&&d.outcomes)priced=legs.map(function(l){
+     var o=d.outcomes.filter(function(x){return x.eventId===l.eventId})[0];
+     var mk=o&&(o.markets||[]).filter(function(m){return String(m.id)===String(l.marketId)&&(m.specifier||null)===(l.specifier||null)})[0];
+     var oc=mk&&(mk.outcomes||[]).filter(function(x){return String(x.id)===String(l.outcomeId)})[0];
+     return{home:l.home,away:l.away,odds:oc?oc.odds:null}});
+   if(d.ok&&name==="MSport"&&d.code&&(!priced.length||priced.some(function(x){return !x.odds}))){
+     return fetch("/api/read-code?bookmaker=msport&code="+encodeURIComponent(d.code)).then(function(r){return r.json()}).then(function(rd){
+      return{bookie:name,ok:!!rd.ok,code:d.code,shareUrl:d.shareUrl,combined:rd.combinedOdds||d.combinedOdds,legs:rd.legs||priced,error:rd.error}})}
+   return{bookie:name,ok:!!d.ok&&!(d.unavailable&&d.unavailable.length),code:d.code,shareUrl:d.shareUrl,combined:d.combinedOdds,legs:priced,error:(d.unavailable&&d.unavailable.length)?"A leg is unavailable at this bookie right now.":d.error}});
+}
+function compare4Go(source,target){
+ if(source)S.cmpSource=source;if(target)S.cmpTarget=target;
+ go("tools");
+ setTimeout(function(){
+  var s=$("cmp-source");if(s&&S.cmpSource)s.value=S.cmpSource;
+  var p=$("cmp-pick");if(p&&S.cmpTarget)p.value=String(S.cmpTarget);
+  comparePick()},80)}
+
 function banner(msg){var b=$("banner");b.textContent=msg;b.style.display="block"}
 window.addEventListener("offline",function(){banner("You are offline. OddsVault still works — slips, codes and tools are on this page — but bookie links need data.")});
 window.addEventListener("online",function(){$("banner").style.display="none"});
@@ -1385,11 +1697,11 @@ function liveCode(legs,elId){
  if(!isX&&sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
  if(!isX&&!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
  setPanel('<div class="out">Generating real '+esc(bookie)+' code…</div>');
- fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isX?{bookmaker:bookie.toLowerCase(),legs:(legs||[]).map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null,league:l.league||null}})}:{bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
+ fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isX?{bookmaker:bookie.toLowerCase(),legs:(legs||[]).map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null,league:l.league||null,marketId:l.marketId,outcomeId:l.outcomeId,sport:l.sport||"football"}})}:{bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
  .then(function(r){return r.json().catch(function(){return{ok:false,error:"Code service returned an unreadable response."}})})
  .then(function(d){
   if(!d.ok){setPanel('<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>');return}
-  setPanel('<div class="panel"><div class="row"><span class="dim small grow">'+esc(bookie)+' booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText('+jsq(d.code)+',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(bookie)+'</a></div></div>');
+  saveSlip(bookie+' slip',legs,d.code,bookie,true);setPanel('<div class="panel"><div class="row"><span class="dim small grow">'+esc(bookie)+' booking code, odds at booking time — saved to My Slips</span><span class="tag solid">Real code</span></div><div class="code">'+esc(d.code)+'</div>'+(d.combinedOdds?'<p class="dim small">Combined odds now: '+fmtO(d.combinedOdds)+'. Odds may move; code dies at first kickoff.</p>':"")+'<div class="row"><button class="btn blue" onclick="copyText('+jsq(d.code)+',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="'+esc(d.shareUrl)+'">Load on '+esc(bookie)+'</a></div></div>');
  }).catch(function(){setPanel('<div class="out">Live code service unreachable. Copy the slip below instead — no fake code.</div>')});
 }
 function liveReadCode(code){return fetch("/api/read-code?bookmaker="+ovBookieKey()+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
@@ -1450,7 +1762,7 @@ function ovFetchFixtures(){
    // Keep the previous snapshot for movement arrows this visit; save current for next visit.
    setTimeout(function(){try{lsSet("ov-odds-snap",JSON.stringify(snap))}catch(e){}},4000);
   }
-  status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1;
+  if(d.ok&&d.fixtures)checkFavouritePriceAlerts(d.fixtures);status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1;
  }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1});
 }
 (function(){var t=tabFromHash()||lsGet("ov-tab");if(TABS.indexOf(t)>=0)S.tab=t;

@@ -111,7 +111,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .legrow.compact>.grow{flex:1 1 auto;flex-basis:auto;min-width:0}
 .pickline{display:flex;align-items:center;gap:7px;min-width:0}
 .teams{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-weight:700;font-size:13.5px;line-height:1.25}
-.teams .tname{min-width:0;overflow-wrap:break-word;white-space:normal}
+.teams .tname{flex:0 1 auto;min-width:min-content;max-width:100%;word-break:normal;overflow-wrap:break-word;hyphens:none;white-space:normal}
 .teams{font-size:13px;gap:4px}
 .backing{margin-top:4px;font-size:13.5px;font-weight:800;line-height:1.35;overflow-wrap:break-word}
 .whyline{margin-top:2px;font-size:12px;line-height:1.45;color:var(--dim);overflow-wrap:break-word}
@@ -163,6 +163,17 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .trackrow.status-lost,.trackrow.status-losing{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
 .installcard,.onboard{border-color:var(--accent)}
 @media(max-width:560px){.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.scorebox{min-width:68px}}
+/* Team-name wrapping fix 2026-12-22: never split a club word (Porto, not Port/o).
+   Root cause was a zero min-width on name spans, letting flex shrink below its
+   longest word. min-width:min-content keeps every whole word intact; longer
+   names wrap between words, and .teams wraps internally for extreme names so
+   % + odds stay on the line. break-word remains only as last resort if one
+   word alone is wider than the whole row. Same guard on every name row:
+   compact leg rows, live rows, match lines, fixture headers, featured teams. */
+.teams{flex-wrap:wrap;row-gap:2px}
+.matchline>span:not(.vs),.fxcard .row>strong{flex:0 1 auto;min-width:min-content;max-width:100%;word-break:normal;overflow-wrap:break-word;hyphens:none}
+.featteam span{word-break:normal;hyphens:none}
+.trackrow strong,.cmptable td strong{word-break:normal;hyphens:none}
 
 </style></head><body>
 <div class="wrap">

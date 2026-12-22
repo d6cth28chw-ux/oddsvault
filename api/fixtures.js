@@ -197,7 +197,11 @@ module.exports = async (req, res) => {
       const f = mapFixture(e, sportParam);
       if (f.eventId && f.home && f.away && f.kickoff && !byId.has(f.eventId)) byId.set(f.eventId, f);
     }
-    let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 2 * 60 * 1000);
+    // Exclude simulated/virtual (SRL = Simulated Reality League, eFootball,
+    // vFootball): no real form to research, never in predictions.
+    let fixtures = [...byId.values()].filter((f) => f.kickoff > now - 2 * 60 * 1000 &&
+      !/\bSRL\b|simulated|virtual|efootball|e-soccer|esoccer/i.test(
+        (f.country || "") + " " + (f.league || "") + " " + f.home + " " + f.away));
     if (fromKey && toKey) {
       fixtures = fixtures.filter((f) => {
         const k = watDayKey(f.kickoff);

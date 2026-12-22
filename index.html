@@ -288,7 +288,7 @@ function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=St
  if(/goals over\/under/i.test(m)){var tgTeam=m.replace(/goals over\/under/i,"").replace(/[0-9.]+\s*$/,"").trim();var tg=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9.]+)/)||[])[1];if(tg)return /over/i.test(sel)?(tgTeam+" to score "+(Math.floor(+tg)+1)+"+ goals"):(tgTeam+" to score "+Math.floor(+tg)+" or fewer goals")}
  if(/both teams/i.test(m)||/gg\/ng/i.test(m))return /^(yes|gg)$/i.test(sel.trim())?"Both teams to score":"At least one team not to score";
  var tot=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9.]+)/)||[])[1];
- var unit=/points/i.test(m)?"points":/games/i.test(m)?"games":/legs/i.test(m)?"legs":"goals";
+ var unit=/points/i.test(m)||l.sport==="basketball"||l.sport==="american-football"?"points":/games/i.test(m)||l.sport==="tennis"?"games":/legs/i.test(m)||l.sport==="darts"?"legs":l.sport==="cricket"||l.sport==="baseball"?"runs":"goals";
  if(/^under/i.test(sel))return tot?("Under "+tot+" "+unit+" — "+Math.floor(+tot)+" or fewer "+unit+" in the match"):sel;
  if(/^over/i.test(sel))return tot?("Over "+tot+" "+unit+" — "+(Math.floor(+tot)+1)+"+ "+unit+" in the match"):sel;
  if(/both teams/i.test(m)||/btts/i.test(m))return /yes/i.test(sel)?"Both teams to score":"At least one team not to score";
@@ -442,6 +442,7 @@ h+='<section class="card"><h3>Featured match</h3><p class="dim small" style="mar
    return '<div class="voterow"><button class="votebtn'+(mine?" on":"")+'" onclick="vote(\''+v[0]+'\')">'+esc(v[1])+'</button><div class="bar"><i style="width:'+crowd+'%"></i></div><span class="votestat">crowd '+(S.vote?crowd+"%":"—")+"<br>model "+(v[2]==null?"—":Math.round(v[2]*100)+"%")+"</span></div>"}).join("")+
   (S.vote?'<p class="small dim">Your vote is saved on this device. Tap another team to change it.</p>':"")+"</section>";
  h+=mySlipBar();
+ h+=notifyCard();
  h+='<div class="label">Daily research</div><div class="row"><h2 class="screen grow" style="margin:0">Today\'s slips</h2><span class="dim">'+LADDER_DATE+'</span></div>';
  h+='<section class="card" style="margin-top:12px"><h3>Today\'s games — what we found</h3>'+
   '<h4>Today\'s games</h4><ul><li>Few games this Christmas week: few top-flight fixtures today, so researched legs span 22–30 Dec instead of forcing weak same-day picks.</li><li>'+POOL.length+' researched games passed our checks across '+new Set(POOL.map(function(l){return l.league})).size+' leagues.</li></ul>'+
@@ -565,7 +566,7 @@ function predCandidates(f){
  var byId={};f.markets.forEach(function(mk,mi){(byId[String(mk.id)]=byId[String(mk.id)]||[]).push({mk:mk,mi:mi})});
  var cands=[];
  function push(family,mi,oi,est,why){var mk=f.markets[mi],o=mk.outcomes[oi];if(!o||!(o.odds>=1.08))return;
-  var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id),home:f.home,away:f.away,league:f.league,market:liveMarketName(f,mk),sel:o.desc,odds:o.odds,kickoff:f.kickoff};
+  var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id),home:f.home,away:f.away,league:f.league,sport:f.sport,market:liveMarketName(f,mk),sel:o.desc,odds:o.odds,kickoff:f.kickoff};
   cands.push({family:family,mi:mi,oi:oi,est:est,odds:o.odds,leg:leg,label:backingText(leg),why:why})}
  var p1=null,fav=0;
  if(byId["1"]){var m1=byId["1"][0];p1=devigProbs(m1.mk);fav=p1[0]>=p1[2]?0:2;
@@ -579,6 +580,7 @@ function predCandidates(f){
  // Goals lines, both-teams-score, team goals, clean sheet, win either half:
  // each devigged from its own two-way market.
  f.markets.forEach(function(mk,mi){var id=String(mk.id);
+  if(f.sport&&f.sport!=="football")return;
   if(["18","19","20","29","31","32","50","51"].indexOf(id)<0||mk.outcomes.length!==2)return;
   var q=devigProbs(mk);
   mk.outcomes.forEach(function(o,oi){var est=q[oi],sel=o.desc;
@@ -1203,23 +1205,24 @@ function record(){
  var won=settled.filter(function(e){return e.result==="won"}).length;
  var avgEst=settled.length?settled.reduce(function(a,e){return a+e.est},0)/settled.length:0;
  var avgBe=settled.length?settled.reduce(function(a,e){return a+e.be},0)/settled.length:0;
- var h='<div class="label">Track record</div><h2 class="screen">Track Record</h2><p class="sub">Every pick we publish, settled in the open. If it enters, we post it. If it cuts, we post that too. No deleted losers.</p>';
+ var h='<div class="label">Track record</div><h2 class="screen">Track Record — '+LADDER_DATE+'</h2><p class="sub">Today only ('+LADDER_DATE+'). Every pick published today, settled in the open — entered or cut. Tomorrow this page clears for the new day\'s picks; past days are archived internally so our model keeps learning, not displayed as old clutter.</p>';
  h+=helpBox("record","Track Record shows every slip we published and what happened. Nothing is deleted.",[
   "<strong>Pending</strong> = games not finished yet. <strong>Won</strong> = every game landed. <strong>Lost (cut)</strong> = at least one game failed.",
   "Results are posted after the games finish, from the real scores — never invented.",
+  "<strong>Daily page:</strong> this Record shows today only. Next day it clears for new predictions; settled days are archived in our internal learning ledger (bet-log) for model improvement.",
   "<strong>How we learn:</strong> when a pick cuts, we check which game killed it, whether our risk score warned us, and whether that league or bet type keeps failing. Then we tighten the next day's picks.",
   "Judge us over many days, not by one big win or one bad day."]);
  h+='<section class="card"><h3>Transparency — how to judge these numbers</h3><ul>'+
   '<li><strong>Sample size:</strong> '+settled.length+' settled pick'+(settled.length===1?'':'s')+' so far. Small samples prove nothing — judge over 100+ settled picks, not one win.</li>'+
   '<li><strong>Estimated vs actual:</strong> '+(settled.length?('our settled picks averaged <b>'+pct(avgEst)+'</b> estimated chance, needed <b>'+pct(avgBe)+'</b> to break even, and actually won <b>'+pct(won/settled.length)+'</b> of the time.'):'no settled picks yet, so there is no estimated-vs-actual to show. We will not invent one.')+'</li>'+
   '<li><strong>Break-even</strong> on every pick below = the chance its odds needed. We only claim possible value if our estimate beats break-even by a 10% safety margin.</li>'+
-  '<li><strong>Losers stay.</strong> Every published pick stays here, won or cut. Nothing is edited after kickoff or deleted to look better.</li>'+
+  '<li><strong>Losers stay for the day.</strong> Every pick published today stays here today, won or cut — nothing edited after kickoff. Tomorrow the page clears for the new day and today is archived internally for learning.</li>'+
   '<li><strong>Learning loop:</strong> each cut names the game that killed it; we track failing leagues/bet types and compare estimated vs actual, then tighten the next day.</li>'+
   '<li><strong>Selectivity:</strong> sometimes the best pick is no bet. Fewer, stronger picks beat forcing a slip every day.</li></ul></section>';
  h+='<div class="statgrid"><div class="stat"><span class="dim small">Picks tracked</span><b>'+entries.length+'</b></div><div class="stat"><span class="dim small">Settled</span><b>'+settled.length+'</b></div><div class="stat"><span class="dim small">Pending</span><b>'+(entries.length-settled.length)+'</b></div><div class="stat"><span class="dim small">Won</span><b>'+(settled.length?won:"—")+'</b></div><div class="stat"><span class="dim small">Hit rate</span><b>'+(settled.length?Math.round(won/settled.length*100)+"%":"—")+'</b></div></div>';
  if(!settled.length)h+='<section class="card"><h3>No settled picks yet</h3><p class="dim">Today\'s picks are still to play, so there is no result to post yet. Wins stay blank until results are real — a track record with invented numbers is marketing, not maths.</p></section>';
  h+='<section class="card"><h3>How we learn from a cut</h3><ul><li>We name the game that killed the slip and check its risk score — did we warn about it?</li><li>We track which leagues and bet types keep cutting, and stop trusting them.</li><li>We compare our estimated chance with what really landed, so the percent gets more honest over time.</li><li>Losing picks stay on this page forever. That is the proof we are not hiding.</li></ul></section>';
- h+='<section class="card"><h3>All published picks</h3>'+entries.map(function(e){
+ h+='<section class="card"><h3>All published picks — '+LADDER_DATE+'</h3>'+entries.map(function(e){
    return '<div class="legrow compact"><div class="grow"><strong>'+esc(e.title)+'</strong><div class="pickmeta dim">'+esc(e.date)+' · '+e.legs+' games · '+fmtO(e.odds)+' odds · est. '+pct(e.est)+' · '+beShort(e.odds,e.est)+(e.note?' · '+esc(e.note):'')+'</div></div><span class="tag resulttag '+esc(e.result)+'">'+esc(e.result==="lost"?"lost (cut)":e.result)+'</span><strong>'+esc(e.code)+'</strong></div>'}).join("")+"</section>";
  return h}
 function guide(){
@@ -1313,6 +1316,40 @@ function liveFixStatus(){
  return ovLiveFixtures==="error"?"Live fixtures unavailable right now — researched tips still show below.":
   ovLiveFixtures&&ovLiveFixtures.fixtures?("Live SportyBet fixtures loaded: "+ovLiveFixtures.count+" matches over the next two weeks"+(ovLiveFixtures.partial?" (partial — SportyBet rate limit)":"")+". Odds at load time; ▲▼ shows movement since your last visit."):
   "Loading live fixtures…"}
+function notifyCard(){
+ var on=lsGet("ov-push")==="on";
+ return '<section class="card"><h3>Phone notifications</h3>'+
+ '<p class="dim">Get an alert when <strong>today\'s picks are ready</strong> and when a pick <strong>entered (won)</strong>. We never send cut/lost alerts. No spam — at most a few alerts a day, and you can turn it off anytime.</p>'+
+ '<p class="dim small"><strong>iPhone:</strong> first add OddsVault to your Home Screen — tap Share, then <strong>Add to Home Screen</strong>, open OddsVault from the new icon, then tap Notify me. <strong>Android:</strong> tap Notify me and allow notifications.</p>'+
+ (on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off notifications</button> <span class="dim small">Notifications on for this device.</span>'
+    :'<button class="btn pill solid" onclick="ovSubscribe()">Notify me</button>')+
+ '<p class="dim small" id="pushstatus"></p></section>'}
+function pushStatus(t){var el=document.getElementById("pushstatus");if(el)el.textContent=t}
+function urlB64ToU8(b64){var pad="=".repeat((4-b64.length%4)%4);var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+function ovSubscribe(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)){pushStatus("This browser cannot do push notifications. On iPhone, add OddsVault to your Home Screen first, then open it from there.");return}
+ pushStatus("Asking permission…");
+ fetch("/api/push?action=config").then(function(r){return r.json()}).then(function(cfg){
+  if(!cfg.vapidPublicKey){pushStatus("Notifications are being set up on the server — please try again soon. Nothing is wrong with your phone.");return}
+  return navigator.serviceWorker.register("/sw.js").then(function(reg){
+   return Notification.requestPermission().then(function(perm){
+    if(perm!=="granted"){pushStatus("Permission was not allowed. You can allow it later in your phone settings.");return}
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(cfg.vapidPublicKey)}).then(function(sub){
+     lsSet("ov-push-sub",JSON.stringify(sub.toJSON()));
+     return fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:sub.toJSON()})})
+      .then(function(r){return r.json()}).then(function(d){
+       lsSet("ov-push","on");
+       pushStatus(d.ok?"Done — you will get daily picks ready + entered alerts only.":"Permission saved on this device. Server storage is being connected; we will retry automatically.");
+       render(false)});
+    })})});
+ }).catch(function(){pushStatus("Could not turn on notifications. Check your connection and try again.")})}
+function ovUnsubscribe(){
+ lsSet("ov-push","");
+ var saved=null;try{saved=JSON.parse(lsGet("ov-push-sub")||"null")}catch(e){}
+ if(saved&&saved.endpoint)fetch("/api/push?action=unsubscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:saved.endpoint})}).catch(function(){});
+ if("serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(function(reg){
+  if(reg)return reg.pushManager.getSubscription()}).then(function(sub){if(sub)sub.unsubscribe()}).catch(function(){});
+ pushStatus("Notifications off.");render(false)}
 function ovFetchFixtures(){
  function status(){var el=document.getElementById("livefix");if(el)el.textContent=liveFixStatus();
   var rail=document.getElementById("leagueRail");
@@ -1337,5 +1374,11 @@ function ovFetchFixtures(){
  try{history.replaceState({tab:S.tab,scroll:0},"","#"+S.tab)}catch(e){}
  if("scrollRestoration" in history)history.scrollRestoration="manual";
  if(!navigator.onLine)banner("You are offline. OddsVault still works — slips, codes and tools are on this page — but bookie links need data.");
- showTab(S.tab,0)})();
+ showTab(S.tab,0);
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+ // Retry saving a subscription made before server storage was connected.
+ try{var savedSub=JSON.parse(lsGet("ov-push-sub")||"null");
+  if(savedSub&&lsGet("ov-push")==="on")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub})}).catch(function(){});
+ }catch(e){}
+})();
 </script></body></html>

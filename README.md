@@ -136,3 +136,36 @@ Never fake/inflate estimated chances.
   WAT, tap-add, prediction panel (winner >=75%, totals >=82%, extras >=75%, skip if
   unsure, price-based label) and real-code flow as football. Builder researched pool
   remains football-only and says so honestly.
+
+## Full markets + sports + push + daily Record (2026-12-22 late)
+- Matches sport tabs: football, basketball, tennis, darts, ice hockey,
+  cricket, MMA, baseball, American football, handball, volleyball, table
+  tennis, rugby, boxing, snooker, golf, badminton, futsal (api/fixtures
+  SPORTS map, broad market sweep). Simulated SRL/virtual/eFootball filtered
+  out. Empty/seasonal sports show honest no-fixtures state.
+- More markets: lazy-loads ALL markets per match via /api/event-markets
+  (SportyBet factsCenter/event; football ~276, basketball ~309, darts ~43
+  markets on samples), grouped plain categories + market search, tap-add
+  any, merged into fixture so prediction rescans every market/alt line for
+  safest qualifying selection (thresholds unchanged; correct/exact/first/
+  player-novelty shown, never predicted). CDN+memory cache per event.
+- Catalogue: workspace/sportybet-model/SPORTYBET-CATALOGUE.md; model rules
+  master prompt section 16.
+- Push notifications (PWA): sw.js + Notify me card (Home) + /api/push
+  (config/subscribe/unsubscribe/send). OWNER RULE: only daily-ready and
+  entered (won) alerts; cut/lost rejected server+SW. Sender protected by
+  PUSH_ADMIN_SECRET header x-push-secret; types daily-ready|entered.
+  Daily routine after publishing picks: POST /api/push?action=send
+  {type:"daily-ready",body:"..."}; nightly after settlement, only if a
+  pick entered: {type:"entered",body:"... entered ✅"}. Never send cut.
+  Setup needed (owner, Vercel dashboard): create free KV (Upstash) or Blob
+  store and connect to project (sets KV_REST_API_URL/TOKEN or
+  BLOB_READ_WRITE_TOKEN), set env VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+  VAPID_SUBJECT, PUSH_ADMIN_SECRET, redeploy. Until then subscribe returns
+  honest setup-needed and client retries saved subscription on load.
+  iPhone: Add to Home Screen first, open from icon, tap Notify me.
+- Daily Record: Record page shows current day only (LADDER_DATE label),
+  clears next day for new predictions. Daily routine: archive settled day
+  internally (bet-log/learning ledger), clear display by publishing new
+  LADDER/LADDER_DATE/SLIPS, never display old clutter. Losers stay visible
+  for their day; internal history kept for calibration.

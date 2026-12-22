@@ -3,6 +3,7 @@
 // Returns the bookmaker's real shareCode/shareURL + live outcomes. Never fabricates a code:
 // any upstream failure is an honest error and the front-end falls back to copy-slip.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS } = require("../lib/bookie");
+const { X_FAMILY, mintXFamily } = require("../lib/xfamily");
 
 function validSelection(s) {
   return (
@@ -24,8 +25,18 @@ module.exports = async (req, res) => {
   if (!body || typeof body !== "object") return send(res, 400, { ok: false, error: "JSON body required." });
 
   const bookmaker = String(body.bookmaker || "sportybet").toLowerCase();
+  if (Object.hasOwn(X_FAMILY, bookmaker)) {
+    // 1x-family: legs matched to the bookie's own feed, code minted + read back.
+    try {
+      const out = await mintXFamily(bookmaker, body.legs);
+      const { status, ...rest } = out;
+      return send(res, out.ok ? 200 : status || 502, rest);
+    } catch {
+      return send(res, 502, { ok: false, error: "Could not reach the bookmaker code service. Copy the slip instead — no fake code." });
+    }
+  }
   if (!Object.hasOwn(HOSTS, bookmaker)) {
-    return send(res, 400, { ok: false, error: "Real codes are only available for SportyBet and MSport. Other bookies use copy-slip." });
+    return send(res, 400, { ok: false, error: "Real codes are available for SportyBet, MSport, Paripesa and 22Bet. Other bookies use copy-slip." });
   }
   const selections = body.selections;
   if (!Array.isArray(selections) || selections.length < 1 || selections.length > 60) {

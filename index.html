@@ -173,12 +173,24 @@ var BOOKIES=[
 {name:"Bet9ja",mode:"copy",url:"https://www.bet9ja.com"},
 {name:"BetKing",mode:"copy",url:"https://www.betking.com"},
 {name:"Betway",mode:"copy",url:"https://www.betway.com.ng"},
-{name:"Paripesa",mode:"copy",url:"https://paripesa.ng"},
-{name:"22Bet",mode:"copy",url:"https://22bet.ng"},
+{name:"Paripesa",mode:"xfamily",url:"https://paripesa.ng/en"},
+{name:"22Bet",mode:"xfamily",url:"https://22bet.ng/en"},
 {name:"Melbet",mode:"copy",url:"https://melbet.ng"},
 {name:"NairaBET",mode:"copy",url:"https://www.nairabet.com"},
 {name:"BangBet",mode:"copy",url:"https://www.bangbet.com"},
-{name:"BetWinner",mode:"copy",url:"https://betwinner.com"}];
+{name:"BetWinner",mode:"copy",url:"https://betwinner.ng/en"}];
+var XF_LEGS={};
+var BOOKIE_STEPS={
+"1xBet":["Open 1xBet, tap search and type the search term for game 1.","Tap the match, find the exact market and line, tap the odds to add it.","Repeat for every game, then open the bet slip.","Check every leg and total odds, enter stake, place bet."],
+"Bet9ja":["Open Bet9ja, use search (or Sports > Soccer > league) with the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then tap Betslip at the bottom.","Check legs and total odds. To share instead: tap Book a bet for your own code."],
+"BetKing":["Open BetKing, tap Search in the menu, type the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the Betslip.","Check legs and odds, log in, enter stake, place bet. (Booking a code needs you logged out: tap BOOK.)"],
+"Betway":["Open Betway, Sport > Soccer, search bar with the search term for game 1.","Tap More Bets, find the exact market and line, tap the odds.","Repeat for every game, then open Betslip, check the Multi tab.","Check legs and odds (they differ from SportyBet), enter stake, Bet now."],
+"Melbet":["Open Melbet, tap search, type the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the Bet Slip bar.","Check legs and odds, enter stake, Place a bet."],
+"NairaBET":["Open NairaBET, Sports > Football, search the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the betslip.","Check legs and odds, log in, enter stake, place bet."],
+"BangBet":["Open BangBet, use search with the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the Betslip.","Check legs and odds, log in, enter stake, confirm. (Share Bet makes your own code.)"],
+"BetWinner":["Open BetWinner, tap search, type the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the bet slip.","Check legs and odds, enter stake, place bet."],
+"MSport":["Open MSport, search the search term for game 1.","Tap the match, tap the odds for the exact market to add it.","Repeat for every game, then open the betslip.","Check legs and odds, enter stake, place bet."]};
+function bookieSteps(name){return BOOKIE_STEPS[name]||BOOKIE_STEPS["MSport"]}
 var SLIPS=[
 {title:"Rollover Day 1",kind:"rollover",legs:7,odds:5.01,code:"R7JFLF",stake:70,note:"NGN 70 pot, one researched ticket a day. Full winnings roll over; a loss ends the run — no chasing."},
 {title:"Long-odds accumulator 1",legs:36,odds:62751.84,code:"WY4CAN",stake:10},
@@ -305,22 +317,26 @@ function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clear
 function copyText(t,msg){function done(){toast(msg||"Copied")}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback()})}else fallback();
  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{if(document.execCommand("copy"))done();else toast("Copy failed — long-press to copy manually")}catch(e){toast("Copy failed — long-press to copy manually")}document.body.removeChild(ta)}}
-function legText(l,i){return (i+1)+". "+l.home+" vs "+l.away+" — "+l.market+": "+l.sel+" @ "+l.odds.toFixed(2)+((l.league||l.kickoff)?" ("+[l.league,l.kickoff?kick(l.kickoff):""].filter(Boolean).join(", ")+")":"")}
-function slipText(title,legs,code){var t="OddsVault — "+title+"\n"+legs.map(legText).join("\n")+"\nCombined odds: "+fmtO(combined(legs))+" | Estimated chance: "+pct(estProb(legs))+(code?"\nBooking code: "+code:"")+"\nResearch, not a guarantee. 18+.";return t}
+function legText(l,i){return (i+1)+". "+l.home+" vs "+l.away+" — "+l.market+": "+l.sel+" @ "+l.odds.toFixed(2)+((l.league||l.kickoff)?" ("+[l.league,l.kickoff?kick(l.kickoff):""].filter(Boolean).join(", ")+")":"")+"\n   Search: \""+l.home+" vs "+l.away+"\""}
+function slipText(title,legs,code){var t="OddsVault — "+title+"\n"+legs.map(legText).join("\n")+"\nCombined odds: "+fmtO(combined(legs))+" | Estimated chance: "+pct(estProb(legs))+(code?"\nBooking code: "+code:"");if(bk().mode==="copy"){t+="\n\nHow to input on "+S.bookie+":\n"+bookieSteps(S.bookie).map(function(x,i){return (i+1)+". "+x}).join("\n")}return t+"\nResearch, not a guarantee. 18+."}
 function addLeg(l){clearLivePanels();var i=S.my.findIndex(function(x){return x.eventId===l.eventId});
  if(i>=0&&inMy(l)){S.my.splice(i,1);toast("Removed from my slip")}
  else if(i>=0){S.my[i]=l;toast("Swapped — one pick per match")}
  else{S.my.push(l);toast("Added — "+S.my.length+" leg"+(S.my.length>1?"s":"")+" in my slip")}
  saveMy();render(false)}
 function addPool(i){if(POOL[i])addLeg(POOL[i])}
-function codePanel(code,msKey,copyStr,oddsNote,msCode){
+var codePanelSeq=0;
+function codePanel(code,msKey,copyStr,oddsNote,msCode,legs){
  var b=bk();
  if(b.name==="SportyBet"&&code)return '<div class="panel"><div class="row"><span class="dim small grow">SportyBet booking code'+(oddsNote?", odds at booking time":"")+'</span><span class="tag solid">Real code</span></div><div class="code">'+esc(code)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+code+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="https://www.sportybet.com/ng/?shareCode='+encodeURIComponent(code)+'">Load on SportyBet</a></div></div>';
  if(b.name==="MSport"&&(msCode||(msKey&&MSPORT[msKey]))){var mc=msCode||MSPORT[msKey];return '<div class="panel"><div class="row"><span class="dim small grow">MSport booking code, odds at booking time</span><span class="tag solid">Real code</span></div><div class="code">'+esc(mc)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+mc+'\',\'Code copied\')">Copy code</button><a class="btn" target="_blank" rel="noopener" href="https://www.msport.com/ng/?shareCode='+encodeURIComponent(mc)+'">Load on MSport</a></div></div>'}
  var summary=copyStr.indexOf("Summary only")>=0;
  var note=summary?("This copies a summary plus the SportyBet/MSport code — the full leg list is inside that code. Load it there or use Doctor it to read the legs, then add them on "+esc(b.name)+". No fake "+esc(b.name)+" code."):
   b.name==="MSport"?"No real MSport code exists for this slip, so no fake code — copy the slip and add the legs on MSport.":"OddsVault can't create a real "+esc(b.name)+" code yet, so no fake codes — copy this slip and add the legs on "+esc(b.name)+".";
- return '<div class="panel"><div class="row"><span class="dim small grow">Copy slip for '+esc(b.name)+'</span><span class="tag">Copy slip</span></div><p class="dim">'+note+'</p><div class="row"><button class="btn blue" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(b.name)+'</button><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div></div>'}
+ if(b.mode==="xfamily"&&legs&&legs.length){var pid="xfcode"+(++codePanelSeq);XF_LEGS[pid]=legs;return '<div class="panel"><div class="row"><span class="dim small grow">Real '+esc(b.name)+' booking code</span><span class="tag solid">Real code</span></div><p class="dim">Tap generate — we match these games on '+esc(b.name)+', mint a real code and verify it loads before showing it. If a game cannot be matched, copy the slip instead.</p><div id="'+pid+'"></div><div class="row"><button class="btn blue" onclick="liveCode(XF_LEGS[\''+pid+'\'],\''+pid+'\')">Generate '+esc(b.name)+' code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip</button></div></div>'}
+ var stepsHtml='<ol class="dim small" style="margin:8px 0;padding-left:20px">'+bookieSteps(b.name).map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ol>';
+ var legBtns=(legs&&legs.length)?'<p class="dim small">Per game: copy the search term, open '+esc(b.name)+', paste in search, tap the exact market odds.</p><div class="row" style="flex-wrap:wrap">'+legs.map(function(l,i){return '<button class="btn" data-copy="'+esc(l.home+" vs "+l.away)+'">Copy search '+(i+1)+': '+esc(l.home)+'</button>'}).join("")+'</div>':"";
+ return '<div class="panel"><div class="row"><span class="dim small grow">Copy slip for '+esc(b.name)+'</span><span class="tag">Copy slip</span></div><p class="dim">'+note+'</p>'+stepsHtml+legBtns+'<div class="row"><button class="btn blue" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(b.name)+'</button><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div></div>'}
 document.addEventListener("click",function(e){var el=e.target.closest?e.target.closest("[data-copy]"):null;if(el)copyText(el.getAttribute("data-copy"),"Slip copied for "+S.bookie)});
 function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy for "+S.bookie:"generate code";
  return '<button class="ctabar" onclick="go(\'doctor\')">My slip: '+S.my.length+" leg"+(S.my.length>1?"s":"")+", "+fmtO(combined(S.my))+" odds → "+esc(verb)+"</button>"}
@@ -334,7 +350,7 @@ function renderShell(){
  var b=bk();S.bookie=b.name;var real=b.mode!=="copy";
  var expl=b.name==="SportyBet"?"Today\'s slips carry real SportyBet codes, and custom slips can generate a live code. Pick another bookie and slips switch to one-tap copy for that bookie. We remember your choice on this device."
   :b.name==="MSport"?"OddsVault has real MSport booking codes for today\'s slips and builder presets. For custom slips with no MSport code, every slip gets a one-tap \"Copy slip for MSport\" plus a direct link — never a fake code. We remember your choice on this device."
-  :"OddsVault can't create a real "+b.name+" code yet, so no fake codes: every slip gets a one-tap \"Copy slip for "+b.name+"\" plus a direct link. SportyBet and MSport carry real codes; other bookies use copy slip. We remember your choice on this device.";
+  :b.mode==="xfamily"?"OddsVault generates a real "+b.name+" booking code on each slip and verifies it loads before showing it. If a game cannot be matched on "+b.name+", you get a copy slip instead — never a fake code. We remember your choice on this device.":"OddsVault can't create a real "+b.name+" code yet, so no fake codes: every slip gets a one-tap \"Copy slip for "+b.name+"\" with per-game search terms and steps. SportyBet, MSport, Paripesa and 22Bet carry real codes; other bookies use copy slip with step-by-step input help. We remember your choice on this device.";
  if(shellKeys.bookie!==S.bookie){shellKeys.bookie=S.bookie;$("bookie").innerHTML='<section class="card" aria-label="My bookie"><div class="row"><label for="bookiesel" style="font-weight:700">My bookie</label><div class="grow"><select id="bookiesel" onchange="setBookie(this.value)">'+
   BOOKIES.map(function(x){return '<option value="'+x.name+'"'+(x.name===S.bookie?" selected":"")+">"+x.name+(x.mode==="copy"?" — copy slip":" — real code")+"</option>"}).join("")+
   '</select></div></div><div class="row" style="margin-top:12px"><span class="tag'+(real?" solid":"")+'">'+(real?"Real code":"Copy slip")+'</span><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div><p class="tiny dim" style="margin:12px 0 0">'+esc(expl)+"</p></section>";}
@@ -924,8 +940,8 @@ function builderResult(r){
   '<div class="statgrid"><div class="stat"><span class="dim small">Combined odds</span><b>'+fmtO(combined(legs))+'</b></div><div class="stat"><span class="dim small">Estimated chance</span><b class="amber">'+pct(estProb(legs))+'</b></div><div class="stat"><span class="dim small">₦100 returns</span><b>'+money(100*combined(legs))+"</b></div></div>"+
   legs.map(function(l){return legRow(l)}).join("")+
   '<h4>Weakest legs</h4>'+weak.map(function(l){return pickRow(l,{static:true})}).join("");
- if(r.code)h+=codePanel(r.code,r.preset,copyStr,true);
- else h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">'+(bk().mode==="copy"?"Copy slip":"Real code")+'</span></div><p class="dim">'+(bk().mode==="copy"?("Real codes work for SportyBet/MSport. For "+esc(S.bookie)+", copy the slip and add the legs in their app — never a fake code."):"Tap Generate live code for a real "+esc(S.bookie)+" code — this works for 10,000+ too.")+'</p><div id="livecode"></div><div class="row">'+(bk().mode==="copy"?"":'<button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button>')+'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
+ h+=codePanel(r.code,r.preset,copyStr,true,null,legs);
+ if(!r.code&&bk().mode!=="copy"&&bk().mode!=="xfamily")h+='<div class="panel"><div class="row"><span class="dim small grow">Custom slip</span><span class="tag">'+(bk().mode==="copy"?"Copy slip":"Real code")+'</span></div><p class="dim">'+(bk().mode==="copy"?("Real codes work for SportyBet/MSport/Paripesa/22Bet. For "+esc(S.bookie)+", copy the slip and add the legs in their app — never a fake code."):"Tap Generate live code for a real "+esc(S.bookie)+" code — this works for 10,000+ too.")+'</p><div id="livecode"></div><div class="row">'+(bk().mode==="copy"?"":'<button class="btn blue" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate live code</button>')+'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="auditLegs()">🩺 Audit in Doctor</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div></section>';
  return h}
 function useAsMySlip(){clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
@@ -944,7 +960,7 @@ function ladderCard(p){
  h+=beLine(comb,est);
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · first game '+kick(first.kickoff)+' (code dies then)':'')+(weak?'<br>Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this pick cuts, it will most likely cut here.':'')+'</p>';
  h+=legs.map(function(l){return pickRow(l)}).join("");
- h+=codePanel(p.code,null,copyStr,true,p.mscode);
+ h+=codePanel(p.code,null,copyStr,true,p.mscode,legs);
  h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compareGo('+p.target+')">Compare SportyBet vs MSport prices</button></div>';
  h+='<p class="dim small">Result will be posted here and on Track Record after the games finish — win or cut, nothing is hidden.</p></section>';
  return h}
@@ -1044,7 +1060,7 @@ h+='<section class="card"><h3>Code Doctor & tools</h3><label class="f" for="dcod
   '<h4>Legs, riskiest first</h4>'+
   legs.map(function(l){var idx=S.my.indexOf(l);
    return pickRow(l,{static:true,meta:esc(l.market)+": "+esc(l.sel)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds),after:(legProb(l)<0.70?'<div class="red" style="margin-top:6px">RISKY — estimated chance '+Math.round(legProb(l)*100)+'% (under 70%). Consider removing it.</div>':'<div class="dim small" style="margin-top:6px">Safer zone — estimated chance '+Math.round(legProb(l)*100)+'%.</div>')+'<div class="row" style="margin-top:6px"><button class="btn" onclick="saferSwap('+idx+')">Safer swap</button><button class="circle" aria-label="Remove leg" onclick="removeLeg('+idx+')">🗑</button></div>'})}).join("")+
-  (bk().mode==='copy'?codePanel(null,null,copyStr,false):'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>')+
+  (bk().mode==='copy'||bk().mode==='xfamily'?codePanel(null,null,copyStr,false,null,S.my):'<div id="doclive"></div><div class="row"><button class="btn blue" onclick="liveCode(S.my,\'doclive\')">Generate live code for my slip</button></div>')+
   '<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="clearSlip()">Clear slip</button></div></section>';
  return h}
 var auditSeq=0;
@@ -1309,7 +1325,7 @@ function guide(){
    "<strong>Results:</strong> after the games we post won or cut on Picks and Track Record. Losers are never deleted.",
    "<strong>Rollover</strong> = one researched ticket a day, winnings roll to the next day.","<strong>Long-odds slips</strong> (35+ games, 10,000+ odds) are lottery tickets: tiny chance, huge payout.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick. Sometimes the best pick is no bet - quality over quantity."]],
  ["code","4. Copy the code, paste in your bookie","SportyBet and MSport slips carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
-  ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> instead. Never a fake code."]],
+  ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Paripesa and 22Bet slips generate a real verified code. Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> with search terms and steps. Never a fake code."]],
  ["read","5. Read percent, trust and risk","These three numbers tell you how strong a pick is. Learn them once, use them everywhere.","See safest picks","bankers",
   ["<strong>Percent</strong> = estimated chance the pick wins. 87% wins about 87 times in 100.","<strong>Trust</strong> 1-10: higher = stronger pick.","<strong>Risk</strong> 0-100: lower = safer. High risk games kill slips.","<strong>Estimated chance</strong> of a whole slip = chance every game wins, after removing bookmaker margin.","More games = bigger payout but much smaller chance. That trade is the whole game."]],
  ["matches","6. Matches - games by day and league","Real fixtures with live odds, today up to next week and beyond. Build your own slip game by game.","Browse matches","matches",
@@ -1327,7 +1343,7 @@ function guide(){
   ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. All three stay posted.",
    "When a pick cuts, we study the game that killed it and tighten the next day.","Wins stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
  ["bookie","12. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
-  ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip, add the games in the app."]],
+  ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>Paripesa, 22Bet:</strong> real booking code generated and verified on the slip. <strong>1xBet, Bet9ja, BetKing, Betway, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip with per-game search terms and steps."]],
   ["price","13. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
   ["<strong>Break-even:</strong> odds of 5.00 need a 20% chance to break even. Every card shows needs-X% beside our estimate and the difference in points.",
    "<strong>Possible value</strong> only if our estimate beats break-even by a <strong>10% safety margin</strong>. Otherwise the card says <strong>no proven edge</strong> - research/entertainment, not a value claim.",
@@ -1363,13 +1379,13 @@ function liveCode(legs,elId){
  var el=document.getElementById(elId);if(!el)return;
  var bookie=S.bookie,seq=(liveCodeSeq[elId]=(liveCodeSeq[elId]||0)+1);
  function setPanel(html){if(seq!==liveCodeSeq[elId])return;var e=document.getElementById(elId);if(e)e.innerHTML=html;S.livePanels[elId]=html}
- if(bookie!=="SportyBet"&&bookie!=="MSport"){setPanel('<div class="out">Real live codes work for SportyBet and MSport. For '+esc(bookie)+', copy the slip — never a fake code.</div>');return}
+ var isX=(bookie==="Paripesa"||bookie==="22Bet");if(bookie!=="SportyBet"&&bookie!=="MSport"&&!isX){setPanel('<div class="out">Real live codes work for SportyBet, MSport, Paripesa and 22Bet. For '+esc(bookie)+', copy the slip — never a fake code.</div>');return}
  if((legs||[]).length>60){setPanel('<div class="out">Slips are capped at 60 legs for a booking code. Remove some legs first.</div>');return}
  var sels=ovSelections(legs);
- if(sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
- if(!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
+ if(!isX&&sels.length<(legs||[]).length){setPanel('<div class="out">Some legs were added by hand and have no bookmaker IDs, so no live code can be minted for the whole slip. Copy the slip instead, or remove the manual legs.</div>');return}
+ if(!isX&&!sels.length){setPanel('<div class="out">These legs have no bookmaker IDs (added by hand), so no live code can be minted. Copy the slip instead.</div>');return}
  setPanel('<div class="out">Generating real '+esc(bookie)+' code…</div>');
- fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
+ fetch("/api/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isX?{bookmaker:bookie.toLowerCase(),legs:(legs||[]).map(function(l){return{home:l.home,away:l.away,kickoff:l.kickoff,market:l.market,sel:l.sel,specifier:l.specifier||null}})}:{bookmaker:bookie==="MSport"?"msport":"sportybet",selections:sels})})
  .then(function(r){return r.json().catch(function(){return{ok:false,error:"Code service returned an unreadable response."}})})
  .then(function(d){
   if(!d.ok){setPanel('<div class="out">'+esc(d.error||"Code generation failed.")+' Copy the slip below instead.</div>');return}

@@ -198,3 +198,17 @@ entered/daily-ready with x-push-secret.
   ledger settle + ledger.py report; snapshot closing odds for CLV;
   publish model.json/calibration.json with site. Daily: log every published
   leg in ledger BEFORE kickoff; snapshot opening odds.
+
+## Bookie codes deep-check (2026-12-22 night)
+- Real codes: SportyBet + MSport (orders/share), **Paripesa NG (partner 188) +
+  22Bet NG (partner 151)** via 1x-family SaveCoupon/GetCoupon (`lib/xfamily.js`):
+  legs matched to the bookie's LineFeed by teams+kickoff, markets 1X2/DC/O-U/BTTS/
+  team totals, code read back before showing; unmatched leg = honest copy-slip.
+  Verified locally: Paripesa KHGHF, 22Bet VHGHF (Sporting home, read-back OK).
+- Copy-only with per-game search terms + step guide: 1xBet (Cloudflare 403 from
+  server egress), Melbet (403), BetWinner (NG partner ID unverified — wrong
+  partner mints app-unreadable codes), Bet9ja/BetKing/Betway/NairaBET/BangBet
+  (no official API; Betway minting login-gated; third-party converter APIs exist
+  paid/key-gated — not integrated, no fake codes).
+- No verified per-match search URL exists for copy bookies; UI copies the search
+  term per leg instead of inventing links.

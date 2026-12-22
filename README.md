@@ -41,6 +41,20 @@ or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
 Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
 Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
 
+### Daily odds ladder — Today's picks (5/10/20/30/50/100)
+`LADDER_DATE` + `LADDER` in `index.html` (right after `SLIPS`) drive the Picks page,
+the Home summary and Track Record entries. Each morning, together with the new `POOL`:
+1. Build one slip per target (5, 10, 20, 30, 50, 100 odds) from researched gate-passing
+   legs only — one pick per match, diversified across slips, quality over quantity
+   (if a target cannot be reached with quality legs, publish fewer/smaller and say why;
+   never pad with weak games). Use live odds at build time, not stale baked odds.
+2. Mint a real SportyBet code and MSport code per slip via `POST /api/code`, verify each
+   SportyBet code reads back with the same leg count via `GET /api/read-code`.
+3. Set `result:"pending"` and today's date. Yesterday's picks stay in Track Record history.
+4. Nightly settlement (02:00-03:00 WAT): settle every pending pick from verified scores,
+   set `result:"won"` or `"lost"` plus `resultNote` naming the game that cut it, redeploy.
+   Never delete or hide a losing pick — transparency is the product.
+
 ## Local test
 ```bash
 node test-local.js   # live SportyBet/MSport calls; minted codes are real, no stake placed

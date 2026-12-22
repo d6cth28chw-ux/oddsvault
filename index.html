@@ -229,6 +229,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .trackrow{grid-template-columns:minmax(0,1fr) 66px}
 .crest.hasimg img{object-fit:contain}
 @media(max-width:360px){.liverow{grid-template-columns:minmax(0,1fr) 60px 34px;gap:6px}.liveteam{font-size:13px;gap:5px}}
+/* Pull-to-refresh: native overscroll allowed; custom indicator at top */
+html,body{overscroll-behavior-y:auto}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translate(-50%,-70px);z-index:40;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
 
 </style></head><body>
 <div class="wrap">
@@ -2014,6 +2017,43 @@ function ovFetchFixtures(){
   if(d.ok&&d.fixtures)checkFavouritePriceAlerts(d.fixtures);status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1;
  }).catch(function(){ovLiveFixtures="error";status();if(S.tab==="matches")renderMatchList();else S.dirty.matches=1});
 }
+
+/* Pull-to-refresh (owner): drag down at top, release past threshold refreshes
+   current section data in place — section, scroll and work preserved. */
+function ovRefreshData(){
+ captureInputs();
+ fetchLiveScores(true);
+ ovLiveFixtures=null;ovFetchFixtures();
+ fetch("/model.json").then(function(r){return r.json()}).then(function(d){ovModel=d}).catch(function(){});
+ fetch("/calibration.json").then(function(r){return r.json()}).then(function(d){ovCalib=d}).catch(function(){});
+ render(false);toast("Updated ✓")}
+(function(){
+ var ptr=document.createElement("div");ptr.id="ptr";ptr.setAttribute("role","status");ptr.textContent="Pull to refresh";
+ document.body.appendChild(ptr);
+ var startY=null,pull=0,refreshing=false;
+ function setPtr(y,text){ptr.style.transform="translate(-50%,"+y+"px)";if(text)ptr.textContent=text}
+ document.addEventListener("touchstart",function(e){
+  if(refreshing||window.scrollY>0||e.touches.length!==1){startY=null;return}
+  if(e.target.closest&&e.target.closest("input,select,textarea,.rail")){startY=null;return}
+  startY=e.touches[0].clientY;pull=0;
+ },{passive:true});
+ document.addEventListener("touchmove",function(e){
+  if(startY==null||refreshing)return;
+  var dy=e.touches[0].clientY-startY;
+  if(dy<=0||window.scrollY>0){pull=0;setPtr(-70);return}
+  pull=Math.min(110,dy*0.5);
+  if(pull>8)e.preventDefault(); /* custom PTR replaces native to avoid double refresh */
+  setPtr(-70+pull,pull>=70?"Release to refresh":"Pull to refresh");
+ },{passive:false});
+ function end(){
+  if(startY==null)return;startY=null;
+  if(pull>=70&&!refreshing){refreshing=true;setPtr(0,"Refreshing…");
+   try{ovRefreshData()}catch(e){}
+   setTimeout(function(){refreshing=false;pull=0;setPtr(-70,"Pull to refresh")},900);
+  }else{pull=0;setPtr(-70,"Pull to refresh")}}
+ document.addEventListener("touchend",end,{passive:true});
+ document.addEventListener("touchcancel",end,{passive:true});
+})();
 (function(){var t=tabFromHash()||lsGet("ov-tab");if(TABS.indexOf(t)>=0)S.tab=t;
  try{history.replaceState({tab:S.tab,scroll:0},"","#"+S.tab)}catch(e){}
  if("scrollRestoration" in history)history.scrollRestoration="manual";

@@ -86,6 +86,17 @@ module.exports = async (req, res) => {
       return oc?.odds || null;
     });
     if (prices.every(Boolean)) combinedOdds = prices.reduce((a, b) => a * b, 1);
+    // MSport mint returns only a code (no outcomes) — read it back for live odds.
+    if (combinedOdds === null) {
+      try {
+        const back = await bookieFetch(bookmaker, "/api/ng/orders/share/" + encodeURIComponent(code));
+        const slip = back.json?.data?.bettableBetSlip || [];
+        const oddsList = slip.map((b) => (b.outcome?.odds ? Number(b.outcome.odds) : null));
+        if (oddsList.length === selections.length && oddsList.every(Boolean)) {
+          combinedOdds = oddsList.reduce((a, b) => a * b, 1);
+        }
+      } catch { /* code is still real; combined odds simply unknown */ }
+    }
 
     return send(res, 200, {
       ok: true,

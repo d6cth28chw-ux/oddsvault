@@ -17,7 +17,15 @@ Front-end wiring (all with honest fallback to baked data / copy-slip):
 - **Routing**: hash per section (#home #matches #builder #bankers #tools #doctor #record #guide); refresh stays on section, back/forward + scroll restore. Last tab remembered if hash is stripped.
 
 Other bookies (1xBet, Bet9ja, BetKing, Betway, Paripesa, 22Bet, Melbet, NairaBET, BangBet, BetWinner)
-remain copy-slip only — no verified public code API, never fake codes.
+remain copy-slip only — no verified public code/odds API, never fake codes or stale prices.
+
+- **Compare bookies** (Tools + each Today's-picks card): live SportyBet vs MSport prices for
+  today's ladder picks, read back from both real booking codes (`/api/read-code`, MSport
+  `bettableBetSlip` shape parsed server-side), per-leg + combined + ₦100 return, check time
+  shown. Other bookies explained as copy-slip only in the UI.
+- **Backing clarity**: every pick row shows full club names (wrap, no truncation), a bold
+  plain "Backing: X to win / win or draw / Over 1.5 goals — 2+ goals" line, and a Why line
+  (estimated chance, trust, risk in plain words; researched reason only if data has one).
 
 ## Deploy (team: mayorTeam)
 

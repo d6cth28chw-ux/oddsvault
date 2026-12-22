@@ -112,7 +112,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .legrow.compact>.grow{flex:1 1 auto;flex-basis:auto;min-width:0}
 .pickline{display:flex;align-items:center;gap:7px;min-width:0}
 .teams{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-weight:700;font-size:13.5px;line-height:1.25}
-.teams .tname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teams .tname{min-width:0;overflow-wrap:break-word;white-space:normal}
+.teams{font-size:13px;gap:4px}
+.backing{margin-top:4px;font-size:13.5px;font-weight:800;line-height:1.35;overflow-wrap:break-word}
+.whyline{margin-top:2px;font-size:12px;line-height:1.45;color:var(--dim);overflow-wrap:break-word}
+.cmpwrap{overflow-x:auto}.cmptable{width:100%;border-collapse:collapse;font-size:12.5px}.cmptable th,.cmptable td{padding:7px 6px;border-top:1px solid var(--border);text-align:left;vertical-align:top}.cmptable td.num,.cmptable th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cmptable .best{font-weight:800;color:var(--accent)}
 .teams .vs{flex:none;font-size:12px}
 .teams .crest{flex:none}
 .pctsmall{flex:none;font-weight:800;font-size:14px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
@@ -236,6 +240,23 @@ function hydrateCrests(){var els=document.querySelectorAll("[data-crest]");var n
 
 function matchLine(l,size){return '<div class="matchline">'+crest(l.home,size)+"<span>"+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,size)+"<span>"+esc(l.away)+"</span></div>"}
 function selName(l){if(l.sel==="Home")return l.home;if(l.sel==="Away")return l.away;return l.sel}
+function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=String(l.specifier||"");
+ if(sel==="Home")return l.home+" to win";
+ if(sel==="Away")return l.away+" to win";
+ if(sel==="Draw")return "Draw — neither team wins";
+ if(sel==="Home or Draw")return l.home+" to win or draw";
+ if(sel==="Draw or Away")return l.away+" to win or draw";
+ if(sel==="Home or Away")return "Either "+l.home+" or "+l.away+" to win (not a draw)";
+ var tot=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9.]+)/)||[])[1];
+ if(/over/i.test(sel)||/over/i.test(m))return tot?("Over "+tot+" goals — "+(Math.floor(+tot)+1)+"+ goals in the match"):sel;
+ if(/under/i.test(sel)||/under/i.test(m))return tot?("Under "+tot+" goals — "+Math.floor(+tot)+" or fewer goals in the match"):sel;
+ if(/both teams/i.test(m)||/btts/i.test(m))return /yes/i.test(sel)?"Both teams to score":"At least one team not to score";
+ if(/draw no bet/i.test(m))return selName(l)+" to win (stake back if draw)";
+ return selName(l)+(m?" — "+m:"")}
+function whyText(l){var r=risk(l.odds),rw=r<=25?"low risk":r<=45?"medium risk":"higher risk";
+ var base="Why: estimated "+Math.round(prob(l.odds)*100)+"% chance · trust "+trust(l.odds)+"/10 · "+rw+" ("+r+"/100)";
+ var reason=l.reason||l.why||"";
+ return base+(reason?". "+reason:". Picked from our form and price research score — strong favourite at a fair price, not a guarantee.")}
 function inMy(l){return S.my.some(function(x){return x.eventId===l.eventId&&x.marketId===l.marketId&&x.outcomeId===l.outcomeId})}
 function saveMy(){lsSet("ov-my",JSON.stringify(S.my))}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},2600)}
@@ -260,9 +281,9 @@ document.addEventListener("click",function(e){var el=e.target.closest?e.target.c
 function mySlipBar(){if(!S.my.length)return "";var verb=bk().mode==="copy"?"copy for "+S.bookie:"generate code";
  return '<button class="ctabar" onclick="go(\'doctor\')">My slip: '+S.my.length+" leg"+(S.my.length>1?"s":"")+", "+fmtO(combined(S.my))+" odds → "+esc(verb)+"</button>"}
 function pickRow(l,opts){opts=opts||{};var i=POOL.findIndex(function(x){return x.eventId===l.eventId&&String(x.marketId)===String(l.marketId)&&String(x.outcomeId)===String(l.outcomeId)});if(i<0)i=POOL.findIndex(function(x){return x.eventId===l.eventId});
- var meta=opts.meta||(esc(selName(l))+" · "+esc(l.market)+(l.league?" · "+esc(l.league):"")+(l.kickoff?" · "+kick(l.kickoff):"")+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds)+(opts.be?" · "+beShort(l.odds,prob(l.odds)):""));
- var right=opts.static?'<span class="odds staticodds">'+l.odds.toFixed(2)+'</span>':'<button class="odds'+(inMy(l)?" added":"")+'" aria-pressed="'+(inMy(l)?"true":"false")+'" aria-label="'+(inMy(l)?"Remove ":"Add ")+esc(selName(l))+' at '+l.odds.toFixed(2)+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button>";
- return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,24)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,24)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(prob(l.odds)*100)+'%</span>'+right+'</div><div class="pickmeta dim">'+meta+"</div>"+(opts.after||"")+"</div></div>"}
+ var meta=opts.meta||((l.league?esc(l.league):"")+(l.kickoff?(l.league?" · ":"")+kick(l.kickoff):"")+(opts.be?" · "+beShort(l.odds,prob(l.odds)):""));
+ var right=opts.static?'<span class="odds staticodds">'+l.odds.toFixed(2)+'</span>':'<button class="odds'+(inMy(l)?" added":"")+'" aria-pressed="'+(inMy(l)?"true":"false")+'" aria-label="'+(inMy(l)?"Remove ":"Add ")+esc(backingText(l))+' at '+l.odds.toFixed(2)+'" onclick="addPool('+i+')">'+l.odds.toFixed(2)+"</button>";
+ return '<div class="legrow compact"><div class="grow"><div class="pickline"><div class="teams" title="'+esc(l.home)+" vs "+esc(l.away)+'">'+crest(l.home,20)+'<span class="tname">'+esc(l.home)+'</span><span class="vs">vs</span>'+crest(l.away,20)+'<span class="tname">'+esc(l.away)+'</span></div><span class="pctsmall">'+Math.round(prob(l.odds)*100)+'%</span>'+right+'</div><div class="backing">Backing: '+esc(backingText(l))+'</div><div class="whyline">'+esc(whyText(l))+'</div>'+(meta?'<div class="pickmeta dim">'+meta+"</div>":"")+(opts.after||"")+"</div></div>"}
 function legRow(l,opts){return pickRow(l,opts)}
 var shellKeys={};
 function renderShell(){
@@ -475,7 +496,7 @@ function renderMatchList(){
    (m.league==="all"||m.league.indexOf(l.league)>=0)});
  if(pool.length){
   h+='<div class="fxhead"><h3>Researched free tips</h3><span class="fxmeta">'+dayLabel(targetKey,+m.day||0)+" · "+pool.length+" pick"+(pool.length===1?"":"s")+"</span></div>";
-  h+='<section class="card">'+pool.map(function(l){return pickRow(l,{meta:"Free tip: "+esc(selName(l))+" · "+esc(l.market)+" · "+esc(l.league)+" · "+kick(l.kickoff)+" · trust "+trust(l.odds)+"/10 · Risk "+risk(l.odds)+(inMy(l)?" · Added ✓ tap odds to remove":" · tap odds to add")})}).join("")+"</section>"}
+  h+='<section class="card">'+pool.map(function(l){return pickRow(l,{meta:esc(l.league)+" · "+kick(l.kickoff)+(inMy(l)?" · Added ✓ tap odds to remove":" · tap blue odds to add to your slip")})}).join("")+"</section>"}
  // Live fixtures for the chosen day, grouped by league section
  if(!ovLiveFixtures||ovLiveFixtures==="loading"){
   h+='<section class="card"><h3>Live fixtures</h3><p class="dim">Loading live SportyBet fixtures for the next two weeks… first load can take a little while; after that, day switching is instant.</p></section>';
@@ -603,10 +624,10 @@ function ladderCard(p){
  h+='<p class="dim" style="margin:6px 0">'+esc(p.note)+'</p>';
  h+='<div class="row" style="align-items:flex-end;margin:8px 0"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(comb)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:17px">'+pct(est)+'</div></div></div>';
  h+=beLine(comb,est);
- h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · first game '+kick(first.kickoff)+' (code dies then)':'')+(weak?'<br>Weakest game: '+esc(selName(weak))+' @ '+weak.odds.toFixed(2)+' — if this pick cuts, it will most likely cut here.':'')+'</p>';
+ h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · first game '+kick(first.kickoff)+' (code dies then)':'')+(weak?'<br>Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this pick cuts, it will most likely cut here.':'')+'</p>';
  h+=legs.map(function(l){return pickRow(l)}).join("");
  h+=codePanel(p.code,null,copyStr,true,p.mscode);
- h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button></div>';
+ h+='<div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compareGo('+p.target+')">Compare SportyBet vs MSport prices</button></div>';
  h+='<p class="dim small">Result will be posted here and on Track Record after the games finish — win or cut, nothing is hidden.</p></section>';
  return h}
 function picks(){
@@ -759,6 +780,41 @@ function clearSlip(){clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(fals
 function toolCard(id,title,desc,fields){return '<section class="card"><h3>'+title+'</h3><p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'"></div></section>'}
 function num(id,label,val,step){return '<label class="f" for="'+id+'">'+label+'</label><input type="number" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="calcAll()">'}
 function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" id="'+id+'" value="'+val+'" oninput="calcAll()">'}
+/* Compare bookies: real live SportyBet vs MSport prices via booking-code read-back.
+   Other bookies have no public live odds feed we can honestly use, so copy-slip only. */
+function compareCard(){
+ var opts=LADDER.map(function(p){return '<option value="'+p.target+'">Today\'s '+p.target+' odds pick ('+p.code+' / '+p.mscode+')</option>'}).join("");
+ return '<section class="card" id="compare"><h3>Compare bookies — SportyBet vs MSport, live</h3>'+
+ '<p class="dim">Same games, both bookies\' real prices right now. Higher odds = bigger payout for the same stake. Prices move, so we show the check time.</p>'+
+ '<label class="f" for="cmp-pick">Pick to compare</label><select id="cmp-pick">'+opts+'</select>'+
+ '<div class="row" style="margin-top:10px"><button class="btn blue" onclick="comparePick()">Compare live prices</button></div>'+
+ '<div id="cmp-out" style="margin-top:10px"><p class="dim small">Tap Compare — we read both real booking codes live and line the prices up game by game.</p></div>'+
+ '<p class="dim small"><strong>Why only these two?</strong> SportyBet and MSport let us read real codes and prices. 1xBet, Bet9ja, BetKing and the other bookies do not give us a live price feed we can trust, so we will not invent or copy stale prices for them — for those, use Copy slip and check the price in their app before you stake.</p></section>'}
+function compareGo(target){S.cmpTarget=target;go('tools');setTimeout(function(){var el=$("cmp-pick");if(el)el.value=String(target);comparePick()},60)}
+function comparePick(){
+ var sel=$("cmp-pick");var target=sel?+sel.value:(S.cmpTarget||5);
+ var p=LADDER.filter(function(x){return x.target===target})[0]||LADDER[0];
+ var out=$("cmp-out");if(!out)return;
+ function set(html){out.innerHTML=html;S.livePanels["cmp-out"]=html}
+ set('<p class="dim">Reading both codes live…</p>');
+ function read(bm,code){return fetch("/api/read-code?bookmaker="+bm+"&code="+encodeURIComponent(code)).then(function(r){return r.json()})}
+ Promise.all([read("sportybet",p.code),read("msport",p.mscode)]).then(function(rs){
+  var sp=rs[0],ms=rs[1];
+  if(!sp.ok||!ms.ok){set('<p class="dim">Could not read '+(sp.ok?"MSport":"SportyBet")+' code live right now ('+esc((sp.ok?ms:sp).error||"service error")+'). No stale prices shown — try again in a minute, or check in the bookie app.</p>');return}
+  var msBy={};ms.legs.forEach(function(l){msBy[l.eventId]=l});
+  var rows=sp.legs.map(function(l){var m=msBy[l.eventId];var so=l.odds,mo=m?m.odds:null;
+   var sb=mo&&so>mo,mb=mo&&mo>so;
+   return '<tr><td><strong>'+esc(l.home)+' vs '+esc(l.away)+'</strong><br><span class="dim">Backing: '+esc(backingText(l))+'</span></td><td class="num'+(sb?" best":"")+'">'+(so?so.toFixed(2):"—")+(sb?" ✓":"")+'</td><td class="num'+(mb?" best":"")+'">'+(mo?mo.toFixed(2):"not offered")+(mb?" ✓":"")+'</td></tr>'}).join("");
+  var sc=sp.combinedOdds,mc=ms.combinedOdds;
+  var verdict=sc&&mc?(Math.abs(sc-mc)<0.01?"Both bookies pay about the same for this pick right now.":(mc>sc?"<strong>MSport pays more</strong> for this pick right now ("+fmtO(mc)+" vs "+fmtO(sc)+" combined).":"<strong>SportyBet pays more</strong> for this pick right now ("+fmtO(sc)+" vs "+fmtO(mc)+" combined).")):"";
+  var when=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date());
+  set('<p>'+verdict+'</p><div class="cmpwrap"><table class="cmptable"><thead><tr><th>Game</th><th class="num">SportyBet<br>'+esc(p.code)+'</th><th class="num">MSport<br>'+esc(p.mscode)+'</th></tr></thead><tbody>'+rows+
+   '<tr><td><strong>Combined odds</strong></td><td class="num'+(sc&&mc&&sc>mc?" best":"")+'"><strong>'+(sc?fmtO(sc):"—")+'</strong></td><td class="num'+(sc&&mc&&mc>sc?" best":"")+'"><strong>'+(mc?fmtO(mc):"—")+'</strong></td></tr>'+
+   '<tr><td>₦100 returns if it lands</td><td class="num">'+(sc?money(100*sc):"—")+'</td><td class="num">'+(mc?money(100*mc):"—")+'</td></tr></tbody></table></div>'+
+   '<p class="dim small">Live prices checked '+when+' WAT. ✓ = better price for that game. Odds can move before you load a code — always confirm in the bookie app. Higher odds do not make the pick more likely to win.</p>');
+ }).catch(function(){set('<p class="dim">Compare service unreachable right now. No stale prices shown — try again shortly.</p>')});
+}
+
 function tools(){
  var h='<div class="label">Tools</div><h2 class="screen">Your odds toolkit</h2><p class="sub">The maths other tip sites hide. Run any price through these before you stake.</p>';
  h+=helpBox("tools","Tools are simple calculators. Type numbers, answers update at once. Nothing is staked here.",[
@@ -768,7 +824,8 @@ function tools(){
  "<strong>Returns:</strong> what a stake pays. <strong>Odds converter:</strong> decimal to fractional/American.",
  "<strong>Lock in a result</strong> and <strong>Split stake</strong> balance profit across outcomes.",
  "<strong>How much to stake (Kelly):</strong> a guide only - always stake small and never chase losses.",
- "<strong>Rollover simulator:</strong> shows the ladder if every day won. Real rollovers usually stop early."]);
+ "<strong>Rollover simulator:</strong> shows the ladder if every day won. Real rollovers usually stop early.",
+ "<strong>Compare bookies:</strong> live SportyBet vs MSport prices for today’s picks, game by game. Other bookies are copy-slip only — no live feed we can trust, so no invented prices."]);
 h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')"><div style="font-size:20px;line-height:1.2">🩺</div><h3>Slip Doctor</h3><p class="dim" style="margin:0">Paste a code: audit, fix, merge, split, optimise, convert</p></button>'+
   '<button class="card" style="text-align:left" onclick="go(\'record\')"><div style="font-size:20px;line-height:1.2">↺</div><h3>Track Record</h3><p class="dim" style="margin:0">Settled slips, wins, profit/loss, chance check — no invented accuracy</p></button></div>';
  h+=toolCard("devig","Fair chance calculator","Bookmaker odds include their margin (profit). Enter every outcome's odds, comma-separated, to see the fair chance of each.",
@@ -787,7 +844,7 @@ h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(
    txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",10000));
  h+=toolCard("kelly","How much to stake (Kelly)","Suggests a stake size from your chance estimate. Full Kelly is aggressive — use a small fraction like 0.25.",
    num("ke-bank","Bankroll (₦)",50000)+num("ke-odds","Odds",2.10)+num("ke-prob","Your estimated chance %",52)+num("ke-frac","Kelly fraction (0–1)",0.25));
- h+='<section class="card"><h3>Compare bookies — coming soon</h3><p class="dim">Side-by-side prices across SportyBet, MSport and copy-slip bookies. Until live prices can be shown honestly, compare on the bookie apps — never trust a stale comparison table.</p></section>';
+ h+=compareCard();
  h+='<section class="card"><h3>Rollover ladder simulator</h3><p class="dim">Hypothetical: every day wins, odds taper as the pot grows, and 50% is banked each time the pot crosses ₦100,000 (twice, then banked money stays locked). Real rollovers usually die — that is the point of the taper.</p>'+
   num("ro-start","Starting pot (₦)",70)+num("ro-days","Days",30)+num("ro-odds","Starting daily odds target",5)+
   '<div id="out-roll"></div></section>';

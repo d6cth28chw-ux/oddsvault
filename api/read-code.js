@@ -21,6 +21,28 @@ module.exports = async (req, res) => {
       return send(res, 502, { ok: false, error: "Bookmaker code service error right now. Try again shortly.", upstreamStatus: status, bizCode: json.bizCode ?? null });
     }
     const data = json.data || {};
+    // MSport shape: data.bettableBetSlip[] {event, market, outcome{odds}} — no ticket/outcomes.
+    if (Array.isArray(data.bettableBetSlip) && data.bettableBetSlip.length) {
+      const legs = data.bettableBetSlip.map((b) => ({
+        eventId: b.event?.eventId, marketId: String(b.market?.id ?? ""),
+        specifier: b.market?.specifiers ? String(b.market.specifiers) : null,
+        outcomeId: String(b.outcome?.id ?? ""),
+        home: b.event?.homeTeam || "Unknown", away: b.event?.awayTeam || "Unknown",
+        league: b.event?.tournament || "",
+        market: b.market?.description || "Market",
+        sel: ({ "1": "Home", "2": "Draw", "3": "Away", "9": "Home or Draw", "10": "Home or Away", "11": "Draw or Away" })[String(b.outcome?.id)] || b.outcome?.description || "Selection",
+        odds: b.outcome?.odds ? Number(b.outcome.odds) : null,
+        kickoff: b.event?.startTime || null,
+      }));
+      const priced = legs.filter((l) => l.odds);
+      return send(res, 200, {
+        ok: true, bookmaker, code,
+        shareUrl: `${HOSTS[bookmaker]}/ng/?shareCode=${encodeURIComponent(code)}`,
+        deadline: null, legs,
+        combinedOdds: priced.length === legs.length && legs.length ? priced.reduce((a, l) => a * l.odds, 1) : null,
+        note: "Odds shown are current bookmaker odds and may differ from booking time.",
+      }, "public, s-maxage=60, stale-while-revalidate=300");
+    }
     const selections = data.ticket?.selections || [];
     if (!selections.length && !(data.outcomes || []).length) {
       return send(res, 404, { ok: false, error: "Code " + code + " not found, expired, or its first match has kicked off." });

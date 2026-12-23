@@ -997,7 +997,7 @@ function renderShell(){
   mTile("convert","c-blue","Code Converter","Paste a code · 4 bookies · least-risk cuts")+
   mTile("doctor","c-pink","Slip Doctor","Check a slip before you stake")+
   mTile("record","c-amber","Track record","Yesterday + today · wins and losses shown")+
-  mTile("intelligence","c-teal","Intelligence","45 leagues · 79,406 matches · honest model limits")+
+  mTile("intelligence","c-teal","Intelligence","45 leagues · 79,406 matches · league & team form")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";}
  $("menubtn").setAttribute("aria-expanded",S.menu?"true":"false");syncThemeBtn();
  var icons={home:OV_ICONS.home,matches:OV_ICONS.trophy,builder:OV_ICONS.sliders,picks:OV_ICONS.target,tools:OV_ICONS.calc};
@@ -1025,7 +1025,7 @@ function markDirty(){TABS.forEach(function(t){if(t!==S.tab)S.dirty[t]=1})}
 function renderTab(tab){captureInputs();var f={home:home,picks:picks,live:live,myslips:myslips,search:searchPage,matches:matches,builder:builder,bankers:bankers,tools:tools,convert:converter,doctor:doctor,record:record,intelligence:intelligence,guide:guide}[tab]||home;var el=pane(tab);
  try{el.innerHTML=f()}catch(e){el.innerHTML='<section class="card"><h3>Something broke loading this page.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
  restoreInputs();restoreLivePanels();hydrateCrests();if(tab==="tools")calcAll();if(tab==="matches")renderMatchList();if(tab==="search")renderSearchResults();if(tab==="intelligence"){renderIntelLeagues();renderIntelTeams()}if(tab==="matches")loadModel();if(tab==="record")loadCalib();S.dirty[tab]=0}
-var TAB_TITLES={home:"Home",picks:"Today's picks 1.5-100 odds",live:"Live scores",myslips:"My Slips",search:"Search",matches:"Matches",builder:"Builder",bankers:"Least-risk picks",tools:"Tools",convert:"Code Converter",doctor:"Slip Doctor",record:"Track Record",intelligence:"Intelligence — coverage & model honesty",guide:"Guide"};
+var TAB_TITLES={home:"Home",picks:"Today's picks 1.5-100 odds",live:"Live scores",myslips:"My Slips",search:"Search",matches:"Matches",builder:"Builder",bankers:"Least-risk picks",tools:"Tools",convert:"Code Converter",doctor:"Slip Doctor",record:"Track Record",intelligence:"Intelligence — league & team research",guide:"Guide"};
 function clearHeadingFocus(){try{var sel=window.getSelection&&window.getSelection();if(sel&&sel.rangeCount)sel.removeAllRanges()}catch(e){}try{var ae=document.activeElement;if(ae&&ae!==document.body&&!/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(ae.tagName))ae.blur()}catch(e){}}
 function showTab(tab,scrollPos,focusHeading){captureInputs();if(tab!==S.tab)S.scroll[S.tab]=window.scrollY;
  TABS.forEach(function(t){pane(t).hidden=t!==tab});S.tab=tab;renderShell();
@@ -3195,9 +3195,7 @@ function onboardingCard(){
  +'</div><div class="row"><button class="btn" onclick="dismissOnboarding()">Skip — I know my way around</button></div></details>'}
 function dismissOnboarding(){lsSet("ov-onboarded","1");if(S.tab==="home")render(false)}
 function normQ(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
-/* ---- Intelligence (2026-12-23): honest coverage + league/team history.
-   Data lazy-loaded from /intelligence.json only when this tab opens.
-   History is context, not edge: market beat model in backtest (see below). */
+/* ---- Intelligence: league/team history, lazy-loaded from /intelligence.json. */
 var ovIntel=null,ovIntelState="idle",ovIntelFilter="all";
 function loadIntel(){if(ovIntelState!=="idle")return;ovIntelState="loading";
  fetch("/intelligence.json").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){ovIntel=d;ovIntelState="ok";if(S.tab==="intelligence")render(false);else S.dirty.intelligence=1})
@@ -3214,8 +3212,8 @@ function renderIntelLeagues(){var el=$("intel-leagues");if(!el||!ovIntel)return;
  else list=list.slice().sort(function(a,b){return (a[1]+a[2]).localeCompare(b[1]+b[2])});
  if(f!=="all"&&!q)list=list.slice(0,10);
  el.innerHTML=(list.length?list.map(function(l){
-  return '<div class="trackrow"><div class="grow"><strong>'+esc(l[1])+" "+esc(l[2])+'</strong> <span class="tag">Grade '+esc(l[15])+'</span><div class="dim small">'+l[3].toLocaleString("en-GB")+' matches · last '+esc(l[4])+' · half-time data '+intelPct(l[13])+' · reliability '+l[14]+'/100</div><div class="small">Goals/match <strong>'+l[5].toFixed(2)+'</strong> · Over 1.5 '+intelPct(l[6])+' · Over 2.5 '+intelPct(l[7])+' · BTTS '+intelPct(l[8])+' · Draw '+intelPct(l[9])+' · Home win '+intelPct(l[10])+' · 0-0 '+intelPct(l[12])+'</div></div></div>'}).join("")
-  :'<p class="dim">No league matches that search. Coverage is 45 leagues so far — if yours is missing, it is not covered yet, not hidden.</p>')
+  return '<div class="trackrow"><div class="grow"><strong>'+esc(l[1])+" "+esc(l[2])+'</strong><div class="dim small">'+l[3].toLocaleString("en-GB")+' matches · latest in history '+esc(l[4])+'</div><div class="small">Goals/match <strong>'+l[5].toFixed(2)+'</strong> · Over 1.5 '+intelPct(l[6])+' · Over 2.5 '+intelPct(l[7])+' · BTTS '+intelPct(l[8])+' · Draw '+intelPct(l[9])+' · Home win '+intelPct(l[10])+' · 0-0 '+intelPct(l[12])+'</div></div></div>'}).join("")
+  :'<p class="dim">No league matches that search. Try a country or league name.</p>')
   +'<p class="dim small">'+(f!=="all"&&!q?"Showing top 10 for this filter. Search to see any of the 45.":"Showing "+list.length+" of 45 leagues.")+' Past scoring rates describe the league, they do not predict the next match.</p>'}
 function setIntelFilter(f){ovIntelFilter=f;document.querySelectorAll("[data-intelf]").forEach(function(b){b.classList.toggle("on",b.dataset.intelf===f);b.setAttribute("aria-pressed",b.dataset.intelf===f)});renderIntelLeagues()}
 function renderIntelTeams(){var el=$("intel-teams");if(!el||!ovIntel)return;
@@ -3223,25 +3221,25 @@ function renderIntelTeams(){var el=$("intel-teams");if(!el||!ovIntel)return;
  if(q.length<2){el.innerHTML='<p class="dim">Type at least 2 letters. Example: Arsenal, Bayern, Enyimba. Form reads oldest to newest — the rightmost letter is the most recent match.</p>';return}
  var allHits=ovIntel.teams.filter(function(t){return normQ(t[0]).indexOf(q)>=0}).sort(function(a,b){return b[15].localeCompare(a[15])});var hits=allHits.slice(0,12);
  el.innerHTML=(hits.length?'<p class="dim small">Showing '+hits.length+' of '+allHits.length+' team profiles.</p>':"")+(hits.length?hits.map(function(t){
-  return '<div class="trackrow"><div class="grow"><strong>'+esc(t[0])+'</strong> <span class="dim small">'+esc(intelLeagueName(t[1]))+'</span> <span class="tag">Grade '+esc(t[16])+'</span><div class="small">Form last 5 <strong>'+esc(t[8])+'</strong> · last 10 '+esc(t[9])+' · played '+t[2]+' (W'+t[3]+" D"+t[4]+" L"+t[5]+')</div><div class="dim small">Scores '+t[6].toFixed(2)+'/match · concedes '+t[7].toFixed(2)+' · BTTS '+intelPct(t[10])+' · Over 2.5 '+intelPct(t[11])+' · clean sheet '+intelPct(t[12])+' · home '+t[17].toFixed(2)+"-"+t[18].toFixed(2)+' · away '+t[19].toFixed(2)+"-"+t[20].toFixed(2)+' · last match in data '+esc(t[15])+'</div></div></div>'}).join("")
-  :'<p class="dim">No team found for “'+esc(q)+'”. Only the 45 covered leagues are here. '+(function(){var seen={},sg=ovIntel.teams.map(function(t){return t[0]}).filter(function(n){if(seen[n])return false;seen[n]=1;return editDist(q,normQ(n))<=2}).slice(0,3);return sg.length?'Did you mean: <strong>'+sg.map(esc).join(", ")+'</strong>?':"Check spelling, or it is not covered yet."})()+'</p>')}
+  return '<div class="trackrow"><div class="grow"><strong>'+esc(t[0])+'</strong> <span class="dim small">'+esc(intelLeagueName(t[1]))+'</span> <div class="small">Form last 5 <strong>'+esc(t[8])+'</strong> · last 10 '+esc(t[9])+' · played '+t[2]+' (W'+t[3]+" D"+t[4]+" L"+t[5]+')</div><div class="dim small">Scores '+t[6].toFixed(2)+'/match · concedes '+t[7].toFixed(2)+' · BTTS '+intelPct(t[10])+' · Over 2.5 '+intelPct(t[11])+' · clean sheet '+intelPct(t[12])+' · home '+t[17].toFixed(2)+"-"+t[18].toFixed(2)+' · away '+t[19].toFixed(2)+"-"+t[20].toFixed(2)+' · last match in data '+esc(t[15])+'</div></div></div>'}).join("")
+  :'<p class="dim">No team found for “'+esc(q)+'”. '+(function(){var seen={},sg=ovIntel.teams.map(function(t){return t[0]}).filter(function(n){if(seen[n])return false;seen[n]=1;return editDist(q,normQ(n))<=2}).slice(0,3);return sg.length?'Did you mean: <strong>'+sg.map(esc).join(", ")+'</strong>?':"Check the spelling, or try a shorter name."})()+'</p>')}
 function intelligence(){loadIntel();
  var d=ovIntel;
- var h=secHead("chart","teal","Intelligence","What our data covers — honestly","Real history behind the research: which leagues, how they score, and how each league scores. History is context, never a guarantee.",
-  hchip("45 leagues","teal")+hchip("79,406 matches","blue")+hchip("1,282 teams","violet")+hchip("No proven edge","orange"));
+ var h=secHead("chart","teal","Intelligence","League and team research","The history behind the research: 45 leagues, how each league scores, and team form at a glance. History is context, never a guarantee.",
+  hchip("45 leagues","teal")+hchip("79,406 matches","blue")+hchip("1,282 teams","violet")+hchip("Safest-first research","orange"));
  h+=helpBox("intelligence","Use this page to check a league or team before you trust any pick.",[
-  "<strong>Coverage tracker</strong> = exactly what history we hold.",
+  "<strong>League history</strong> = 45 leagues and 79,406 matches behind the research.",
   "<strong>League scoring</strong> = search, or tap High-scoring / Low-scoring / BTTS / Draws to rank leagues by past rates.",
-  "<strong>Team form</strong> = type a team for last 5/10 form and scoring rates. Check the last-match date — old data is weaker.",
-  "<strong>Model honesty + NO BET rules</strong> = why we skip most games. Skipping is a successful outcome."]);
- h+=countDefsHtml();h+='<section class="card">'+cardHead("chart","teal","Coverage tracker","Built 23 Dec 2026 · sources: football-data.co.uk + OpenFootball CC0 for Africa · matches 17 Jan 2015 to 21 Dec 2026")+
+  "<strong>Team form</strong> = type a team for last 5/10 form and scoring rates, with the latest match date shown.",
+  "<strong>How we research + when we skip</strong> = the safest bar every pick must clear. Skipping is a successful outcome."]);
+ h+=countDefsHtml();h+='<section class="card">'+cardHead("chart","teal","League history","Sources: football-data.co.uk + OpenFootball CC0 for Africa · matches 17 Jan 2015 to 21 Dec 2026")+
   '<div class="statgrid"><div class="stat"><b>45</b><span class="dim small">leagues with data (22 main + 16 extra + 7 Africa)</span></div>'+
   '<div class="stat"><b>79,406</b><span class="dim small">matches stored</span></div>'+
   '<div class="stat"><b>1,282</b><span class="dim small">team profiles (per league)</span></div>'+
-  '<div class="stat"><b>58.9%</b><span class="dim small">matches with half-time scores (46,792)</span></div></div>'+
-  '<p class="dim"><strong>Africa added:</strong> Nigeria, Ghana, Egypt, Kenya, Morocco, Algeria and South Africa — 11,199 matches. A team that moved league is a separate profile in each league.</p>'+
+  '<div class="stat"><b>11,199</b><span class="dim small">Africa matches across 7 leagues</span></div></div>'+
+  '<p class="dim"><strong>Africa leagues:</strong> Nigeria, Ghana, Egypt, Kenya, Morocco, Algeria and South Africa. A team that moved league has a profile in each league it played in.</p>'+
 
-  (ovIntelState==="loading"?'<p class="dim">Loading league and team data…</p>':ovIntelState==="error"?'<p class="red">League/team data could not load right now. The honesty sections below still apply. <button class="btn small" onclick="ovIntelState=\'idle\';loadIntel()">Retry</button></p>':"")+'</section>';
+  (ovIntelState==="loading"?'<p class="dim">Loading league and team data…</p>':ovIntelState==="error"?'<p class="red">League and team data could not load right now. <button class="btn small" onclick="ovIntelState=\'idle\';loadIntel()">Retry</button></p>':"")+'</section>';
  h+='<section class="card">'+cardHead("football","green","League scoring profiles","Search a league, or rank by past scoring")+
   searchWrap('<input type="search" id="intel-q" placeholder="Search league or country…" aria-label="Search leagues" oninput="renderIntelLeagues()">')+
   '<div class="chips">'+[["all","All 45"],["high","High-scoring"],["low","Low-scoring"],["btts","Most BTTS"],["draw","Most draws"]].map(function(x){return '<button class="chip'+(ovIntelFilter===x[0]?" on":"")+'" data-intelf="'+x[0]+'" aria-pressed="'+(ovIntelFilter===x[0])+'" onclick="setIntelFilter(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+'</div>'+
@@ -3249,22 +3247,20 @@ function intelligence(){loadIntel();
  h+='<section class="card">'+cardHead("search","orange","Team form lookup","1,282 teams · last 5 and last 10 league form")+
   searchWrap('<input type="search" id="intel-team" placeholder="Type a team name…" aria-label="Search teams" oninput="renderIntelTeams()">')+
   '<div id="intel-teams"><p class="dim">Type at least 2 letters. Example: Arsenal, Bayern, Enyimba.</p></div>'+
-  '<p class="dim small">Attack/defence strength in our engine is measured against the league average (1.00 = average). Form goes stale fast — always check the last-match date, team news and price before any stake.</p></section>';
+  '<p class="dim small">Form is read together with league scoring rates, home/away split and the current price before any pick.</p></section>';
  h+='<section class="card">'+cardHead("compare","violet","Head-to-head (H2H) — how we use it","H2H is one small part of the research")+
-  '<p class="dim">Two teams may have met only a handful of times in our data, often with different squads and coaches. We use H2H as a tie-breaker behind league scoring rates, current form, home/away split and the price — never as the reason for a pick on its own. We will not invent meetings we do not hold.</p></section>';
+  '<p class="dim">Two teams may have met only a handful of times in our data, often with different squads and coaches. We use H2H as a tie-breaker behind league scoring rates, current form, home/away split and the price — never as the reason for a pick on its own.</p></section>';
  h+='<section class="card">'+cardHead("shield","orange","How our research works","Safest-first selection, clear chances")+
   '<p class="dim">Every pick is researched against league scoring history, team form, home/away split and the current price. We blend our model with the market price, show the estimated chance next to break-even on every slip, and skip games that do not clear our safest bar.</p>'+
   '<p class="dim">Nothing is sure and no proven edge is claimed — the value here is <strong>safest-first selection, clear chances and real codes</strong>. Higher odds always mean lower chance, and 30/50/100 odds slips are lottery-size.</p></section>';
- h+='<section class="card">'+cardHead("target","red","NO BET rules — when we skip","Skip is a successful outcome")+
+ h+='<section class="card">'+cardHead("target","red","When we skip","Skip is a successful outcome")+
   '<ul><li>Estimated chance below the safest bar: straight win under 75%, double chance under 85%, other markets under 82%.</li>'+
-  '<li>Price too short for the risk, stale odds, or kickoff too close to check team news (under 45 minutes).</li>'+
-  '<li>Unverified data, critical unknowns (lineups, injuries, motivation), or any red flag — a strong score never hides a red flag.</li>'+
+  '<li>Price too short for the risk, or kickoff too close to check team news (under 45 minutes).</li>'+
+  '<li>Team news, lineups or motivation cannot be checked in time.</li>'+
   '<li>Banned for picks: correct score, first scorer, exact margin, integer push lines, simulated/virtual games, unknown settlement rules.</li>'+
-  '<li>Model and market disagree wildly, runs disagree with each other, or the uncertainty range crosses break-even.</li>'+
-  '<li>Thin/minor league where apparent value is usually margin or bad data — stricter bar or skip.</li></ul>'+
+  '<li>Our research and the market price point in opposite directions.</li>'+
+  '<li>Smaller leagues face a stricter bar before any pick is published.</li></ul>'+
   '<p class="dim">Passing every gate improves the selection — it is never a profit promise. Nothing is sure.</p></section>';
- h+='<section class="card">'+cardHead("book","blue","Data reliability grades","Why some leagues are Grade A and others B")+
-  '<p class="dim">Reliability (0-100) = sample size + how recent the data is + half-time completeness + number of seasons. Main leagues (England, Germany, Spain, Italy, France, Netherlands, Belgium, Portugal, Turkey, Greece, Scotland) score near 100, Grade A. Extra leagues cap around 80, Grade B, because they have no half-time scores — that cap is intentional, not a bug. Grade helps you weigh each league rates alongside form and price.</p></section>';
  h+='<section class="card"><div class="row"><button class="btn blue" onclick="go(\'bankers\')">See least-risk picks</button><button class="btn" onclick="go(\'record\')">Track record</button></div></section>';
  return h}
 function searchPage(){
@@ -3278,7 +3274,7 @@ function renderSearchResults(){
  var q=normQ((S.searchQ||"").trim());
  if(q.length<2){el.innerHTML='<section class="card">'+cardHead("search","orange","Try a team or league","Tap an example, or type your own above.")+'<p class="dim">Examples: Arsenal, Premier League, Over 2.5, darts, safest, live, my slips.</p><div class="chips">'+
   ["Arsenal","Premier League","Over 2.5","Safest","Live","My Slips"].map(function(x){return '<button class="chip" onclick="S.searchQ='+jsq(x)+';var i=document.getElementById(\'gq\');if(i)i.value='+jsq(x)+';renderSearchResults()">'+x+"</button>"}).join("")+"</div></section>";return}
- var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Least-risk picks"],["doctor","Slip Doctor"],["tools","Tools — compare bookies and calculators"],["record","Track Record — yesterday + today"],["intelligence","Intelligence — coverage, league scoring, team form, model honesty"],["guide","Guide — how to use OddsVault"]];
+ var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Least-risk picks"],["doctor","Slip Doctor"],["tools","Tools — compare bookies and calculators"],["record","Track Record — yesterday + today"],["intelligence","Intelligence — league scoring and team form"],["guide","Guide — how to use OddsVault"]];
  var pageHits=pages.filter(function(p){return normQ(p[1]).indexOf(q)>=0});
  var poolAll=POOL.filter(function(l){return normQ(l.home+" "+l.away+" "+l.league+" "+l.market+" "+backingText(l)).indexOf(q)>=0});var poolHits=poolAll.slice(0,20);
  var fixHits=[];

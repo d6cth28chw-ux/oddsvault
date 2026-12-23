@@ -202,10 +202,12 @@ config ready:true, test subscribe + send rejects cut/lost, accepts
 entered/daily-ready with x-push-secret.
 
 ## Statistical engine + calibration + consensus (2026-12-22 night)
-- model.json (Elo+Dixon-Coles, 12 leagues/250 teams) + calibration.json at
-  site root. Matches prediction panel: Model chance vs Market chance +
+- model.json (Elo+Dixon-Coles, 12 leagues/250 teams) at site root.
+  Calibration/ledger/ROI are OWNER-ONLY internal (removed from public site
+  2026-12-23): never publish calibration.json, performance ledger, CSV or
+  segment analytics publicly. Matches prediction panel: Model chance vs Market chance +
   30/70 blend where mapping confident, honest no-model otherwise.
-  Record: calibration card, sample-size honesty (<1000 settled = no claim).
+  Record: simple same-day slips, won/lost, killing leg only.
 - /api/consensus: Pinnacle sharp reference (public guest API, devigged,
   timestamped, exact match only). /api/snapshots: Blob odds snapshot store,
   POST x-push-secret from daily/nightly routines, GET movement history.
@@ -213,7 +215,7 @@ entered/daily-ready with x-push-secret.
   Bet9ja/1xBet/BetKing/Betway blocked in probe; free odds API needs an API key.
 - Nightly: python3 ~/workspace/sportybet-model/engine/engine.py;
   ledger settle + ledger.py report; snapshot closing odds for CLV;
-  publish model.json/calibration.json with site. Daily: log every published
+  publish model.json with site; calibration stays internal only. Daily: log every published
   leg in ledger BEFORE kickoff; snapshot opening odds.
 
 ## Bookie codes deep-check (2026-12-22 night)

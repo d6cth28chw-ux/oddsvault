@@ -52,7 +52,7 @@
   window.ovSource = function () { try { return JSON.parse(ss("ov-src") || "{}"); } catch (e) { return {}; } };
 
   // 4) Aggregate tool-usage counts (owner approved 2026-12-23): sends ONLY an
-  // allowlisted event name to our own /api/usage. No props, codes, search text,
+  // allowlisted event name to our own /api/daily?usage=1. No props, codes, search text,
   // identity, cookies or timestamps leave the device; server stores daily totals.
   var queue = [], lastSent = {};
   window.ovTrack = function (event) {
@@ -63,8 +63,8 @@
     queue.push(item); if (queue.length > 50) queue.shift();
     try {
       var body = JSON.stringify(item);
-      if (navigator.sendBeacon && navigator.sendBeacon("/api/usage", new Blob([body], { type: "application/json" }))) return item;
-      fetch("/api/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/daily?usage=1", new Blob([body], { type: "application/json" }))) return item;
+      fetch("/api/daily?usage=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
     } catch (e) {}
     return item;
   };

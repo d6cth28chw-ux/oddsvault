@@ -5,7 +5,7 @@ self.addEventListener("fetch", (e) => { if (e.request.mode === "navigate") { e.r
 self.addEventListener("push", (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch (_) { data = { body: e.data ? e.data.text() : "" }; }
-  // Owner rule: only daily-ready and entered (won) alerts. Never cut/lost.
+  // Policy: only daily-ready and entered (won) alerts. Never cut/lost.
   // Require an explicit allowed type — untyped pushes are dropped.
   if (data.type !== "daily-ready" && data.type !== "entered") return;
   const title = String(data.title || "OddsVault").slice(0, 80);

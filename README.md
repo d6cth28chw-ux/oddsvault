@@ -47,12 +47,8 @@ accept drag-drop zip deploys for projects with serverless functions reliably —
 or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
 
 ## Daily updates
-Owner daily slips: exactly **2 slips/day** (owner change 2026-12-22 22:26 WAT,
-reduced from 5) on his SportyBet account (stake amounts are personal —
-never publish them on the site or in this public repo), and
-the two slips must share **no games/matches at all** (fully disjoint legs).
-OddsVault daily display shows those 2 owner slips + rollover; the Today's
-picks ladder 1.5/2/5/10/20/30/50/100 is unchanged. Rollover unchanged.
+Daily display shows two long-odds researched slips + rollover; the Today's
+picks ladder 1.5/2/5/10/20/30/50/100 is unchanged.
 Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
 Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
 
@@ -87,7 +83,7 @@ home @1.10; read-code `WY4CAN` returned 36 legs; fixtures endpoint reached Sport
 - 18+. Research, not a guarantee.
 
 ## Logo & crests (2026-12-22 fix)
-- Owner logo (green recoloured to brand blue #2f7bff), text-only snapshot: logo mark,
+- Brand logo (green recoloured to brand blue #2f7bff), text-only snapshot: logo mark,
   full logo, favicon and apple-touch icon are embedded as data URIs in `index.html`/`404.html`;
   manifest icon is `icon.svg`. Share image: `og:image`/`twitter:image` point to
   `/og-image.png` (1200x630 PNG, source file `og-image.png` in this folder); since the
@@ -115,8 +111,8 @@ consensus/reference price that was not checked. Track Record shows sample
 size and estimated-vs-actual once picks settle; losers are never deleted.
 
 
-## Safest-first rules (2026-12-22 evening, owner instruction)
-Owner: winning chances look low; do not let users lose money/trust. Honest position:
+## Safest-first rules (2026-12-22 evening)
+Winning chances look low; do not let users lose money/trust. Honest position:
 wins cannot be guaranteed and bookmaker margin makes long-run loss likely. Safest =
 fewer legs, lower total odds, stricter thresholds, more skips, clear risk labels.
 Never fake/inflate estimated chances.
@@ -161,23 +157,22 @@ Never fake/inflate estimated chances.
   odds/edge/drivers/freshness/uncertainty, refuse stale data, pre-register
   picks for CLV/calibration.
 - Push notifications (PWA): sw.js + Notify me card (Home) + /api/push
-  (config/subscribe/unsubscribe/send). OWNER RULE: only daily-ready and
+  (config/subscribe/unsubscribe/send). Policy: only daily-ready and
   entered (won) alerts; cut/lost rejected server+SW. Sender protected by
   PUSH_ADMIN_SECRET header x-push-secret; types daily-ready|entered.
   Daily routine after publishing picks: POST /api/push?action=send
   {type:"daily-ready",body:"..."}; nightly after settlement, only if a
   pick entered: {type:"entered",body:"... entered ✅"}. Never send cut.
-  Setup needed (owner, Vercel dashboard): create free KV (Upstash) or Blob
+  Setup needed (Vercel dashboard): create free KV (Upstash) or Blob
   store and connect to project (sets KV_REST_API_URL/TOKEN or
   BLOB_READ_WRITE_TOKEN), set env VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
   VAPID_SUBJECT, PUSH_ADMIN_SECRET, redeploy. Until then subscribe returns
   honest setup-needed and client retries saved subscription on load.
   iPhone: Add to Home Screen first, open from icon, tap Notify me.
-- Daily Record (REBUILT 2026-12-23, owner rule): Record shows YESTERDAY +
+- Daily Record (REBUILT 2026-12-23): Record shows YESTERDAY +
   TODAY together, yesterday first. Yesterday stays one full extra day so
   users see results; NEVER clear Record at midnight / today-only (that hid
-  yesterday's codes before results could be seen — owner complaint
-  2026-12-23). Filters All/Yesterday/Today/Won/Lost/Pending with real
+  yesterday's codes before results could be seen). Filters All/Yesterday/Today/Won/Lost/Pending with real
   counts; stats (tracked/settled/pending/won/lost/hit rate) are derived
   from leg statuses and follow the active filter; hit rate = won/(won+lost),
   void excluded. Every slip expands to all legs with kickoff (WAT), backing,
@@ -215,7 +210,7 @@ entered/daily-ready with x-push-secret.
   timestamped, exact match only). /api/snapshots: Blob odds snapshot store,
   POST x-push-secret from daily/nightly routines, GET movement history.
   Consensus >=3 books only (SportyBet+MSport+Pinnacle published picks).
-  Bet9ja/1xBet/BetKing/Betway blocked in probe; free odds API needs owner key.
+  Bet9ja/1xBet/BetKing/Betway blocked in probe; free odds API needs an API key.
 - Nightly: python3 ~/workspace/sportybet-model/engine/engine.py;
   ledger settle + ledger.py report; snapshot closing odds for CLV;
   publish model.json/calibration.json with site. Daily: log every published
@@ -268,21 +263,19 @@ non-zero counts for goals/team-goals and that a goals-only build mints a real
 code on the selected bookie before announcing.
 
 ## Early publish schedule (2026-12-22)
-00:15 nightly settle/learn/research/build, publish by 03:00 WAT, daily-ready after verify. 09:30 owner slips placement + morning refresh. 13:40 rollover.
+Nightly settle/learn/research/build, publish before morning wake-ups, daily-ready after verify. Morning news/odds refresh before the day's slips are finalised.
 
 ## Nightly 2026-12-23
 Settled 22 Dec: rollover R7JFLF cut by Caernarfon 0-0 Haverfordwest (Over 2 lost,
-6/7 legs won; balance/stake details are personal, kept internal only —
-check before placing). Owner 5 long slips still running.
+6/7 legs won). Five long-odds slips still running.
 22 Dec ladder legs were 23-28 Dec, still pending internally; Record cleared to
 23 Dec. Published Wed 23 Dec ladder (all same-day legs, football/basketball/darts):
 1.5 SDAWEV, 2 HFE4B7, 5 YEHHDQ, 10 G9F9RX, 20 G5SG9E, 30 ZV8X48, 50 X62Z7C,
 100 M26SZK (+ MSport codes in LADDER), each minted + read-back verified.
-Owner draft slips A ZF6DK7 / B L2JL6J (44 legs each, disjoint, ~12.6k/13.4k odds),
-placement stays 09:30 routine. Rollover restart Day 1 at 13:40 routine;
-site shows no rollover code until then. Pool 48 legs, presets rebuilt, ledger
+Long-odds slips A ZF6DK7 / B L2JL6J (44 legs each, ~12.6k/13.4k odds).
+Rollover restart Day 1 later today; site shows no rollover code until then. Pool 48 legs, presets rebuilt, ledger
 pre-registered (66 published, 0 settled in ledger), 36 odds snapshots stored,
 engine refit (data to 21 Dec, current-season refresh bug fixed).
 
-## PRIVACY (owner 2026-12-23)
-Never publish the owner's personal stake amounts, account balance, daily cap, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples (e.g. what ₦100 returns) are fine. Other possibly-personal items: show the owner before removing.
+## PRIVACY
+Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples (e.g. what ₦100 returns) are fine. Public slip titles stay generic (e.g. "Long-odds slip").

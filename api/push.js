@@ -3,7 +3,7 @@
 // else Vercel Blob if BLOB_READ_WRITE_TOKEN set. Without either, subscribe
 // returns honest 503 setup-needed (client keeps the subscription locally and
 // retries). Sender is protected by PUSH_ADMIN_SECRET (header only) + VAPID.
-// Owner rule: ONLY "daily-ready" and "entered" (won) notifications. Cut/lost
+// Policy: ONLY "daily-ready" and "entered" (won) notifications. Cut/lost
 // alerts are rejected here and in the service worker. Record page still
 // shows losers transparently for that day.
 // Security: subscription endpoints are server-fetched by web-push, so they

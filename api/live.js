@@ -1,13 +1,32 @@
 // GET /api/live?sport=football|basketball|tennis|hockey|darts
-// Live scores: SportyBet's own live list first (exact sr:match ids, all
-// leagues, darts included), ESPN public scoreboard as fallback when
-// SportyBet rate-limits (bizCode 19411) or is down. Source is labelled on
-// every score; nothing is invented. Virtual/SRL/simulated events excluded.
+// Live scores MERGED from multiple sources so a match missing in one is
+// covered by another (owner request 2026-12-23 after Al Ahli v Al Nassr
+// Saudi Super Cup final was absent from the ESPN fallback):
+//   1. SportyBet live list (exact sr:match ids, all leagues, darts incl.)
+//   2. SportScore free public API (football/basketball/tennis; attribution
+//      "Powered by SportScore" shown on the Live screen per its terms)
+//   3. ESPN public scoreboard (all + league feeds ESPN's all-feed omits)
+// Sky Sports has no public licensed API (robots disallows /api/) and
+// TheSportsDB free tier is dev-only/premium-livescore, so neither is used.
+// Deduped by normalised team names + kickoff window; most advanced state
+// wins (finished > live > scheduled), then source priority above. Every
+// score is labelled with its source(s); nothing is invented.
+// Virtual/SRL/simulated events excluded.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
 
 const SPORT_IDS = { football: 1, basketball: 2, tennis: 5, hockey: 4, darts: 22 };
 const ESPN = {
-  football: [["https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard", "Football"]],
+  football: [
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard", "Football"],
+    // League feeds verified 2026-12-23: ESPN "all" omits e.g. Saudi/Greek
+    // cup ties; these slugs resolve (ksa.super etc. return 400 — no Saudi
+    // Super Cup feed exists on ESPN, SportScore/SportyBet cover it).
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/scoreboard", "Saudi Pro League"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/gre.1/scoreboard", "Greek Super League"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard", "Turkish Super Lig"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/nga.1/scoreboard", "Nigerian Professional League"],
+    ["https://site.api.espn.com/apis/site/v2/sports/soccer/afc.champions/scoreboard", "AFC Champions League Elite"],
+  ],
   basketball: [
     ["https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard", "NBA"],
     ["https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard", "NCAA Men"],
@@ -18,6 +37,7 @@ const ESPN = {
   hockey: [["https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard", "NHL"]],
   darts: [],
 };
+const SPORTSCORE_SPORTS = { football: "football", basketball: "basketball", tennis: "tennis" };
 const mem = new Map();
 const VIRTUAL = /virtual|simulated|\bsrl\b|e-?soccer|e-?football|cyber/i;
 
@@ -45,7 +65,6 @@ async function sportyLive(sport) {
       let clock = null;
       if (st === 1 || st === 2) {
         if (sport === "basketball") {
-          // Plain clock: NCAA men play halves (H1/H2), most others quarters.
           const ms = String(e.matchStatus || "").trim();
           const label = { H1: "1st half", H2: "2nd half", Q1: "Q1", Q2: "Q2", Q3: "Q3", Q4: "Q4", OT: "Overtime" }[ms.toUpperCase()] ||
             (/half.?time/i.test(ms) ? "HT" : ms && !/running|not start/i.test(ms) ? ms : "");
@@ -70,6 +89,50 @@ async function sportyLive(sport) {
   return scores;
 }
 
+// SportScore free public API (sportscore.com/developers): no key, ~10k
+// req/day/IP, visible "Powered by SportScore" attribution required (Live
+// screen carries it). Live fixtures for the UTC day; early UTC hours also
+// pull yesterday so a match crossing midnight UTC does not vanish.
+async function sportscoreLive(sport) {
+  const ssSport = SPORTSCORE_SPORTS[sport];
+  if (!ssSport) return [];
+  const now = new Date();
+  const dates = [now.toISOString().slice(0, 10)];
+  if (now.getUTCHours() < 3) dates.push(new Date(now - 864e5).toISOString().slice(0, 10));
+  const out = [];
+  await Promise.all(dates.map(async (date) => {
+    const url = "https://sportscore.com/api/v1/fixtures/?sport=" + ssSport +
+      "&date=" + date + "&status=live&src=oddsvaultng.vercel.app";
+    let data;
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+        signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return;
+      data = await r.json();
+    } catch { return; }
+    for (const m of data.matches || []) {
+      if (!m.home || !m.away) continue;
+      if (VIRTUAL.test([m.competition, m.country, m.home, m.away].join(" "))) continue;
+      const hs = m.home_score != null && m.home_score !== "" ? Number(m.home_score) : null;
+      const as = m.away_score != null && m.away_score !== "" ? Number(m.away_score) : null;
+      const minute = m.live_minute != null && m.live_minute !== "" ? String(m.live_minute) : null;
+      out.push({
+        eventId: "sportscore:" + (m.url || (m.home + "|" + m.away + "|" + m.time)),
+        home: m.home, away: m.away,
+        league: m.competition || null, country: m.country || null,
+        kickoff: Date.parse(m.time) || null,
+        homeScore: Number.isFinite(hs) ? hs : null,
+        awayScore: Number.isFinite(as) ? as : null,
+        minuteLabel: minute === "HT" ? "HT" : minute ? minute + "'" : (m.status_text || "Live"),
+        status: m.status_text || "Live", period: null,
+        live: m.status === "live", finished: m.status === "finished",
+        source: "SportScore",
+      });
+    }
+  }));
+  return out;
+}
+
 function compName(c) {
   return (c.team && (c.team.displayName || c.team.name)) ||
     (c.athlete && (c.athlete.displayName || c.athlete.fullName)) || null;
@@ -77,14 +140,17 @@ function compName(c) {
 async function espnLive(sport) {
   const scores = [];
   const seen = new Set();
-  for (const [feed, label] of ESPN[sport]) {
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  await Promise.all(ESPN[sport].map(async ([feed, label]) => {
     let data;
     try {
-      const r = await fetch(feed, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+      // dates= pins league feeds to today UTC; without it ESPN returns a
+      // week window and old results pollute the live list.
+      const r = await fetch(feed + "?dates=" + today, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
         signal: AbortSignal.timeout(8000) });
-      if (!r.ok) continue;
+      if (!r.ok) return;
       data = await r.json();
-    } catch { continue; }
+    } catch { return; }
     for (const ev of data.events || []) {
       const comps = ev.competitions || (ev.groupings || []).flatMap((g) => g.competitions || []);
       for (const comp of comps) {
@@ -111,7 +177,7 @@ async function espnLive(sport) {
           minuteLabel: state === "in" ? ((comp.status && comp.status.displayClock) || st.description || "Live") : null,
           status: st.description || state,
           period: (comp.status && comp.status.period) || null,
-          live: state === "in", finished: state === "post" || !!st.completed,
+          live: state === "in", finished: state === "post" && !!st.completed, // canceled/postponed are post but NOT finished
           source: "ESPN public scoreboard",
         };
         const k = n.home + "|" + n.away + "|" + n.kickoff;
@@ -120,8 +186,77 @@ async function espnLive(sport) {
         scores.push(n);
       }
     }
-  }
+  }));
   return scores;
+}
+
+// ---- merge / dedupe -------------------------------------------------------
+// Normalised team tokens: "Al Ahli Saudi FC" vs "Al Ahli SC" -> {al,ahli,saudi}
+// vs {al,ahli} (subset = same team). Qualifiers (women/u21/reserve...) must
+// match exactly so a women's/reserve game never merges into the senior one.
+const QUAL = /^(u1[5-9]|u2[0-3]|youth|reserve|reserves|ii|iii|women|ladies|academy|development|w)$/;
+const DROP = new Set(["the", "and", "fc", "cf", "sc", "club", "team", "de", "of", "pae", "ps", "aktor"]);
+const ALIAS = { gounah: "gouna", orthodoxi: "orthodox", rs: "renaissance" };
+function tokens(name) {
+  return String(name || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter((w) => w && !DROP.has(w))
+    .map((w) => ALIAS[w] || (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+function teamMatch(a, b, relaxQual) {
+  const A = tokens(a), B = tokens(b);
+  if (!A.length || !B.length) return false;
+  const qa = A.filter((w) => QUAL.test(w)).sort().join(",");
+  const qb = B.filter((w) => QUAL.test(w)).sort().join(",");
+  // One feed may tag "(W)" in the name while the other only says Women in
+  // the league; relaxQual (either league mentions women/youth) covers that.
+  if (qa !== qb && !relaxQual) return false;
+  const setB = new Set(B);
+  const shared = A.filter((w) => setB.has(w));
+  const hit = shared.length;
+  // Subset either way (Al Nassr Club == Al Nassr), strong overlap, or a
+  // shared distinctive token (Asteras Tripolis == Asteras Aktor) — the
+  // other team + kickoff window must also match, so this cannot merge
+  // two different Al-* fixtures.
+  return hit === Math.min(A.length, B.length) ||
+    hit / Math.max(A.length, B.length) >= 0.6 ||
+    (hit / Math.max(A.length, B.length) >= 0.5 && shared.some((w) => w.length >= 5));
+}
+function sameMatch(a, b) {
+  if (a.eventId && b.eventId && a.eventId === b.eventId) return true;
+  if (a.kickoff && b.kickoff && Math.abs(a.kickoff - b.kickoff) > 3 * 3600 * 1000) return false;
+  const relax = /women|ladies|youth|u1[5-9]|u2[0-3]/i.test([a.league, b.league].join(" "));
+  return teamMatch(a.home, b.home, relax) && teamMatch(a.away, b.away, relax);
+}
+function stateRank(s) { return s.finished ? 2 : s.live ? 1 : 0; }
+// lists: [{source, scores}] in priority order. Most advanced state wins;
+// ties keep the higher-priority source's score/names (SportyBet sr: ids
+// join saved legs exactly). Missing league/country/minute filled from the
+// other source; all contributing sources recorded on the merged score.
+function mergeScores(lists) {
+  const merged = [];
+  for (const { scores } of lists) {
+    for (const s of scores) {
+      const i = merged.findIndex((m) => sameMatch(m, s));
+      if (i < 0) { merged.push({ ...s, sources: [s.source] }); continue; }
+      const cur = merged[i];
+      const sources = [...new Set([...(cur.sources || [cur.source]), s.source])];
+      if (stateRank(s) > stateRank(cur)) {
+        merged[i] = { ...s, sources,
+          league: s.league || cur.league, country: s.country || cur.country,
+          kickoff: s.kickoff || cur.kickoff,
+          // Keep SportyBet's sr: id when present so legs join exactly.
+          eventId: String(cur.eventId || "").startsWith("sr:") ? cur.eventId : s.eventId };
+      } else {
+        cur.sources = sources;
+        if (!cur.league && s.league) cur.league = s.league;
+        if (!cur.country && s.country) cur.country = s.country;
+        if (!cur.minuteLabel && s.minuteLabel) cur.minuteLabel = s.minuteLabel;
+        if (!cur.kickoff && s.kickoff) cur.kickoff = s.kickoff;
+      }
+    }
+  }
+  return merged;
 }
 
 module.exports = async (req, res) => {
@@ -136,27 +271,33 @@ module.exports = async (req, res) => {
   if (hit && Date.now() - hit.at < 45000) {
     return send(res, 200, hit.body, "public, s-maxage=45, stale-while-revalidate=180");
   }
-  let scores = null, source = null;
-  try { scores = await sportyLive(sport); source = "SportyBet live"; }
-  catch { /* fall through to ESPN / stale */ }
-  if (!scores || !scores.length) {
-    try {
-      const espn = await espnLive(sport);
-      if (espn.length) { scores = espn; source = "ESPN public scoreboard"; }
-    } catch { /* keep sporty/stale */ }
-  }
-  if (!scores) {
+  const settled = await Promise.allSettled([
+    sportyLive(sport), sportscoreLive(sport), espnLive(sport),
+  ]);
+  const names = ["SportyBet live", "SportScore", "ESPN public scoreboard"];
+  const lists = [], used = [];
+  settled.forEach((r, i) => {
+    if (r.status === "fulfilled" && Array.isArray(r.value) && r.value.length) {
+      lists.push({ source: names[i], scores: r.value });
+      used.push(names[i]);
+    }
+  });
+  if (!lists.length) {
     if (hit) return send(res, 200, { ...hit.body, stale: true }, "public, s-maxage=45, stale-while-revalidate=180");
     return send(res, 502, { ok: false, error: "Live scores are unavailable right now. Check your bookie for the score." });
   }
+  const scores = mergeScores(lists);
   scores.sort((a, b) => (b.live - a.live) || ((a.kickoff || 0) - (b.kickoff || 0)));
   const body = {
-    ok: true, sport, source, fetchedAt: new Date().toISOString(),
-    scores: scores.slice(0, 200),
-    note: source === "SportyBet live"
-      ? "Scores from SportyBet live. Your bookie settles the bet, not this page."
-      : "SportyBet live is busy, so scores are from ESPN public scoreboard (major leagues best). Your bookie settles the bet.",
+    ok: true, sport, source: used.join(" + "), sources: used,
+    fetchedAt: new Date().toISOString(),
+    scores: scores.slice(0, 300),
+    note: "Scores merged from " + used.join(", ") +
+      " — a match missing in one feed is covered by another. Your bookie settles the bet, not this page.",
   };
   cacheSet(mem, sport, { at: Date.now(), body }, 20);
   return send(res, 200, body, "public, s-maxage=45, stale-while-revalidate=180");
 };
+// Exported for local tests only; Vercel calls the default handler above.
+module.exports._merge = mergeScores;
+module.exports._sameMatch = sameMatch;

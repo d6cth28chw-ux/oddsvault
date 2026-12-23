@@ -266,10 +266,10 @@ function answer(raw){
 var QUICK=["Today's codes","Least-risk today","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
-"#ovh-fab{position:fixed;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
+"#ovh-fab{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:2px solid #0a0f1f;border-radius:12px;background:#c8f73c;color:#0a0f1f;font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
 "#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
 "#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
-"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(128px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 140px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:none;overflow:hidden}"+
+"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 140px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:none;overflow:hidden}"+
 "#ovh-panel[hidden]{display:none}"+
 ".ovh-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#22304d)}"+
 ".ovh-head b{flex:1;font-size:16px}.ovh-head span{display:block;font-size:12px;font-weight:400;color:var(--dim,#b9c8e2)}"+
@@ -279,7 +279,7 @@ var CSS=
 ".ovh-msg{max-width:92%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}"+
 ".ovh-msg p{margin:0 0 8px}.ovh-msg p:last-child{margin-bottom:0}"+
 ".ovh-bot{align-self:flex-start;background:var(--surface2,#16223a);border:1px solid var(--border,#22304d)}"+
-".ovh-user{align-self:flex-end;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font-weight:600}"+
+".ovh-user{align-self:flex-end;background:#2340e8;color:#fff;font-weight:600}"+
 ".ovh-code{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--border,#22304d);flex-wrap:wrap}.ovh-code>span{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.ovh-code>b{flex:none;white-space:nowrap}"+
 ".ovh-mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;white-space:nowrap}"+
 ".ovh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}"+
@@ -288,7 +288,7 @@ var CSS=
 ".ovh-chip{min-height:44px;padding:6px 8px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:13px;font-weight:600;cursor:pointer}"+
 "#ovh-form{display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--border,#22304d)}"+
 "#ovh-input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:16px}"+
-"#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;cursor:pointer}"+
+"#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:10px;background:#c8f73c;color:#0a0f1f;font:inherit;font-weight:700;cursor:pointer}"+
 "#ovh-input::placeholder{color:var(--dim,#b9c8e2);opacity:1}";
 function init(){
  if(typeof document==="undefined"||!document.body||document.getElementById("ovh-fab"))return;

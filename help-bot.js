@@ -221,21 +221,22 @@ function init(){
   '<div id="ovh-msgs" aria-live="polite"></div>'+
   '<div id="ovh-quick">'+QUICK.map(function(q){return '<button type="button" class="ovh-chip" data-ovh-ask="'+esc(q)+'">'+esc(q)+'</button>'}).join("")+'</div>'+
   '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask about codes, least-risk pick…" aria-label="Ask OddsVault Help"><button type="submit" id="ovh-send">Send</button></form>';
- document.body.appendChild(fab);document.body.appendChild(panel);
- var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false;
+ fab.style.visibility="hidden";document.body.appendChild(fab);document.body.appendChild(panel);
+ var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false,seenScroll=false;
  var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
  function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
  function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");add(answer(q).html,"bot")}
  function open(){panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
   if(!greeted){greeted=true;add("<p>Hello, I am OddsVault Help. Ask me for today's codes, the least-risk pick, yesterday's results, or tap a question below.</p>","bot")}
   input.focus()}
- function close(){panel.hidden=true;fab.style.visibility="visible";fab.setAttribute("aria-expanded","false");fab.focus()}
+ function close(){panel.hidden=true;fab.style.visibility=seenScroll?"visible":"hidden";fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
  var lastY=window.scrollY||0,hideT=null;
  window.addEventListener("scroll",function(){var y=window.scrollY||0;
+  if(!seenScroll){seenScroll=true;fab.style.visibility="hidden";lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},700);return}
   if(panel.hidden&&y>lastY+8&&y>240)fab.style.visibility="hidden";
   else if(y<lastY-8||y<=240)fab.style.visibility="visible";
-  lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){fab.style.visibility="visible"},900)},{passive:true});
+  lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},900)},{passive:true});
  panel.querySelector("#ovh-close").addEventListener("click",close);
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close()});
  panel.addEventListener("click",function(e){

@@ -6,8 +6,11 @@
 //   2. SportScore free public API (football/basketball/tennis; attribution
 //      "Powered by SportScore" shown on the Live screen per its terms)
 //   3. ESPN public scoreboard (all + league feeds ESPN's all-feed omits)
-// Sky Sports has no public licensed API (robots disallows /api/) and
-// TheSportsDB free tier is dev-only/premium-livescore, so neither is used.
+// Checked and NOT used (no legal free data route, 2026-12-23): Sky Sports
+// (no public API, robots disallows /api/), SofaScore / Flashscore /
+// LiveScore (no official public API; terms ban scraping/commercial reuse,
+// robots disallow /live/ and /api/; SofaScore offers embed widgets only,
+// which cannot merge/dedupe), TheSportsDB free (dev-only, livescore paid).
 // Deduped by normalised team names + kickoff window; most advanced state
 // wins (finished > live > scheduled), then source priority above. Every
 // score is labelled with its source(s); nothing is invented.

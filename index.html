@@ -896,6 +896,17 @@ footer{padding-top:14px}
 .footnav .chip{min-height:48px}
 @media(max-width:380px){h2.screen{font-size:24px}.card{padding:12px}}
 .askchips{grid-template-columns:1fr 1fr!important}.askchips .chip{justify-content:center;text-align:center;min-height:44px}
+/* premium micro-polish: press/hover only, still logo, reduced-motion safe */
+::selection{background:#c8f73c;color:#0a0f1f}
+.btn,.chip,.ladtile,.nav button,.circle{transition:transform .12s ease,background-color .12s ease,border-color .12s ease,box-shadow .12s ease}
+.btn:active,.chip:active,.ladtile:active,.circle:active{transform:scale(.98)}
+@media(hover:hover){.btn:hover,.chip:hover{border-color:#2340e8}.ladtile:hover{box-shadow:0 4px 14px rgba(10,15,31,.14)}.card:hover{border-color:rgba(35,64,232,.35)}}
+.btn.blue{box-shadow:0 3px 0 #162a9e}.btn.blue:active{box-shadow:0 1px 0 #162a9e}
+:focus-visible{outline:3px solid #c8f73c;outline-offset:2px}
+.nav button{position:relative}.nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:#c8f73c}
+.sechead{margin:18px 0 12px}.card{margin-bottom:12px}
+.label{letter-spacing:.02em}
+@media(prefers-reduced-motion:reduce){.btn,.chip,.ladtile,.nav button,.circle{transition:none}.btn:active,.chip:active,.ladtile:active,.circle:active{transform:none}}
 </style></head><body>
 <div class="wrap">
 <header>

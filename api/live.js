@@ -147,9 +147,11 @@ async function espnLive(sport) {
   await Promise.all(ESPN[sport].map(async ([feed, label]) => {
     let data;
     try {
-      // dates= pins league feeds to today UTC; without it ESPN returns a
-      // week window and old results pollute the live list.
-      const r = await fetch(feed + "?dates=" + today, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+      // dates= pins soccer/basketball league feeds to today UTC; without
+      // it ESPN returns a week window and old results pollute the live
+      // list. Tennis/NHL reject it (0 events, verified 2026-12-23).
+      const q = (sport === "football" || sport === "basketball") ? "?dates=" + today : "";
+      const r = await fetch(feed + q, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
         signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
       data = await r.json();

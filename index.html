@@ -895,6 +895,7 @@ input,select,textarea{min-height:48px;border-width:1.5px}
 footer{padding-top:14px}
 .footnav .chip{min-height:48px}
 @media(max-width:380px){h2.screen{font-size:24px}.card{padding:12px}}
+.askchips{grid-template-columns:1fr 1fr!important}.askchips .chip{justify-content:center;text-align:center;min-height:44px}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1930,8 +1931,8 @@ function builder(){
  var b=S.b;
  var h=secHead("sliders","blue","Builder · bet slip generator","Build it safer, <span class=\"limeink\">not bigger.</span>","Default <strong>3 odds · max 5 games</strong> · chance shown before any code.","");
 h+='<section class="card">'+cardHead("search","orange","Ask in plain English","e.g. 3 odds safe, max 5 legs")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe today only" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
-  '<div class="chips">'+["3 odds safe today, max 5 legs","2 odds safe today, max 4 legs","10 odds safe today only","20 odds safe today only"].map(function(x){
-   return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
+  '<div class="chips askchips">'+[["3 odds safe today, max 5 legs","3 odds · max 5 legs"],["2 odds safe today, max 4 legs","2 odds · max 4 legs"],["10 odds safe today only","10 odds · today only"],["20 odds safe today only","20 odds · today only"]].map(function(x){
+   return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x[0]+'\';chatBuild()">'+x[1]+"</button>"}).join("")+"</div></section>";
  var poolStats=builderPoolStats(),eligible=builderEligible(poolStats.unique,b),eligibleMatches=new Set(eligible.map(function(l){return l.eventId})).size;
  var poolInfo="<strong>Pool count, reconciled:</strong> researched "+poolStats.researchedCount+" "+esc(b.sport)+" picks ("+poolStats.researchedMatches+" matches, checked "+LADDER_DATE+") + live mixed-market scan "+(ovBuilderPoolState==="ready"?poolStats.liveCount+" picks ("+poolStats.liveMatches+" matches)":ovBuilderPoolState==="error"?'could not load - researched games still work <button class="chip" onclick="fetchBuilderPool(true);render(false)">Retry live scan</button>':"loading (up to ~12 seconds)...")+" - "+poolStats.duplicates+" duplicates removed = <strong>"+poolStats.uniqueCount+" unique picks across "+poolStats.matches+" matches</strong>. Bet-type counts below add up to that unique total. <strong>After your current filters</strong> ("+esc(b.sport)+" only, trust "+(b.target<=20?b.minTrust:Math.min(b.minTrust,b.target>1000?5:6))+"/10+, "+(b.window==="today"?"today only":b.window==="all"?"all dates":"next "+b.window+" days")+", risk "+esc(b.risk)+", "+(b.types.length?b.types.length+" bet type(s) tapped":"all bet types")+", "+(b.league==="all"?"all leagues":esc(b.league))+"): <strong>"+eligible.length+" picks across "+eligibleMatches+" matches</strong> are available to the optimizer. One pick per match on any slip. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there - never a fake code).";
  h+='<section class="card"><div class="row"><h3 class="grow" style="margin:0">Slip settings</h3><button class="btn" onclick="builderReset()">Reset all</button></div>'+(builderLeftover()?'<p class="dim small" style="margin:8px 0 0">Settings restored from last visit ('+esc(builderLeftover())+'). Reset all for defaults.</p>':"")+'<details class="customfig"><summary>Pool & code support</summary><div class="infonote">'+poolInfo+'</div></details>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
@@ -2151,7 +2152,7 @@ function ladderCard(p){
  h+='</section>';
  return h}
 function picks(){
- var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" picks · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
+ var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
  if(fresh.length){
   h+='<div class="laddergrid">'+fresh.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>Target '+p.target+' odds</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' · '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance</span></button>'}).join("")+'</div>';
   h+=kickedOffNote();

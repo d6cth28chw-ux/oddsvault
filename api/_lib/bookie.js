@@ -76,6 +76,16 @@ function isJsonRequest(req) {
   const ct = String(req.headers["content-type"] || "").toLowerCase();
   return ct.split(";")[0].trim() === "application/json";
 }
+function bodyTooLarge(req, maxBytes) {
+  const n = Number(req.headers["content-length"]);
+  if (Number.isFinite(n) && n > maxBytes) return true;
+  const body = req.body;
+  if (typeof body === "string") return Buffer.byteLength(body) > maxBytes;
+  if (body && typeof body === "object") {
+    try { return Buffer.byteLength(JSON.stringify(body)) > maxBytes; } catch { return true; }
+  }
+  return false;
+}
 function originOk(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -113,4 +123,4 @@ function isRateLimitPayload(json) {
 }
 
 module.exports = { HOSTS, headersFor, rateLimited, clientKey, send, bookieFetch, isRateLimitPayload,
-  secretEqual, isJsonRequest, originOk, safeShareUrl, cacheSet };
+  secretEqual, isJsonRequest, originOk, bodyTooLarge, safeShareUrl, cacheSet };

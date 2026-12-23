@@ -10,7 +10,7 @@ const crypto = require("crypto");
 const { send, rateLimited, clientKey, secretEqual, originOk, sharedCache, singleflight, cacheSet } = require("./_lib/bookie");
 const CUR = "oddsvault-daily.json";
 const PREV = "oddsvault-daily-prev.json";
-const MAX_BODY = 900 * 1024;
+const MAX_BODY = 4400 * 1024;
 const BANNED = /calledmayor|mayorxzn|getoddsvault|pulsearsenal|duck\.com/i;
 
 async function blobGet(path) {
@@ -55,16 +55,39 @@ function validate(j) {
   if (!Number.isInteger(j.version) || j.version <= 0) return "integer version required";
   if (!Array.isArray(j.pool) || !j.pool.length || j.pool.length > 400) return "pool[] 1-400 required";
   if (!Array.isArray(j.ladder) || !j.ladder.length || j.ladder.length > 20) return "ladder[] 1-20 required";
-  if (!Array.isArray(j.yesterday) || j.yesterday.length > 60) return "yesterday[] required";
+  if (!Array.isArray(j.yesterday) || j.yesterday.length > 1000) return "yesterday[] max 1000 required";
   if (typeof j.ladderDate !== "string" || j.ladderDate.length > 40) return "ladderDate required";
   if (typeof j.yesterdayDate !== "string" || j.yesterdayDate.length > 40) return "yesterdayDate required";
-  if (j.slips !== undefined && (!Array.isArray(j.slips) || j.slips.length > 20)) return "slips[] max 20";
+  if (j.slips !== undefined && (!Array.isArray(j.slips) || j.slips.length > 1000)) return "slips[] max 1000";
   for (const s of j.ladder) {
     if (!s || typeof s !== "object" || !Array.isArray(s.legs) || !s.legs.length || s.legs.length > 60) return "each ladder slip needs legs[]";
     if (typeof s.target !== "number" || s.target < 1 || s.target > 10000) return "ladder target invalid";
   }
   const raw = JSON.stringify(j);
   if (BANNED.test(raw)) return "privacy scan failed";
+  return null;
+}
+// Record cap 1000 slips/day: worst-case generation if refreshing ever
+// resumed = 8 initial + 24 hourly x8 + 56 watch (08-22, 15m) x8 + 3 extra
+// = 651/day; 1000 gives >50% headroom. Preferred once-daily = ~11/day.
+// ONCE-DAILY / APPEND-ONLY RECORD (owner 2026-12-23): daily picks are
+// generated once, stay in Track Record all day. Same ladderDate publishes
+// may refresh Builder pool and persist settlement, but may never remove a
+// published code or swap ladder codes. Day rotation must carry every
+// previous ladder+slips code into yesterday[].
+function codesOf(arr){return new Set((arr||[]).map(x=>x&&x.code).filter(Boolean))}
+function appendOnlyError(cur,j){
+  if(!cur) return null;
+  const prevCodes=new Set([...codesOf(cur.ladder),...codesOf(cur.slips)]);
+  if(j.ladderDate===cur.ladderDate){
+    const nextCodes=new Set([...codesOf(j.ladder),...codesOf(j.slips)]);
+    for(const c of prevCodes) if(!nextCodes.has(c)) return "append-only record: code "+c+" would disappear";
+    const a=[...codesOf(cur.ladder)].sort().join(","),b=[...codesOf(j.ladder)].sort().join(",");
+    if(a!==b) return "once-daily picks: ladder codes cannot be replaced same day";
+    return null;
+  }
+  const y=codesOf(j.yesterday);
+  for(const c of prevCodes) if(!y.has(c)) return "record rotation: previous code "+c+" missing from yesterday";
   return null;
 }
 async function readBody(req) {
@@ -183,7 +206,7 @@ async function handler(req, res) {
     return send(res, 401, { ok: false, error: "Unauthorized" });
   if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Blob storage not configured" });
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
-  if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 900KB)." });
+  if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 4400KB)." });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
   const cur = await blobGet(CUR);
   if (j && j.rollback === true) {
@@ -198,6 +221,8 @@ async function handler(req, res) {
   if (err) return send(res, 400, { ok: false, error: err });
   if (cur && j.version <= cur.version)
     return send(res, 409, { ok: false, error: "Version must increase", currentVersion: cur.version });
+  const aoErr = appendOnlyError(cur, j);
+  if (aoErr) return send(res, 409, { ok: false, error: aoErr });
   const payload = clean({ version: j.version, pool: j.pool, ladder: j.ladder, ladderDate: j.ladderDate,
     yesterday: j.yesterday, yesterdayDate: j.yesterdayDate, slips: j.slips || [] }, 0);
   if (!payload) return send(res, 400, { ok: false, error: "Payload failed sanitisation" });
@@ -216,4 +241,5 @@ async function handler(req, res) {
 }
 module.exports = handler;
 module.exports.validate = validate;
+module.exports.appendOnlyError = appendOnlyError;
 module.exports.clean = clean;

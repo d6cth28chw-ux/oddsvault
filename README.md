@@ -47,14 +47,27 @@ accept drag-drop zip deploys for projects with serverless functions reliably —
 or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
 
 ## Daily updates
+**Once-daily picks rule (owner Wed 2026-12-23 20:46 WAT):** daily
+picks/ladder+codes are generated ONCE per Africa/Lagos date (evening
+prepare/publish for the next date is that date's single generation) and
+stay in Track Record all day. Hourly/15-minute/morning/moderator runs must
+NOT replace, regenerate or re-mint the ladder/codes for expiry, kickoff, a
+dead code, odds drift, news or a weak-leg concern; they may only mark slips
+expired/started/settled, persist verified settlement/killing leg, and
+refresh the Builder pool from future fixtures so users wanting more build
+their own via Builder. Record is append-only: counts never drop, no slip
+removed/rewritten. Sole exceptions: that date's set never published/
+missing, or SEV1 wrong/fake/privacy-corrupt data (rollback/correct
+integrity + escalate, never a fresh replacement set).
 Daily display shows two long-odds researched slips + rollover; the Today's
-picks ladder 1.5/2/5/10/20/30/50/100 is unchanged.
-Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
-Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
+picks ladder 1.5/2/5/10/20/30/50/100 is generated once daily as above.
+Live code/fixtures need no daily work. Nightly results update Record
+settlement only.
 
 ### Daily odds ladder — Today's picks (1.5/2/5/10/20/30/50/100)
 `LADDER_DATE` + `LADDER` in `index.html` (right after `SLIPS`) drive the Picks page,
-the Home summary and Track Record entries. Each morning, together with the new `POOL`:
+the Home summary and Track Record entries. Once per date (evening
+prepare/publish for the next date), together with the new `POOL`:
 1. Build one slip per target (1.5, 2, 5, 10, 20, 30, 50, 100 odds; 1.5/2 = safest, fewest legs, highest estimated chance for the target) from researched gate-passing
    legs only — one pick per match, diversified across slips, quality over quantity
    (if a target cannot be reached with quality legs, publish fewer/smaller and say why;
@@ -121,7 +134,7 @@ Never fake/inflate estimated chances.
 - Ladder hierarchy: 1.5/2 odds = Safest/recommended, 5 = Safe, 10 = Balanced, 20 = Risky,
   30/50/100 = High risk/lottery, not recommended for protecting money. Daily routine keeps
   publishing all sizes but must keep these labels and big estimated-chance display.
-  Note: rebuilding a target from shortest-odds legs lowers estimated chance (margin per
+  Note: at once-daily generation time, rebuilding a target from shortest-odds legs lowers estimated chance (margin per
   leg compounds); fewer legs raises it. Do not claim a safest-legs rebuild improves chance
   unless the maths (1/(combined x 1.05^legs)) actually does.
 - Builder default: Safest strategy, 3 odds target, max 5 legs (one-time migration for
@@ -257,15 +270,20 @@ market above (goals+BTTS and DNB test codes minted/read back). Paripesa +
 win-either-half honestly fall back to copy-slip there (422, no fake code).
 The UI labels this per leg and in Slip settings.
 
-Daily procedure: regenerate researched POOL/LADDER as before (all markets
-scanned per match, safest qualifying line, alt lines preferred); the live
+Daily procedure: generate researched POOL/LADDER once per date as before
+(all markets scanned per match, safest qualifying line, alt lines
+preferred); intraday only the Builder pool may refresh — the ladder/codes
+never change after the single publish (once-daily rule above). The live
 expanded Builder pool refreshes itself from fixtures, so no daily bake is
 needed for it — but verify after each daily publish that Builder chips show
 non-zero counts for goals/team-goals and that a goals-only build mints a real
 code on the selected bookie before announcing.
 
-## Early publish schedule (2026-12-22)
-Nightly settle/learn/research/build, publish before morning wake-ups, daily-ready after verify. Morning news/odds refresh before the day's slips are finalised.
+## Early publish schedule (2026-12-22, once-daily rule 2026-12-23)
+Evening prepare + single publish for the next date, daily-ready after
+verify; 00:15 settle/learn/verify. Morning/hourly checks only mark
+expired/settled, persist settlement and refresh the Builder pool — they
+never finalise, replace or re-mint that day's slips.
 
 ## Nightly 2026-12-23
 Settled 22 Dec: rollover R7JFLF cut by Caernarfon 0-0 Haverfordwest (Over 2 lost,

@@ -304,3 +304,18 @@ where it carries the markets, else copy-slip — never fake):
 - 30.0 odds X6313Q (9 legs, 29.98 combined, est 2.34% vs old 1.2% ZV8X48)
 - 50.0 odds S12V5V (10 legs, 48.78 combined, est 1.34% vs old 0.63% X62Z7C)
 - 100.0 odds QE0F4P (11 legs, 92.76 combined, est 0.61% vs old 0.25% M26SZK)
+
+## Intelligence section (2026-12-23)
+New `#intelligence` tab (Explore menu + footer + search): honest coverage
+tracker (38 leagues, 68,207 matches, 1,072 team profiles, 61.9% half-time
+coverage, source football-data.co.uk, 2021-07-01 to 2026-12-21), searchable
+league scoring profiles with High/Low/BTTS/Draw ranking, team form lookup
+(last 5/10, oldest-to-newest), H2H explanation (weak context, public lookup
+not yet built), model honesty (market beat model in 23,736-match walk-forward
+backtest; strict value gate -15.5% ROI; no edge claimed), NO BET rules,
+reliability grades, and expanding-not-finished progress phases.
+Data: compact `intelligence.json` (~148KB, ~54KB gzipped) generated from
+`~/workspace/oddsvault-intelligence/{league_profiles,team_profiles,coverage}.json`,
+lazy-fetched only when the tab opens. Regenerate it whenever the intelligence
+DB rebuilds, keeping counts in the page text in sync. Privacy/defaults
+unchanged: generic ₦100 defaults, safest/mixed Builder untouched.

@@ -2644,8 +2644,22 @@ function recordEntries(){
  SLIPS.forEach(function(s){out.push({id:"t-"+s.code,day:"today",date:LADDER_DATE,
   title:s.title,code:s.code,kind:s.kind||"longodds",odds:s.odds||null,baseResult:s.result||"pending",
   note:s.resultNote||s.note||"",killing:s.killing||"",publishedAt:s.publishedAt||LADDER_DATE,priceSource:s.priceSource||"published read-back odds",legData:s.legData||[],legsCount:(s.legData||[]).length||s.legs||0})});
+ /* SAME-DAY RULE (owner 2026-12-23): a day's record holds only that day's
+    games. Every leg must kick off on the entry's Lagos calendar day, so
+    nothing spills over running into the next day; live/losing legs show
+    the same day and the slip settles by end of day. Yesterday shows
+    settled finals only. */
+ out=out.filter(function(e){
+  var legs=recEntryLegs(e);
+  if(legs.length&&!legs.every(function(l){return l.kickoff&&lagosDateStr(l.kickoff)===entryDateStr(e.date)}))return false;
+  return true});
  out.forEach(function(e){e.status=slipRecordStatus(e)});
+ out=out.filter(function(e){return e.day!=="yesterday"||e.status.settled});
  return out}
+function lagosDateStr(ms){try{return new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Africa/Lagos"}).format(new Date(ms))}catch(x){return""}}
+function entryDateStr(d){var m=String(d||"").match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})/);if(!m)return"";
+ var mo={Jan:"01",Feb:"02",Mar:"03",Apr:"04",May:"05",Jun:"06",Jul:"07",Aug:"08",Sep:"09",Oct:"10",Nov:"11",Dec:"12"}[m[2]];
+ return m[3]+"-"+mo+"-"+("0"+m[1]).slice(-2)}
 function legRecordStatus(l){
  if(l.settled==="won"||l.settled==="lost"||l.settled==="void"){
   var m=String(l.finalScore||"").match(/^(\d+)\s*-\s*(\d+)$/);
@@ -2773,7 +2787,7 @@ function record(){
  var all=recordEntries();
  var overall=recordStats(all);
  var f=S.recFilter||"all";
- var filters=[["all","All"],["yesterday","Yesterday"],["today","Today"],["won","Won"],["lost","Lost"],["pending","Pending"]];
+ var filters=[["all","All"],["yesterday","Yesterday finals"],["today","Today"],["won","Won"],["lost","Lost"],["pending","Live / pending"]];
  function match(e){
   if(f==="all")return true;
   if(f==="yesterday"||f==="today")return e.day===f;
@@ -2786,10 +2800,10 @@ function record(){
   return all.filter(function(e){return e.status.state===key}).length}
  var shown=all.filter(match);
  var st=recordStats(shown);
- var filterLabel=f==="all"?"yesterday + today":f==="pending"?"pending + running":f;
- var h=staleBanner()+secHead("chart","teal","Track record","Track Record — yesterday + today",
-  "Yesterday's results first ("+YESTERDAY_DATE+"), then today's picks ("+LADDER_DATE+"). Every slip settles leg by leg in the open — entered or cut, killing leg named, nothing hidden or cleared at midnight.",
-hchip("Yesterday + today","teal")+hchip("Losers stay visible","red")
+ var filterLabel=f==="all"?"today + yesterday finals":f==="pending"?"live + pending":f;
+ var h=staleBanner()+secHead("chart","teal","Track record","Track Record — today, settled by end of day",
+  "Today's picks ("+LADDER_DATE+") use only today's games, so nothing spills over running into tomorrow. Live and losing legs show here the same day, and every slip settles by end of day. Yesterday ("+YESTERDAY_DATE+") shows settled finals only.",
+hchip("Same-day games only","teal")+hchip("Losers stay visible","red")
    +hchip("Stats follow the filter","blue"));
  h+='<div class="recordlead"><strong>Read this first:</strong> '+overall.tracked+' tracked slips ('+YESTERDAY_DATE+' + '+LADDER_DATE+'), '+overall.settled+' settled ('+overall.won+' won, '+overall.lost+' lost'+(overall.void?', '+overall.void+' void':'')+'), '+overall.pending+' pending/running. Hit rate '+(overall.hitDenom?overall.hitRate+' on '+overall.hitDenom+' settled won/lost slips':'not set yet — no settled won/lost slip')+'. '+(overall.hitDenom<20?'Tiny sample: this proves nothing yet — judge over 100+ settled picks. ':'')+'Calibration below counts individual published picks, so its denominator differs on purpose.</div>';
  /* Filters: 6 equal buttons (3x2 phone, 6 across wider) — counts always real. */
@@ -2802,15 +2816,15 @@ hchip("Yesterday + today","teal")+hchip("Losers stay visible","red")
   +(st.void?'; '+st.void+' void slip'+(st.void===1?"":"s")+' excluded from hit rate':"")
   +'. Pending and running slips are not counted until every leg finishes. '
   +(st.hitDenom<20?"This is a tiny sample — it proves nothing yet; judge over 100+ settled picks.":"")
-  +' Yesterday stays a full extra day, then is archived internally for learning — results are never cleared before you can see them.</p>';
+  +' Yesterday shows settled finals only — nothing carries over running.</p>';
  var fresh=ovRecordScores&&ovRecordScores.fetchedAt
   ?"Scores checked "+kick(Date.parse(ovRecordScores.fetchedAt))+" · "+esc((ovRecordScores.sources||[]).join(" + ")||"live feed")
     +". Legs settle automatically from verified final scores; your bookie settles the bet."
   :(ovRecordLoading?"Checking live scores…":"Scores not checked yet this visit.");
  h+='<div class="recscorebar"><button class="btn blue" onclick="fetchRecordScores(true)">Refresh scores</button>'
   +'<span class="dim small">'+(ovRecordErr?esc(ovRecordErr):fresh)+'</span></div>';
- h+=helpBox("record","Filter by All, Yesterday, Today, Won, Lost or Pending. Tap any slip to see every leg, its score and whether it won, lost or is still pending.",[
-  "<strong>Yesterday stays.</strong> Our old today-only rule cleared Record at midnight, so yesterday's codes and results vanished before you could see them. Now yesterday stays one full extra day at the top, then is archived internally.",
+ h+=helpBox("record","Filter by All, Today, Yesterday finals, Won, Lost or Live / pending. Tap any slip to see every leg, its score and whether it won, lost or is still pending.",[
+  "<strong>Same-day only.</strong> Each day's picks use only that day's games, so a slip never spills over running into the next day. It settles by end of day, and yesterday then shows settled finals only.",
   "<strong>Pending</strong> = no leg finished yet. <strong>Running</strong> = some legs won or live, none lost, rest still to come. <strong>Won (entered)</strong> = every leg landed. <strong>Lost (cut)</strong> = at least one leg failed; that leg is named as the killing leg. <strong>Void</strong> = push/refund lines only.",
   "<strong>Auto-settlement:</strong> legs settle from verified final scores (exact match first). If a score cannot be verified, the leg honestly stays pending or 'awaiting verified score' — never guessed.",
   "<strong>Stats follow your filter</strong> and count yesterday + today together on All, so settled, won, lost and hit rate stay real across midnight instead of resetting to zero.",
@@ -2821,10 +2835,10 @@ hchip("Yesterday + today","teal")+hchip("Losers stay visible","red")
   return '<section class="card">'+cardHead(day==="yesterday"?"chart":"target",
    day==="yesterday"?"amber":"blue",title,sub)
    +list.map(recSlipCard).join("")+'</section>'}
- var body=section("yesterday","Yesterday's published slips — "+YESTERDAY_DATE,
-   "Published yesterday; some games run into later days, so pending/running here is expected until every leg plays. Settled, running and pending all shown with reasons.")
-  +section("today","Today's picks — "+LADDER_DATE,
-   "Posted before kickoff. Legs turn won, lost or live as verified scores land.");
+ var body=section("today","Today's picks — "+LADDER_DATE,
+   "Only today's games. Legs turn won, lost or live as verified scores land, and every slip settles by end of day — no spillover running tomorrow.")
+  +section("yesterday","Yesterday's finals — "+YESTERDAY_DATE,
+   "Settled results only. Nothing from yesterday is still running here.");
  if(!shown.length){
   body='<section class="card">'+cardHead("chart","amber","Nothing under this filter yet",
    "This is a real empty result, not missing data.")
@@ -2836,7 +2850,7 @@ hchip("Yesterday + today","teal")+hchip("Losers stay visible","red")
  h+='<section class="card">'+cardHead("shield","green","Transparency — how to judge these numbers","Losers stay visible. Nothing edited after kickoff.")+'<ul>'
   +'<li><strong>Sample size:</strong> '+overall.settled+' settled slip'+(overall.settled===1?'':'s')+' so far ('+overall.won+' won, '+overall.lost+' lost'+(overall.void?', '+overall.void+' void':'')+'). Small samples prove nothing — judge over 100+ settled picks, not one result.</li>'
   +'<li><strong>Break-even</strong> on every pick = the chance its odds needed. We only claim possible value if our estimate beats break-even by a 10% safety margin.</li>'
-  +'<li><strong>Yesterday stays one extra day</strong> with every leg and score expandable, then is archived internally for learning. Older days are never quietly edited away.</li>'
+  +'<li><strong>Same-day settlement:</strong> today\'s slips use only today\'s games and settle by end of day; yesterday shows settled finals with every leg expandable.</li>'
   +'<li><strong>Learning loop:</strong> each cut names the killing leg; we track failing leagues/bet types and compare estimated vs actual, then tighten the next day.</li>'
   +'<li><strong>Selectivity:</strong> sometimes the best pick is no bet. Fewer, stronger picks beat forcing a slip every day.</li></ul></section>';
  h+='<section class="card">'+cardHead("percent","violet","Calibration — are our percents honest?","Estimated chance checked against what really landed.")+(ovCalib?('<p class="dim">Pre-registered ledger: <b>'+(+ovCalib.published||0)+'</b> published picks logged before kickoff, <b>'+(+ovCalib.settled||0)+'</b> settled in the ledger. Hit rate and Brier use <b>settled picks as the denominator</b>, not published — pending picks are excluded until they settle, so early numbers move a lot. '+(ovCalib.claim_allowed?'':'<b>Sample too small for any performance claim</b> (need 1,000+ settled legs) — we show the count, not a boast.')+(ovCalib.settled?(' Brier '+ovCalib.brier+' · hit rate '+Math.round(ovCalib.hit_rate*100)+'% vs avg predicted '+Math.round(ovCalib.avg_model_p*100)+'%'+(ovCalib.clv_mean_log!=null?' · CLV '+ovCalib.clv_mean_log:'')+'.'):' Settlement + calibration buckets + CLV update nightly.')+'</p><p class="dim small">Historical walk-forward backtest (23,707 matches, 12 leagues): closing market beat our statistical model on log-loss in every league, so published chance is a 30% model + 70% market blend. No proven edge claimed.</p>'):'<p class="dim">Loading calibration ledger…</p>')+calibrationBandsCard(all)+'</section>';

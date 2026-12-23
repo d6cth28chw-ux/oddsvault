@@ -123,10 +123,9 @@ async function handler(req, res) {
   for (let i = 0; i < 4; i++) { back = await blobGet(CUR);
     if (back && back.version === payload.version) break;
     await new Promise((r) => setTimeout(r, 800)); }
-  if (!back || back.version !== payload.version)
-    return send(res, 502, { ok: false, error: "Read-back verification failed" });
+  const readBack = !!(back && back.version === payload.version); // Blob is eventually consistent; manager verifies via GET
   return send(res, 200, { ok: true, version: payload.version, ladderDate: payload.ladderDate,
-    pool: payload.pool.length, ladder: payload.ladder.length, sha256: payload.sha256 });
+    pool: payload.pool.length, ladder: payload.ladder.length, sha256: payload.sha256, readBack });
 }
 module.exports = handler;
 module.exports.validate = validate;

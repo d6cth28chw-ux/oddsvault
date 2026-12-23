@@ -127,7 +127,7 @@ h1:focus,h2:focus,h3:focus,h4:focus{outline:none}
 .teams{font-size:13px;gap:4px}
 .backing{margin-top:4px;font-size:13.5px;font-weight:800;line-height:1.35;overflow-wrap:break-word}
 .whyline{margin-top:2px;font-size:12px;line-height:1.45;color:var(--dim);overflow-wrap:break-word}
-.cmpwrap{overflow-x:auto}.cmptable{width:100%;border-collapse:collapse;font-size:12.5px}.cmptable th,.cmptable td{padding:7px 6px;border-top:1px solid var(--border);text-align:left;vertical-align:top}.cmptable td.num,.cmptable th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cmptable .best{font-weight:800;color:var(--accent)}
+.cmpwrap{overflow-x:auto}.rolltable{display:table;width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}.rolltable th,.rolltable td{padding:8px 4px;border-top:1px solid var(--border);text-align:left;overflow-wrap:anywhere}.rolltable th.num,.rolltable td.num{text-align:right;font-variant-numeric:tabular-nums}.cmptable{width:100%;border-collapse:collapse;font-size:12.5px}.cmptable th,.cmptable td{padding:7px 6px;border-top:1px solid var(--border);text-align:left;vertical-align:top}.cmptable td.num,.cmptable th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cmptable .best{font-weight:800;color:var(--accent)}
 .teams .vs{flex:none;font-size:12px}
 .teams .crest{flex:none}
 .pctsmall{flex:none;font-weight:800;font-size:14px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
@@ -1685,10 +1685,10 @@ function toolCard(id,title,desc,fields,adv){var m={devig:["percent","blue"],ev:[
 function quickChips(id,vals,fmt){var cols=vals.length===6?3:vals.length;return '<div class="quickchips" style="--qc:'+cols+'">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+"</button>"}).join("")+"</div>"}
 function num(id,label,val,step){var extra="";
  if(id==="ke-bank")extra=quickChips(id,[100,500,1000,5000,10000,50000],function(v){return "₦"+v.toLocaleString()});
- else if(/stake/.test(id))extra=quickChips(id,[10,50,100,500,1000,5000],function(v){return "₦"+v.toLocaleString()});
+ else if(/stake/.test(id)||id==="ro-start")extra=quickChips(id,[100,500,1000,5000],function(v){return "₦"+v.toLocaleString()});
  else if(/odds|dec|back|lay/.test(id))extra=quickChips(id,[1.5,2,3,5,10]);
  else if(/prob/.test(id))extra='<input type="range" min="1" max="99" value="'+Math.round(val)+'" aria-label="'+label+' slider" oninput="quickSet(\''+id+'\',this.value)">';
- else if(/days/.test(id))extra=quickChips(id,[7,14,30],function(v){return v+" days"});
+ else if(/days/.test(id))extra=quickChips(id,[3,7,14,30],function(v){return v+" days"});
  else if(/frac/.test(id))extra=quickChips(id,[0.1,0.25,0.5],function(v){return v===0.1?"Safe":v===0.25?"Normal":"Bold"});
  else if(/comm/.test(id))extra=quickChips(id,[0,2,5],function(v){return v+"%"});
  return '<label class="f" for="'+id+'">'+label+'</label>'+extra+
@@ -1784,8 +1784,8 @@ function tools(){
    num("hg-stake","Money you already staked (₦)",100)+num("hg-back","Odds you got",autoOdds)+num("hg-lay","Odds now for the opposite result",Math.max(1.05,+(autoOdds*0.95).toFixed(2)))+num("hg-comm","Exchange fee %",5),true);
  h+=toolCard("dutch","Split money across every result","Advanced. Split one stake so you get the same return whichever result wins. Usually that return is less than you staked — the answer tells you plainly.",
    txt("du-odds","Odds for every result","2.10, 3.40, 3.80",[["Home/Draw/Away","2.10, 3.40, 3.80"],["Two results only","2.05, 1.85"]])+num("du-stake","Total money to split (₦)",100),true);
- h+='<details class="card advtool" id="tool-roll"><summary>'+cardHead("chart","violet","Rollover ladder — if every day won","Tap to open · advanced")+'</summary><p class="dim">Advanced. Shows the pot growing if you win every single day and restake it all. Real rollovers usually stop early — one loss ends the run.</p>'+
-  num("ro-start","Starting money (₦)",100)+num("ro-days","How many days?",30)+num("ro-odds","Odds you aim for each day",5)+
+ h+='<details class="card advtool" id="tool-roll"><summary>'+cardHead("chart","violet","Rollover — what if every day won?","Tap to open · already filled for you")+'</summary><p class="dim">Simple idea: start with ₦100. Each day you stake everything you have on one slip. If it wins, the money grows. If any day loses, the run ends and you lose it all. Tap the buttons — the table below fills itself.</p>'+
+  num("ro-start","Money you start with (₦)",100)+num("ro-days","How many days in a row?",7)+num("ro-odds","Odds you aim for each day",2)+
   '<div id="out-roll"></div></details>';
  return h}
 function parseOdds(s){var r=parseOddsList(s);return r.error?[]:r.list}
@@ -1857,18 +1857,16 @@ function calcAll(){
  }catch(e){}}
 function gcd(a,b){return b?gcd(b,a%b):a}
 function rolloverSim(){
- var start=val("ro-start"),daysRaw=val("ro-days"),baseRaw=val("ro-odds");
- if(!(start>0)||!(daysRaw>=1&&daysRaw<=60)||!(baseRaw>1&&baseRaw<100)){
-  $("out-roll").innerHTML='<p>Tap a starting amount and days above to see the ladder.</p>';return}
- var pot=start,days=Math.round(daysRaw),base=baseRaw;
- var rows="",prevOdds=base,streak=1;
+ var start=val("ro-start"),daysRaw=val("ro-days"),odds=val("ro-odds");
+ if(!(start>0)||!(daysRaw>=1&&daysRaw<=30)||!(odds>1&&odds<100)){
+  $("out-roll").innerHTML='<p>Tap a starting amount, days and odds above — the table fills itself.</p>';return}
+ var pot=start,days=Math.round(daysRaw),streak=1,rows="";
  for(var d=1;d<=days;d++){
-  var odds=pot<1000?base:pot<10000?Math.max(1.5,base-1):pot<100000?Math.max(1.3,base-2):Math.max(1.15,base-3.5);
-  odds=Math.min(prevOdds,odds);prevOdds=odds;
   streak*=prob(odds);
   var stake=pot;pot=pot*odds;
-  rows+="<tr><td>"+d+"</td><td>"+money(stake)+"</td><td>"+odds.toFixed(2)+"</td><td>"+money(pot)+"</td></tr>"}
- $("out-roll").innerHTML='<p><strong>Answer:</strong> if you won every day for '+days+' day'+(days===1?"":"s")+', '+money(start)+' grows to <strong>'+money(pot)+'</strong> — but the chance of that is only <strong>'+pct(streak)+'</strong>'+(streak>0?" (about 1 in "+Math.max(1,Math.round(1/streak)).toLocaleString("en-NG")+")":"")+'. One loss ends the run, which is why stakes start small.</p>'+'<p class="dim small">Day by day:</p>'+'<div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th></tr>'+rows+"</table></div>"}
+  rows+="<tr><td>Day "+d+"</td><td class=\"num\">"+money(stake)+"</td><td class=\"num\">"+money(pot)+"</td></tr>"}
+ $("out-roll").innerHTML='<p><strong>Answer:</strong> start '+money(start)+', win '+odds.toFixed(2)+' odds every day for '+days+' day'+(days===1?"":"s")+', and you end with <strong>'+money(pot)+'</strong>. But the chance of winning every day is only <strong>'+pct(streak)+'</strong>'+(streak>0?" (about 1 in "+Math.max(1,Math.round(1/streak)).toLocaleString("en-NG")+" tries)":"")+'. One losing day and the whole pot is gone — that is the real risk.</p>'+
+ '<table class="rolltable"><thead><tr><th>Day</th><th class="num">You stake</th><th class="num">If it wins, you have</th></tr></thead><tbody>'+rows+"</tbody></table>"}
 /* ===== Track Record rebuild (2026-12-23) =====
    One entry model for yesterday + today. Slip status is DERIVED from leg
    statuses: verified settled legs baked nightly, otherwise auto-settled
@@ -2572,7 +2570,7 @@ function ovSubscribe(){
  pushStatus("Asking permission…");
  fetch("/api/push?action=config").then(function(r){return r.json()}).then(function(cfg){
   if(!cfg.vapidPublicKey){pushStatus("Notifications are being set up on the server — please try again soon. Nothing is wrong with your phone.");return}
-  return navigator.serviceWorker.register("/sw.js?v=20261223b",{updateViaCache:"none"}).then(function(reg){
+  return navigator.serviceWorker.register("/sw.js?v=20261223c",{updateViaCache:"none"}).then(function(reg){
    return Notification.requestPermission().then(function(perm){
     if(perm!=="granted"){pushStatus("Permission was not allowed. You can allow it later in your phone settings.");return}
     return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(cfg.vapidPublicKey)}).then(function(sub){
@@ -2656,7 +2654,7 @@ function ovRefreshData(){
  showTab(S.tab,0);
  fetch("/model.json").then(function(r){return r.json()}).then(function(d){ovModel=d;if(S.tab==="matches")renderMatchList()}).catch(function(){});
  fetch("/calibration.json").then(function(r){return r.json()}).then(function(d){ovCalib=d;if(S.tab==="record")render(false);else S.dirty.record=1}).catch(function(){});
- if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js?v=20261223b",{updateViaCache:"none"}).catch(function(){});
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js?v=20261223c",{updateViaCache:"none"}).catch(function(){});
  // Retry saving a subscription made before server storage was connected.
  try{var savedSub=JSON.parse(lsGet("ov-push-sub")||"null");
   if(savedSub&&typeof Notification!=="undefined"&&Notification.permission==="granted")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub,prefs:alertPrefs()})}).then(function(r){return r.json()}).then(function(d){if(d.ok)lsSet("ov-push","on")}).catch(function(){});

@@ -291,7 +291,7 @@ function init(){
  var style=document.createElement("style");style.textContent=CSS;document.head.appendChild(style);
  var fab=document.createElement("button");fab.id="ovh-fab";fab.type="button";
  fab.setAttribute("aria-label","Open OddsVault help chat");fab.setAttribute("aria-expanded","false");
- fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>';
+ fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.8-.3-4-.9L3 21l1.9-5.5A8.5 8.5 0 1 1 21 11.5z" fill="#fff"/><circle cx="8" cy="11.5" r="1.4" fill="#2563eb"/><circle cx="12.5" cy="11.5" r="1.4" fill="#2563eb"/><circle cx="17" cy="11.5" r="1.4" fill="#2563eb"/></svg>';
  var panel=document.createElement("section");panel.id="ovh-panel";panel.hidden=true;
  panel.setAttribute("role","dialog");panel.setAttribute("aria-label","OddsVault help chat");
  panel.innerHTML='<div class="ovh-head"><b>OddsVault Moderator<span>Chat agent for codes, checks and site rules — 18+, nothing sure</span></b>'+

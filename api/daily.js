@@ -67,23 +67,36 @@ function validate(j) {
   if (BANNED.test(raw)) return "privacy scan failed";
   return null;
 }
-// Record cap 1000 slips/day: worst-case generation if refreshing ever
-// resumed = 8 initial + 24 hourly x8 + 56 watch (08-22, 15m) x8 + 3 extra
-// = 651/day; 1000 gives >50% headroom. Preferred once-daily = ~11/day.
-// ONCE-DAILY / APPEND-ONLY RECORD (owner 2026-12-23): daily picks are
-// generated once, stay in Track Record all day. Same ladderDate publishes
-// may refresh Builder pool and persist settlement, but may never remove a
-// published code or swap ladder codes. Day rotation must carry every
+// Record cap 1000 slips/day stays (validate() caps slips[] and
+// yesterday[] at 1000 each): worst-case expiry-replacement generation
+// = 8 initial + 24 hourly x8 + 56 watch (08-22, 15m) x8 + 3 extra
+// = 651/day; 1000 gives >50% headroom.
+// IMMEDIATE REPLACEMENT / APPEND-ONLY RECORD (owner Wed 2026-12-23
+// 20:58 WAT, supersedes the 20:46 once-daily no-replacement rule): no
+// wall of EXPIRED on Home/Picks -- manager/agents replace a ladder code
+// immediately on expiry. A same-day ladder replacement (ladder code set
+// changes for the same ladderDate) is allowed ONLY if every previous
+// ladder+slips code is preserved in slips[]/yesterday[] (append-only),
+// so expired/settled slips stay in Track Record. Without a ladder
+// change, previous codes must still survive somewhere in
+// ladder+slips+yesterday. Day rotation (new ladderDate, incl. a
+// next-day-dated ladder published the evening before) must carry every
 // previous ladder+slips code into yesterday[].
 function codesOf(arr){return new Set((arr||[]).map(x=>x&&x.code).filter(Boolean))}
 function appendOnlyError(cur,j){
   if(!cur) return null;
   const prevCodes=new Set([...codesOf(cur.ladder),...codesOf(cur.slips)]);
   if(j.ladderDate===cur.ladderDate){
-    const nextCodes=new Set([...codesOf(j.ladder),...codesOf(j.slips)]);
+    const prevLadder=codesOf(cur.ladder),nextLadder=codesOf(j.ladder);
+    const replaced=prevLadder.size!==nextLadder.size||[...prevLadder].some(c=>!nextLadder.has(c));
+    if(replaced){
+      const preserved=new Set([...codesOf(j.slips),...codesOf(j.yesterday)]);
+      for(const c of prevCodes) if(!preserved.has(c))
+        return "append-only record: same-day ladder replacement requires previous code "+c+" preserved in slips/yesterday";
+      return null;
+    }
+    const nextCodes=new Set([...nextLadder,...codesOf(j.slips),...codesOf(j.yesterday)]);
     for(const c of prevCodes) if(!nextCodes.has(c)) return "append-only record: code "+c+" would disappear";
-    const a=[...codesOf(cur.ladder)].sort().join(","),b=[...codesOf(j.ladder)].sort().join(",");
-    if(a!==b) return "once-daily picks: ladder codes cannot be replaced same day";
     return null;
   }
   const y=codesOf(j.yesterday);

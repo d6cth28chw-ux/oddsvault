@@ -7,7 +7,7 @@
 // replace validated data arrays; it cannot inject code (strings are stripped
 // of <>, sizes capped, schema checked, privacy scan, version must increase).
 const crypto = require("crypto");
-const { send, rateLimited, clientKey, secretEqual, originOk } = require("./_lib/bookie");
+const { send, rateLimited, clientKey, secretEqual, originOk, sharedCache, singleflight, cacheSet } = require("./_lib/bookie");
 const CUR = "oddsvault-daily.json";
 const PREV = "oddsvault-daily-prev.json";
 const MAX_BODY = 900 * 1024;
@@ -100,6 +100,30 @@ const USAGE_EVENTS = new Set([
 function lagosDay(d) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
 }
+let usagePending = {}, usagePendingCount = 0, usageLastFlush = Date.now(), usageTimer = null;
+async function flushUsage() {
+  if (!usagePendingCount) return;
+  const batch = usagePending; usagePending = {}; usagePendingCount = 0; usageLastFlush = Date.now();
+  try {
+    let data = await blobGet(USAGE_PATH);
+    if (!data || !data.days) data = { days: {} };
+    const day = lagosDay();
+    data.days[day] = data.days[day] || {};
+    for (const [k, v] of Object.entries(batch)) data.days[day][k] = (data.days[day][k] || 0) + v;
+    const keys = Object.keys(data.days).sort();
+    while (keys.length > 90) delete data.days[keys.shift()];
+    data.updatedAt = new Date().toISOString();
+    await blobPut(USAGE_PATH, data);
+  } catch { // keep counts for next flush rather than losing them
+    for (const [k, v] of Object.entries(batch)) usagePending[k] = (usagePending[k] || 0) + v;
+    usagePendingCount += Object.values(batch).reduce((a, b) => a + b, 0);
+  }
+}
+function scheduleUsageFlush() {
+  if (usageTimer) return;
+  usageTimer = setTimeout(() => { usageTimer = null; flushUsage().catch(() => {}); }, 10000);
+  if (usageTimer.unref) usageTimer.unref();
+}
 async function usageHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (rateLimited("usage:" + clientKey(req), req.method === "GET" ? 30 : 120))
@@ -108,9 +132,13 @@ async function usageHandler(req, res) {
     const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
     if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
       return send(res, 401, { ok: false, error: "Unauthorized" });
+    await flushUsage().catch(() => {});
     const data = await blobGet(USAGE_PATH);
     if (data === null) return send(res, 503, { ok: false, error: "Storage not configured" });
     const days = data && data.days ? data.days : {};
+    const todayKey = lagosDay();
+    if (usagePendingCount) { days[todayKey] = days[todayKey] || {};
+      for (const [k, v] of Object.entries(usagePending)) days[todayKey][k] = (days[todayKey][k] || 0) + v; }
     return send(res, 200, { ok: true, today: lagosDay(), days, updatedAt: (data && data.updatedAt) || null });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
@@ -120,28 +148,33 @@ async function usageHandler(req, res) {
   const e = j && typeof j.e === "string" ? j.e : "";
   if (!USAGE_EVENTS.has(e)) return send(res, 400, { ok: false, error: "Unknown event" });
   if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
-  let data = await blobGet(USAGE_PATH);
-  if (!data || !data.days) data = { days: {} };
-  const day = lagosDay();
-  data.days[day] = data.days[day] || {};
-  data.days[day][e] = (data.days[day][e] || 0) + 1;
-  const keys = Object.keys(data.days).sort();
-  while (keys.length > 90) delete data.days[keys.shift()];
-  data.updatedAt = new Date().toISOString();
-  await blobPut(USAGE_PATH, data);
+  // Batched writes: at scale one Blob read+write per click would max out
+  // storage ops. Counts accumulate in-process and flush every ~10s (or on
+  // the next event after that); aggregate analytics, approximate by design.
+  usagePending[e] = (usagePending[e] || 0) + 1;
+  usagePendingCount++;
+  if (usagePendingCount >= 50 || Date.now() - usageLastFlush > 10000) await flushUsage();
+  else scheduleUsageFlush();
   return send(res, 200, { ok: true });
 }
 
+let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
   try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("usage")) return usageHandler(req, res); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {
-    const cur = await blobGet(CUR);
+    // CDN-shared 60s + in-process memo/singleflight: 20k users = ~1 Blob
+    // read per minute, not one per visitor. (Previously send() overwrote
+    // the cache header with no-store, so every visitor hit Blob.)
+    if (dailyMem.body && Date.now() - dailyMem.at < 60000)
+      return send(res, 200, dailyMem.body, sharedCache(60, 300, 86400));
+    const cur = await singleflight("daily-get", () => blobGet(CUR));
     if (cur === null) return send(res, 200, { ok: true, configured: false, found: false });
     if (!cur) return send(res, 200, { ok: true, configured: true, found: false });
-    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-    return send(res, 200, { ok: true, configured: true, found: true, data: cur });
+    const body = { ok: true, configured: true, found: true, data: cur };
+    dailyMem = { at: Date.now(), body };
+    return send(res, 200, body, sharedCache(60, 300, 86400));
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
@@ -158,6 +191,7 @@ async function handler(req, res) {
     if (!prev) return send(res, 400, { ok: false, error: "No previous version to roll back to" });
     if (cur) await blobPut(PREV, cur);
     await blobPut(CUR, prev);
+    dailyMem = { at: 0, body: null };
     return send(res, 200, { ok: true, rolledBackTo: prev.version, ladderDate: prev.ladderDate });
   }
   const err = validate(j);
@@ -171,6 +205,7 @@ async function handler(req, res) {
   payload.sha256 = crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   if (cur) await blobPut(PREV, cur);
   await blobPut(CUR, payload);
+  dailyMem = { at: 0, body: null };
   let back = null;
   for (let i = 0; i < 4; i++) { back = await blobGet(CUR);
     if (back && back.version === payload.version) break;

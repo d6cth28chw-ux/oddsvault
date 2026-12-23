@@ -13,7 +13,9 @@
 // (lite) still errors honestly; researched pool is its fallback. MSport
 // has no fixtures route (404 verified 2026-12-23), so it cannot back up
 // odds; SofaScore/Flashscore/LiveScore/Sky have no legal free data route.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet, sharedCache, singleflight, capture } = require("./_lib/bookie");
+const FIX_CACHE = sharedCache(900, 3600, 86400); // CDN-shared 15min, stale served on upstream failure
+const FIX_PARTIAL_CACHE = sharedCache(60, 120, 3600);
 
 const WAT = 60 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,7 +52,16 @@ const SPORTS = {
   badminton: { id: 31, markets: BROAD_MARKETS },
   futsal: { id: 29, markets: BROAD_MARKETS },
 };
+const pageMem = new Map(); // sport|timeline|page -> {at, json|null} shared across date/days/lite variants
 async function fetchPage(sport, timelineHours, pageNum, deadline) {
+  const pk = sport + "|" + timelineHours + "|" + pageNum;
+  const ph = pageMem.get(pk);
+  if (ph && Date.now() - ph.at < (ph.json ? 300000 : 30000)) return ph.json; // success 5min, failure 30s (no hammering a rate limit)
+  const json = await singleflight("fixpage:" + pk, () => fetchPageUpstream(sport, timelineHours, pageNum, deadline));
+  cacheSet(pageMem, pk, { at: Date.now(), json }, 60);
+  return json;
+}
+async function fetchPageUpstream(sport, timelineHours, pageNum, deadline) {
   const cfg = SPORTS[sport];
   const q =
     "sportId=sr%3Asport%3A" + cfg.id + "&marketId=" + cfg.markets + "&pageSize=100&pageNum=" + pageNum +
@@ -211,7 +222,7 @@ function coverageBody(sport, dateParam, fromKey, toKey, cov) {
     fixtures: cov.fixtures };
 }
 
-module.exports = async (req, res) => {
+async function fixturesHandler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("fixtures:" + clientKey(req), 60)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
@@ -255,14 +266,14 @@ module.exports = async (req, res) => {
         ok: true, sport: sportParam, source: "SportyBet NG (unofficial)", fetchedAt: new Date().toISOString(),
         date: dateParam || null, count: 0, totalNum: 0, fixtures: [],
         note: "That day has already passed (WAT).",
-      }, "public, s-maxage=300, stale-while-revalidate=600");
+      }, sharedCache(300, 600, 3600));
     }
   }
 
   const cacheKey = sportParam + "|" + (lite ? "lite|" : "") + (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
   const hit = memCache.get(cacheKey);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
-    return send(res, 200, hit.body, "public, s-maxage=900, stale-while-revalidate=3600");
+    return send(res, 200, hit.body, FIX_CACHE);
   }
   const deadline = Date.now() + 45000; // stay inside the 60s function limit
   try {
@@ -272,7 +283,7 @@ module.exports = async (req, res) => {
         const cov = await coverageFallback(sportParam, fromKey, toKey, now);
         if (cov.fixtures.length) return send(res, 200,
           coverageBody(sportParam, dateParam, fromKey, toKey, cov),
-          "public, s-maxage=60, stale-while-revalidate=120");
+          FIX_PARTIAL_CACHE);
       }
       return send(res, 429, {
         ok: false,
@@ -335,18 +346,41 @@ module.exports = async (req, res) => {
     };
     if (!partial) cacheSet(memCache, cacheKey, { at: Date.now(), body }, 50);
     return send(res, 200, body, partial
-      ? "public, s-maxage=60, stale-while-revalidate=120"
-      : "public, s-maxage=900, stale-while-revalidate=3600");
+      ? FIX_PARTIAL_CACHE
+      : FIX_CACHE);
   } catch (err) {
     if (!lite) {
       const cov = await coverageFallback(sportParam, fromKey, toKey, now).catch(() => null);
       if (cov && cov.fixtures.length) return send(res, 200,
         coverageBody(sportParam, dateParam, fromKey, toKey, cov),
-        "public, s-maxage=60, stale-while-revalidate=120");
+        FIX_PARTIAL_CACHE);
     }
     return send(res, 502, { ok: false, error: "Could not reach SportyBet fixtures. Showing researched pool instead." });
   }
 };
 
+// Shared-cache wrapper: identical fixture requests (same sport/date/days)
+// coalesce into one upstream build for all users; last good body served
+// stale (labelled) instead of an error when SportyBet rate-limits.
+const bodyMem = new Map();
+module.exports = async (req, res) => {
+  if (req.method !== "GET") return fixturesHandler(req, res);
+  const u = new URL(req.url, "https://oddsvault.local");
+  const key = ["fixtures", (u.searchParams.get("sport") || "football").toLowerCase(),
+    u.searchParams.get("lite") || "", u.searchParams.get("date") || "",
+    u.searchParams.get("days") || "", watDayKey(Date.now())].join("|");
+  const hit = bodyMem.get(key);
+  const ttl = hit && hit.body && hit.body.partial ? 60000 : 600000;
+  if (hit && Date.now() - hit.at < ttl) return send(res, 200, hit.body, hit.cache);
+  const out = await singleflight(key, () => capture(fixturesHandler, req));
+  if (out.status === 200 && out.body && out.body.ok) {
+    cacheSet(bodyMem, key, { at: Date.now(), body: out.body, cache: out.cache || FIX_CACHE }, 80);
+    return send(res, 200, out.body, out.cache || FIX_CACHE);
+  }
+  if (hit && Date.now() - hit.at < 6 * 3600 * 1000)
+    return send(res, 200, { ...hit.body, stale: true,
+      note: "Showing the last loaded fixtures — SportyBet is rate-limiting right now. Odds may have moved." }, FIX_PARTIAL_CACHE);
+  return send(res, out.status, out.body, out.cache || undefined);
+};
 // Exported for local tests only.
 module.exports._coverageFallback = coverageFallback;

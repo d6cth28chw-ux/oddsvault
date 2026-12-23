@@ -6,7 +6,7 @@
 // NCAA school logos: SportyBet names include the nickname ("Liberty
 // Flames"); the school entry ("Liberty") carries the same school logo, so a
 // strict name-prefix match is accepted for college sports only.
-const { send, rateLimited, clientKey } = require("./_lib/bookie");
+const { send, rateLimited, clientKey, sharedCache, singleflight, capture, cacheSet } = require("./_lib/bookie");
 
 const ALIAS = {
   "Man City": "Manchester City", "Man Utd": "Manchester United",
@@ -166,7 +166,7 @@ async function lookup(name, sport) {
   return null;
 }
 
-async function handler(req, res) {
+async function crestHandler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("crest:" + clientKey(req), 240)) {
     return send(res, 429, { ok: false, error: "Too many crest requests — try again in a minute." });
@@ -180,14 +180,36 @@ async function handler(req, res) {
     const hit = await lookup(name, sport);
     if (!hit || !hit.badge) {
       return send(res, 200, { ok: false, name, sport, error: "No verified crest/photo match — monogram shown." },
-        "public, s-maxage=3600, stale-while-revalidate=86400");
+        sharedCache(3600, 86400, 604800));
     }
     return send(res, 200,
       { ok: true, name, sport, matched: hit.matched, badge: hit.badge, source: hit.source, kind: hit.kind },
-      "public, s-maxage=86400, stale-while-revalidate=604800");
+      sharedCache(86400, 604800, 604800));
   } catch (e) {
     return send(res, 502, { ok: false, name, sport, error: "Crest lookup unavailable — monogram shown." });
   }
+}
+// Shared-cache wrapper: same crest looked up by every user once, then
+// memoised (hit 24h / miss 1h) + CDN-shared; stale served on upstream error.
+const crestMem = new Map();
+async function handler(req, res) {
+  if (req.method !== "GET") return crestHandler(req, res);
+  const q = req.query || {};
+  const name = String(q.name || "").trim().slice(0, 80);
+  const sport = String(q.sport || "football").trim().toLowerCase().replace(/-/g, " ").slice(0, 30);
+  if (!name || Array.isArray(q.name) || Array.isArray(q.sport)) return crestHandler(req, res);
+  const key = "crest:" + sport + "|" + name.toLowerCase();
+  const hit = crestMem.get(key);
+  if (hit && Date.now() - hit.at < hit.ttl) return send(res, 200, hit.body, hit.cache);
+  const out = await singleflight(key, () => capture(crestHandler, req));
+  if (out.status === 200 && out.body) {
+    cacheSet(crestMem, key, { at: Date.now(), body: out.body,
+      cache: out.cache || sharedCache(86400, 604800, 604800),
+      ttl: out.body.ok ? 86400000 : 3600000 }, 2000);
+    return send(res, 200, out.body, out.cache || undefined);
+  }
+  if (hit) return send(res, 200, hit.body, hit.cache);
+  return send(res, out.status, out.body, out.cache || undefined);
 }
 module.exports = handler;
 module.exports.validBadge = validImage;

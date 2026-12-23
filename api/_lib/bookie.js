@@ -111,6 +111,43 @@ function safeShareUrl(raw, bookmaker, code) {
     return u.href;
   } catch { return fallback; }
 }
+// ---- Shared cache (owner approved 2026-12-23) ---------------------------
+// One upstream fetch serves ALL users: (1) Vercel CDN shared cache via
+// s-maxage (browser max-age=0 so no per-user stale copy), stale-while-
+// revalidate + stale-if-error so expiry/failure never stampedes upstream;
+// (2) in-process singleflight so concurrent misses on a warm instance
+// share ONE upstream call; (3) per-endpoint memo with stale-if-error.
+function sharedCache(sMaxAge, swr = 0, staleIfError = 0) {
+  let v = "public, max-age=0, s-maxage=" + sMaxAge;
+  if (swr) v += ", stale-while-revalidate=" + swr;
+  if (staleIfError) v += ", stale-if-error=" + staleIfError;
+  return v;
+}
+const inflight = new Map();
+function singleflight(key, fn) {
+  const hit = inflight.get(key);
+  if (hit) return hit;
+  if (inflight.size > 500) return Promise.resolve().then(fn); // key-spray guard
+  const p = Promise.resolve().then(fn).finally(() => {
+    if (inflight.get(key) === p) inflight.delete(key);
+  });
+  inflight.set(key, p);
+  return p;
+}
+// Run a (req,res) handler against a capture res so wrappers can memoise /
+// coalesce its JSON result and replay it to every user with the same key.
+async function capture(handler, req) {
+  const headers = {};
+  let raw = "";
+  const fake = { statusCode: 200,
+    setHeader(k, v) { headers[String(k).toLowerCase()] = v; },
+    end(s) { raw = s || ""; } };
+  await handler(req, fake);
+  let body = null;
+  try { body = JSON.parse(raw); } catch { /* non-JSON: body stays null */ }
+  return { status: fake.statusCode, body, cache: headers["cache-control"] || null };
+}
+
 // Bounded Map cache: refresh recency on set, evict oldest past max.
 function cacheSet(map, key, value, max) {
   if (map.has(key)) map.delete(key);
@@ -123,4 +160,5 @@ function isRateLimitPayload(json) {
 }
 
 module.exports = { HOSTS, headersFor, rateLimited, clientKey, send, bookieFetch, isRateLimitPayload,
-  secretEqual, isJsonRequest, originOk, bodyTooLarge, safeShareUrl, cacheSet };
+  secretEqual, isJsonRequest, originOk, bodyTooLarge, safeShareUrl, cacheSet,
+  sharedCache, singleflight, capture };

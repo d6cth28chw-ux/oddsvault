@@ -4,7 +4,8 @@
 // event-scoped factsCenter routes first, then fall back to scanning
 // pcUpcomingEvents with a very wide marketId sweep (1..1500 + specials)
 // and picking the requested event. CDN-cached per event. Never fabricates.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet, sharedCache, singleflight, capture } = require("./_lib/bookie");
+const EM_CACHE = sharedCache(300, 900, 3600);
 
 const SPORT_IDS = {
   football: 1, basketball: 2, baseball: 3, hockey: 4, tennis: 5, handball: 6,
@@ -34,7 +35,15 @@ function collectEvents(data) {
   })(data, 0);
   return list;
 }
+const upstreamMem = new Map(); // shared scan pages: one fetch serves many events/users
 async function upstream(path, deadline) {
+  const uh = upstreamMem.get(path);
+  if (uh && Date.now() - uh.at < (uh.json ? 120000 : 30000)) return uh.json;
+  const json = await singleflight("emup:" + path, () => upstreamFetch(path, deadline));
+  cacheSet(upstreamMem, path, { at: Date.now(), json }, 12);
+  return json;
+}
+async function upstreamFetch(path, deadline) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { status, json } = await bookieFetch("sportybet", path);
     if (json && status === 200 && json.bizCode === 10000 && json.data) return json;
@@ -69,7 +78,7 @@ function mapMarkets(e) {
       String(a.specifier || "").localeCompare(String(b.specifier || ""), undefined, { numeric: true }));
 }
 
-module.exports = async (req, res) => {
+async function eventMarketsHandler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("event-markets:" + clientKey(req), 60)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
@@ -85,7 +94,7 @@ module.exports = async (req, res) => {
   }
   const hit = memCache.get(eventId);
   if (hit && Date.now() - hit.at < 5 * 60 * 1000) {
-    return send(res, 200, hit.body, "public, s-maxage=300, stale-while-revalidate=900");
+    return send(res, 200, hit.body, EM_CACHE);
   }
   const deadline = Date.now() + 50000;
   const ids = allMarketIds();
@@ -162,8 +171,22 @@ module.exports = async (req, res) => {
       markets,
     };
     cacheSet(memCache, eventId, { at: Date.now(), body }, 200);
-    return send(res, 200, body, "public, s-maxage=300, stale-while-revalidate=900");
+    return send(res, 200, body, EM_CACHE);
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach SportyBet for this match's markets. Main markets still work." });
   }
+};
+// Shared-cache wrapper: same match expanded by many users = one upstream
+// sweep; last good markets served stale instead of 404 on rate limit.
+module.exports = async (req, res) => {
+  if (req.method !== "GET") return eventMarketsHandler(req, res);
+  const u = new URL(req.url, "https://oddsvault.local");
+  const eventId = u.searchParams.get("eventId") || "";
+  if (!/^sr:(match|event):\d{1,20}$/.test(eventId)) return eventMarketsHandler(req, res);
+  const hit = memCache.get(eventId);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return send(res, 200, hit.body, EM_CACHE);
+  const out = await singleflight("em:" + eventId, () => capture(eventMarketsHandler, req));
+  if (out.status >= 400 && hit && Date.now() - hit.at < 2 * 3600 * 1000)
+    return send(res, 200, { ...hit.body, stale: true }, EM_CACHE);
+  return send(res, out.status, out.body, out.cache || undefined);
 };

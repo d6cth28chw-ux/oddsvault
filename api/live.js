@@ -15,7 +15,8 @@
 // wins (finished > live > scheduled), then source priority above. Every
 // score is labelled with its source(s); nothing is invented.
 // Virtual/SRL/simulated events excluded.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet, sharedCache, singleflight, capture } = require("./_lib/bookie");
+const LIVE_CACHE = sharedCache(45, 180, 600); // CDN-shared: 1 fetch / 45s serves every user
 
 const SPORT_IDS = { football: 1, basketball: 2, tennis: 5, hockey: 4, darts: 22 };
 const ESPN = {
@@ -266,7 +267,7 @@ function mergeScores(lists) {
   return merged;
 }
 
-module.exports = async (req, res) => {
+async function liveHandler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("live:" + clientKey(req), 60)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
@@ -276,7 +277,7 @@ module.exports = async (req, res) => {
   if (!Object.hasOwn(SPORT_IDS, sport)) return send(res, 400, { ok: false, error: "Unknown sport." });
   const hit = mem.get(sport);
   if (hit && Date.now() - hit.at < 45000) {
-    return send(res, 200, hit.body, "public, s-maxage=45, stale-while-revalidate=180");
+    return send(res, 200, hit.body, LIVE_CACHE);
   }
   const settled = await Promise.allSettled([
     sportyLive(sport), sportscoreLive(sport), espnLive(sport),
@@ -290,7 +291,7 @@ module.exports = async (req, res) => {
     }
   });
   if (!lists.length) {
-    if (hit) return send(res, 200, { ...hit.body, stale: true }, "public, s-maxage=45, stale-while-revalidate=180");
+    if (hit) return send(res, 200, { ...hit.body, stale: true }, LIVE_CACHE);
     return send(res, 502, { ok: false, error: "Live scores are unavailable right now. Check your bookie for the score." });
   }
   const scores = mergeScores(lists);
@@ -303,7 +304,19 @@ module.exports = async (req, res) => {
       " — a match missing in one feed is covered by another. Your bookie settles the bet, not this page.",
   };
   cacheSet(mem, sport, { at: Date.now(), body }, 20);
-  return send(res, 200, body, "public, s-maxage=45, stale-while-revalidate=180");
+  return send(res, 200, body, LIVE_CACHE);
+};
+// Shared-cache wrapper: identical sport requests coalesce into one
+// upstream merge; last good body served stale if upstream fails.
+module.exports = async (req, res) => {
+  if (req.method !== "GET") return liveHandler(req, res);
+  const sport = (new URL(req.url, "https://oddsvault.local").searchParams.get("sport") || "football").toLowerCase();
+  if (!Object.hasOwn(SPORT_IDS, sport)) return liveHandler(req, res);
+  const hit = mem.get(sport);
+  if (hit && Date.now() - hit.at < 45000) return send(res, 200, hit.body, LIVE_CACHE);
+  const out = await singleflight("live:" + sport, () => capture(liveHandler, req));
+  if (out.status >= 400 && hit) return send(res, 200, { ...hit.body, stale: true }, LIVE_CACHE);
+  return send(res, out.status, out.body, out.cache || undefined);
 };
 // Exported for local tests only; Vercel calls the default handler above.
 module.exports._merge = mergeScores;

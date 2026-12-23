@@ -1,8 +1,9 @@
 // GET /api/read-code?code=WY4CAN&bookmaker=sportybet — read a booking code's selections
 // so Slip Doctor can audit any code, not just baked OddsVault codes. Honest errors only.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, sharedCache, singleflight, capture, cacheSet } = require("./_lib/bookie");
+const RC_CACHE = sharedCache(30, 60, 600);
 
-module.exports = async (req, res) => {
+async function readCodeHandler(req, res) {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("read:" + clientKey(req), 30)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
@@ -47,7 +48,7 @@ module.exports = async (req, res) => {
         deadline: null, legs,
         combinedOdds: priced.length === legs.length && legs.length ? priced.reduce((a, l) => a * l.odds, 1) : null,
         note: "Odds shown are current bookmaker odds and may differ from booking time.",
-      }, "public, s-maxage=30, stale-while-revalidate=60");
+      }, RC_CACHE);
     }
     const selections = data.ticket?.selections || [];
     if (!selections.length && !(data.outcomes || []).length) {
@@ -88,8 +89,31 @@ module.exports = async (req, res) => {
       legs,
       combinedOdds: priced.length === legs.length && legs.length ? priced.reduce((a, l) => a * l.odds, 1) : null,
       note: "Odds shown are current bookmaker odds and may differ from booking time.",
-    }, "public, s-maxage=30, stale-while-revalidate=60");
+    }, RC_CACHE);
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach the bookmaker code service." });
   }
+};
+// Shared-cache wrapper: same booking code pasted by many users = one
+// bookie read per 30s (CDN + memo + singleflight); last good read served
+// stale (labelled) if the bookie rate-limits. 404 negative-cached 30s.
+const readMem = new Map();
+module.exports = async (req, res) => {
+  if (req.method !== "GET") return readCodeHandler(req, res);
+  const u = new URL(req.url, "http://localhost");
+  const code = (u.searchParams.get("code") || "").trim().toUpperCase();
+  const bookmaker = (u.searchParams.get("bookmaker") || "sportybet").toLowerCase();
+  if (!/^[A-Z0-9]{4,12}$/.test(code) || !Object.hasOwn(HOSTS, bookmaker)) return readCodeHandler(req, res);
+  const key = "read:" + bookmaker + ":" + code;
+  const hit = readMem.get(key);
+  if (hit && Date.now() - hit.at < 30000) return send(res, hit.status, hit.body, RC_CACHE);
+  const out = await singleflight(key, () => capture(readCodeHandler, req));
+  if (out.status === 200 || out.status === 404) {
+    cacheSet(readMem, key, { at: Date.now(), status: out.status, body: out.body }, 500);
+    return send(res, out.status, out.body, out.status === 200 ? RC_CACHE : sharedCache(30, 60, 60));
+  }
+  if (hit && hit.status === 200 && Date.now() - hit.at < 600000)
+    return send(res, 200, { ...hit.body, stale: true,
+      warning: "Showing the last read of this code — the bookie is rate-limiting. Odds may have moved." }, RC_CACHE);
+  return send(res, out.status, out.body, out.cache || undefined);
 };

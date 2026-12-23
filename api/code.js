@@ -2,7 +2,8 @@
 // Body: { bookmaker: "sportybet"|"msport", selections: [{eventId, marketId, specifier, outcomeId}] }
 // Returns the bookmaker's real shareCode/shareURL + live outcomes. Never fabricates a code:
 // any upstream failure is an honest error and the front-end falls back to copy-slip.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, isJsonRequest, originOk, bodyTooLarge } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, isJsonRequest, originOk, bodyTooLarge, singleflight, capture, cacheSet } = require("./_lib/bookie");
+const crypto = require("crypto");
 const { X_FAMILY, mintXFamily } = require("./_lib/xfamily");
 
 function validSelection(s) {
@@ -16,7 +17,7 @@ function validSelection(s) {
   );
 }
 
-async function handler(req, res) {
+async function mintHandler(req, res) {
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
   if (!isJsonRequest(req)) return send(res, 415, { ok: false, error: "Content-Type must be application/json." });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
@@ -139,6 +140,34 @@ async function handler(req, res) {
   } catch (err) {
     return send(res, 502, { ok: false, error: "Could not reach the bookmaker code service. Copy the slip instead — no fake code." });
   }
+}
+// Shared mint cache: a booking code is a share code, not personal — the
+// identical slip minted by many users within 2 minutes reuses ONE upstream
+// mint (singleflight + memo). Only ok:true results are reused; failures
+// always retry upstream. Odds note already warns prices may move.
+const mintMem = new Map();
+async function handler(req, res) {
+  if (req.method !== "POST" || !isJsonRequest(req) || !originOk(req) || bodyTooLarge(req, 65536))
+    return mintHandler(req, res);
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return mintHandler(req, res);
+  const bookmaker = String(body.bookmaker || "sportybet").toLowerCase();
+  let key = null;
+  if (Array.isArray(body.selections) && body.selections.length >= 1 && body.selections.length <= 60 &&
+      body.selections.every(validSelection)) {
+    const norm = body.selections.map((s) => [s.eventId, String(s.marketId), s.specifier ?? "", String(s.outcomeId)].join(":")).sort().join("|");
+    key = "mint:" + bookmaker + ":" + crypto.createHash("sha256").update(norm).digest("hex");
+  } else if (Object.hasOwn(X_FAMILY, bookmaker) && Array.isArray(body.legs) && body.legs.length >= 1 && body.legs.length <= 60) {
+    key = "mint:" + bookmaker + ":" + crypto.createHash("sha256").update(JSON.stringify(body.legs)).digest("hex");
+  }
+  if (!key) return mintHandler(req, res);
+  const hit = mintMem.get(key);
+  if (hit && Date.now() - hit.at < 120000) return send(res, 200, { ...hit.body, cached: true });
+  const out = await singleflight(key, () => capture(mintHandler, req));
+  if (out.status === 200 && out.body && out.body.ok)
+    cacheSet(mintMem, key, { at: Date.now(), body: out.body }, 200);
+  return send(res, out.status, out.body);
 }
 module.exports = handler;
 module.exports.validSelection = validSelection;

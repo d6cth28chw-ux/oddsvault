@@ -41,7 +41,7 @@ function clean(v, depth) {
     if (keys.length > 60) return undefined;
     const out = {};
     for (const k of keys) {
-      if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) return undefined;
+      if (!/^[A-Za-z0-9_ \/+.-]{1,60}$/.test(k)) return undefined;
       const c = clean(v[k], depth + 1);
       if (c === undefined) return undefined;
       out[k] = c;

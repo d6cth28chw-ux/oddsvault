@@ -118,7 +118,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -130,12 +130,46 @@
           "value": "public, max-age=3600, stale-while-revalidate=86400"
         }
       ]
+    },
+    {
+      "source": "/(favicon-32.png|apple-touch-icon.png|logo.webp|logo-full.webp)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/build.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/og-image.png",
       "destination": "/api/og"
+    },
+    {
+      "source": "/favicon-32.png",
+      "destination": "/api/asset?name=favicon-32.png"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/api/asset?name=apple-touch-icon.png"
+    },
+    {
+      "source": "/logo.webp",
+      "destination": "/api/asset?name=logo.webp"
+    },
+    {
+      "source": "/logo-full.webp",
+      "destination": "/api/asset?name=logo-full.webp"
     }
   ]
 }

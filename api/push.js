@@ -10,7 +10,7 @@
 // are allowlisted to known push-service hosts (SSRF guard), length/key
 // checked, and only {endpoint, keys:{p256dh,auth}} is ever stored.
 const crypto = require("crypto");
-const { send, rateLimited, clientKey, secretEqual, isJsonRequest, originOk } = require("./_lib/bookie");
+const { send, rateLimited, clientKey, secretEqual, isJsonRequest, originOk, bodyTooLarge } = require("./_lib/bookie");
 
 const MAX_SUBS = 10000;
 const SEND_CONCURRENCY = 10;
@@ -147,6 +147,7 @@ async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
   if (!isJsonRequest(req)) return send(res, 415, { ok: false, error: "Content-Type must be application/json." });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
+  if (bodyTooLarge(req, 16384)) return send(res, 413, { ok: false, error: "Request too large." });
   if (rateLimited("push:" + clientKey(req), 30)) {
     return send(res, 429, { ok: false, error: "Too many requests — try again in a minute." });
   }

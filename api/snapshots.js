@@ -4,7 +4,7 @@
 // GET  /api/snapshots?eventId=  -> history for that event (movement), max 200 rows
 // Storage: private Vercel Blob (same store as push). Append-only list capped.
 // All incoming fields are validated/coerced; junk rows are rejected, never stored raw.
-const { send, rateLimited, clientKey, secretEqual } = require("./_lib/bookie");
+const { send, rateLimited, clientKey, secretEqual, originOk } = require("./_lib/bookie");
 const PATH = "oddsvault-odds-snapshots.json";
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_ROWS = 5000;
@@ -112,6 +112,7 @@ async function handler(req, res) {
     return send(res, 200, { ok: true, configured: true, snapshots: rows, count: rows.length });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
+  if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
   if (!secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")) {
     return send(res, 401, { ok: false, error: "Unauthorized" });
   }

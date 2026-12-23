@@ -2,7 +2,7 @@
 // Body: { bookmaker: "sportybet"|"msport", selections: [{eventId, marketId, specifier, outcomeId}] }
 // Returns the bookmaker's real shareCode/shareURL + live outcomes. Never fabricates a code:
 // any upstream failure is an honest error and the front-end falls back to copy-slip.
-const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, isJsonRequest, originOk } = require("./_lib/bookie");
+const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, HOSTS, safeShareUrl, isJsonRequest, originOk, bodyTooLarge } = require("./_lib/bookie");
 const { X_FAMILY, mintXFamily } = require("./_lib/xfamily");
 
 function validSelection(s) {
@@ -20,12 +20,13 @@ async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
   if (!isJsonRequest(req)) return send(res, 415, { ok: false, error: "Content-Type must be application/json." });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
+  if (bodyTooLarge(req, 65536)) return send(res, 413, { ok: false, error: "Request too large." });
   if (rateLimited("code:" + clientKey(req), 20)) {
     return send(res, 429, { ok: false, error: "Too many code requests — wait a minute and try again." });
   }
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
-  if (!body || typeof body !== "object") return send(res, 400, { ok: false, error: "JSON body required." });
+  if (!body || typeof body !== "object" || Array.isArray(body)) return send(res, 400, { ok: false, error: "JSON body required." });
 
   const bookmaker = String(body.bookmaker || "sportybet").toLowerCase();
   if (Object.hasOwn(X_FAMILY, bookmaker)) {

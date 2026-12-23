@@ -5,7 +5,8 @@
    answers update themselves from the daily data. */
 (function(){
 "use strict";
-function g(name,fallback){try{var v=eval(name);return v===undefined?fallback:v}catch(e){return fallback}}
+var GLOBALS={pct:1,LADDER:1,LADDER_DATE:1,YESTERDAY:1,YESTERDAY_DATE:1,POOL:1,BOOKIES:1,copyText:1,go:1};
+function g(name,fallback){if(!GLOBALS[name])return fallback;try{var v=eval(name);return v===undefined?fallback:v}catch(e){return fallback}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pct(p){var f=g("pct",null);if(typeof f==="function"&&f!==pct)return f(p);
  if(!isFinite(p)||p<=0)return "0%";var v=p*100;

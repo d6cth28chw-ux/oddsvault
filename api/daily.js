@@ -1,0 +1,130 @@
+// Self-publishing daily DATA layer (picks/record/expiry replacements).
+// GET  /api/daily            -> current published daily payload (public, cache 60s)
+// POST /api/daily            -> header x-ov-admin: $DATA_ADMIN_SECRET (or PUSH_ADMIN_SECRET)
+//   body {version,pool,ladder,ladderDate,yesterday,yesterdayDate,slips?}
+// POST /api/daily {rollback:true} -> swap current with previous version
+// Code/design still ship via GitHub + owner approval. This endpoint can only
+// replace validated data arrays; it cannot inject code (strings are stripped
+// of <>, sizes capped, schema checked, privacy scan, version must increase).
+const crypto = require("crypto");
+const { send, rateLimited, clientKey, secretEqual, originOk } = require("./_lib/bookie");
+const CUR = "oddsvault-daily.json";
+const PREV = "oddsvault-daily-prev.json";
+const MAX_BODY = 900 * 1024;
+const BANNED = /calledmayor|mayorxzn|getoddsvault|pulsearsenal|duck\.com/i;
+
+async function blobGet(path) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  const { get } = require("@vercel/blob");
+  const r = await get(path, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!r || r.statusCode !== 200 || !r.stream) return undefined; // configured, absent
+  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return undefined; }
+}
+async function blobPut(path, obj) {
+  const { put } = require("@vercel/blob");
+  await put(path, JSON.stringify(obj), { access: "private", contentType: "application/json",
+    addRandomSuffix: false, allowOverwrite: true, abortSignal: AbortSignal.timeout(15000) });
+}
+function clean(v, depth) {
+  if (depth > 8) return undefined;
+  if (v === null || typeof v === "boolean") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+  if (typeof v === "string") return v.replace(/[<>]/g, "").slice(0, 600);
+  if (Array.isArray(v)) {
+    if (v.length > 600) return undefined;
+    const out = [];
+    for (const x of v) { const c = clean(x, depth + 1); if (c === undefined) return undefined; out.push(c); }
+    return out;
+  }
+  if (v && typeof v === "object") {
+    const keys = Object.keys(v);
+    if (keys.length > 60) return undefined;
+    const out = {};
+    for (const k of keys) {
+      if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) return undefined;
+      const c = clean(v[k], depth + 1);
+      if (c === undefined) return undefined;
+      out[k] = c;
+    }
+    return out;
+  }
+  return undefined;
+}
+function validate(j) {
+  if (!j || typeof j !== "object" || Array.isArray(j)) return "object required";
+  if (!Number.isInteger(j.version) || j.version <= 0) return "integer version required";
+  if (!Array.isArray(j.pool) || !j.pool.length || j.pool.length > 400) return "pool[] 1-400 required";
+  if (!Array.isArray(j.ladder) || !j.ladder.length || j.ladder.length > 20) return "ladder[] 1-20 required";
+  if (!Array.isArray(j.yesterday) || j.yesterday.length > 60) return "yesterday[] required";
+  if (typeof j.ladderDate !== "string" || j.ladderDate.length > 40) return "ladderDate required";
+  if (typeof j.yesterdayDate !== "string" || j.yesterdayDate.length > 40) return "yesterdayDate required";
+  if (j.slips !== undefined && (!Array.isArray(j.slips) || j.slips.length > 20)) return "slips[] max 20";
+  for (const s of j.ladder) {
+    if (!s || typeof s !== "object" || !Array.isArray(s.legs) || !s.legs.length || s.legs.length > 60) return "each ladder slip needs legs[]";
+    if (typeof s.target !== "number" || s.target < 1 || s.target > 10000) return "ladder target invalid";
+  }
+  const raw = JSON.stringify(j);
+  if (BANNED.test(raw)) return "privacy scan failed";
+  return null;
+}
+async function readBody(req) {
+  if (req.body !== undefined && req.body !== null && req.body !== "") {
+    const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    return Buffer.byteLength(raw) > MAX_BODY ? { tooLarge: true } : { raw };
+  }
+  const chunks = []; let size = 0;
+  for await (const c of req) {
+    const b = Buffer.isBuffer(c) ? c : Buffer.from(String(c));
+    size += b.length;
+    if (size > MAX_BODY) return { tooLarge: true };
+    chunks.push(b);
+  }
+  return { raw: Buffer.concat(chunks).toString("utf8") };
+}
+async function handler(req, res) {
+  if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
+    return send(res, 429, { ok: false, error: "Too many requests" });
+  if (req.method === "GET") {
+    const cur = await blobGet(CUR);
+    if (cur === null) return send(res, 200, { ok: true, configured: false, found: false });
+    if (!cur) return send(res, 200, { ok: true, configured: true, found: false });
+    res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return send(res, 200, { ok: true, configured: true, found: true, data: cur });
+  }
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
+  if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
+  const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
+  if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
+    return send(res, 401, { ok: false, error: "Unauthorized" });
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Blob storage not configured" });
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 900KB)." });
+  let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  const cur = await blobGet(CUR);
+  if (j && j.rollback === true) {
+    const prev = await blobGet(PREV);
+    if (!prev) return send(res, 400, { ok: false, error: "No previous version to roll back to" });
+    if (cur) await blobPut(PREV, cur);
+    await blobPut(CUR, prev);
+    return send(res, 200, { ok: true, rolledBackTo: prev.version, ladderDate: prev.ladderDate });
+  }
+  const err = validate(j);
+  if (err) return send(res, 400, { ok: false, error: err });
+  if (cur && j.version <= cur.version)
+    return send(res, 409, { ok: false, error: "Version must increase", currentVersion: cur.version });
+  const payload = clean({ version: j.version, pool: j.pool, ladder: j.ladder, ladderDate: j.ladderDate,
+    yesterday: j.yesterday, yesterdayDate: j.yesterdayDate, slips: j.slips || [] }, 0);
+  if (!payload) return send(res, 400, { ok: false, error: "Payload failed sanitisation" });
+  payload.publishedAt = new Date().toISOString();
+  payload.sha256 = crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  if (cur) await blobPut(PREV, cur);
+  await blobPut(CUR, payload);
+  const back = await blobGet(CUR);
+  if (!back || back.version !== payload.version || back.sha256 !== payload.sha256)
+    return send(res, 502, { ok: false, error: "Read-back verification failed" });
+  return send(res, 200, { ok: true, version: payload.version, ladderDate: payload.ladderDate,
+    pool: payload.pool.length, ladder: payload.ladder.length, sha256: payload.sha256 });
+}
+module.exports = handler;
+module.exports.validate = validate;
+module.exports.clean = clean;

@@ -110,9 +110,9 @@ async function sportscoreLive(sport) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
         signal: AbortSignal.timeout(8000) });
-      if (!r.ok) continue;
+      if (!r.ok) return;
       data = await r.json();
-    } catch { continue; }
+    } catch { return; }
     for (const m of data.matches || []) {
       if (!m.home || !m.away) continue;
       if (VIRTUAL.test([m.competition, m.country, m.home, m.away].join(" "))) continue;

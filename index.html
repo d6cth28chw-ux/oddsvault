@@ -152,7 +152,7 @@ h1:focus,h2:focus,h3:focus,h4:focus{outline:none}
 .featline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center;margin:12px 0 4px}.featteam{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.featteam span{font-weight:700;font-size:14px;line-height:1.25;overflow-wrap:break-word;max-width:100%}.featvs{color:var(--dim);font-weight:600}.outcomes.compact .outcome{min-height:78px;padding:8px 4px;justify-content:center}.outcomes.compact .outcome b{font-size:16px}
 /* Stability pass 2026-12-22: no shake/shift */
 html{scrollbar-gutter:stable}body{overflow-anchor:none}
-#screen{min-height:60vh}html{scroll-padding-top:96px;scroll-padding-bottom:calc(170px + env(safe-area-inset-bottom))}body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.toast{bottom:calc(150px + env(safe-area-inset-bottom))!important;max-width:min(92vw,420px);font-size:14px;padding:10px 16px}.quickchips .chip.on,.chips .chip.on{outline:3px solid var(--accent);outline-offset:1px;font-weight:800}.rail-guide{flex-wrap:wrap;overflow:visible}details.guidesec>summary{cursor:pointer;list-style:none}details.guidesec>summary::-webkit-details-marker{display:none}.trackrow[onclick]{cursor:pointer}.fxcard,.card{scroll-margin-top:96px}button[disabled]{opacity:.45;cursor:not-allowed}.searchclear{flex:none;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-weight:800;cursor:pointer}#tool-compare,#researched-games,#safest-list{scroll-margin-top:84px}.predrow{scroll-margin-bottom:120px}.toast{pointer-events:none}.nav{transform:translateZ(0)}
+#screen{min-height:60vh}html{scroll-padding-top:96px;scroll-padding-bottom:calc(170px + env(safe-area-inset-bottom))}body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.toast{bottom:auto!important;top:calc(76px + env(safe-area-inset-top))!important;max-width:min(92vw,420px);font-size:14px;padding:10px 16px}.quickchips .chip.on,.chips .chip.on{outline:3px solid var(--accent);outline-offset:1px;font-weight:800}.rail-guide{flex-wrap:wrap;overflow:visible}details.guidesec>summary{cursor:pointer;list-style:none}details.guidesec>summary::-webkit-details-marker{display:none}.trackrow[onclick]{cursor:pointer}.fxcard,.card{scroll-margin-top:96px}button[disabled]{opacity:.45;cursor:not-allowed}.searchclear{flex:none;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-weight:800;cursor:pointer}#tool-compare,#researched-games,#safest-list{scroll-margin-top:84px}.predrow{scroll-margin-bottom:120px}.toast{pointer-events:none}.nav{transform:translateZ(0)}
 .tabpane{contain:layout style}
 .laddergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .ladderchip{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;color:var(--text);min-height:64px}
@@ -1270,10 +1270,10 @@ function mixedOptimize(pool,target,maxLegs){
  var byEv={};cand.forEach(function(l){(byEv[l.eventId]=byEv[l.eventId]||[]).push(l)});
  cand=[];Object.keys(byEv).forEach(function(k){byEv[k].sort(function(a,b){return b.odds*legProb(b)-a.odds*legProb(a)});cand=cand.concat(byEv[k].slice(0,6))});
  function score(legs){return estProb(legs)}
- for(var trial=0;trial<4000;trial++){
+ for(var trial=0;trial<700;trial++){
   var legs=[],used={},cur=1;
   while(cur<lo&&legs.length<maxLegs){
-   var sample=cand.length>140?cand.slice().sort(function(){return Math.random()-0.5}).slice(0,140):cand;
+   var sample=cand;if(cand.length>140){sample=[];var seenS={};while(sample.length<140){var ri=Math.floor(Math.random()*cand.length);if(!seenS[ri]){seenS[ri]=1;sample.push(cand[ri])}}}
    var weights=sample.map(function(l){
     if(used[l.eventId])return 0;
     var eff=Math.pow(l.odds*legProb(l),18);
@@ -1296,7 +1296,16 @@ function mixedOptimize(pool,target,maxLegs){
   if(!best||score(legs)>score(best))best=legs.slice()}
  return best}
 var ovBuilderPool=null,ovBuilderPoolAt=0,ovBuilderPoolState="",ovBuilderPoolSport="";
-function builderFamilyOf(l){if(l.family)return l.family;return l.market==="Double Chance"?"dc":"result"}
+function builderFamilyOf(l){var f=String(l.family||"").toLowerCase();
+ var map={"totals":"goals","winner":"result","1x2":"result","double chance":"dc","goals over/under":"goals","over/under":"goals","both teams score":"btts","btts":"btts","draw no bet":"dnb","team goals":"teamgoals","clean sheet":"cleansheet","win either half":"eitherhalf","asian handicap":"ah","result + goals":"combo","handicap":"handicap"};
+ if(map[f])return map[f];
+ if(["result","dc","goals","btts","dnb","teamgoals","cleansheet","eitherhalf","ah","combo","handicap"].indexOf(f)>=0)return f;
+ var m=String(l.market||"").toLowerCase();
+ if(m.indexOf("double chance")>=0)return "dc";if(m.indexOf("over/under")>=0)return "goals";
+ if(m.indexOf("both teams")>=0)return "btts";if(m.indexOf("asian handicap")>=0)return "ah";
+ if(m.indexOf("clean sheet")>=0)return "cleansheet";if(m.indexOf("either half")>=0)return "eitherhalf";
+ if(m.indexOf("draw no bet")>=0)return "dnb";if(m.indexOf("handicap")>=0)return "handicap";
+ return "result"}
 function builderCandidates(fixtures){
  var out=[],seen={};
  (fixtures||[]).forEach(function(f){
@@ -1309,7 +1318,7 @@ function builderCandidates(fixtures){
    var dir=/^over/i.test(c.leg.sel)?"over":/^under/i.test(c.leg.sel)?"under":/^(yes|gg)$/i.test(c.leg.sel)?"yes":/^(no|ng)$/i.test(c.leg.sel)?"no":c.leg.sel;
    var key=f.eventId+"|"+c.family+"|"+dir+"|"+(c.family==="teamgoals"||c.family==="cleansheet"||c.family==="eitherhalf"?c.leg.market:"");
    if(seen[key]&&seen[key].est>=est)return;
-   var leg=Object.assign({},c.leg,{family:c.family,familyLabel:(BUILDER_FAMILIES.filter(function(x){return x[0]===c.family})[0]||[])[1]||c.family,est:est,source:"builder-live",
+   var leg=Object.assign({},c.leg,{sport:f.sport||c.leg.sport,family:c.family,familyLabel:(BUILDER_FAMILIES.filter(function(x){return x[0]===c.family})[0]||[])[1]||c.family,est:est,source:"builder-live",
     codeNote:["dnb","cleansheet","eitherhalf","ah","combo","handicap"].indexOf(c.family)>=0?"real code on SportyBet/MSport; Paripesa/22Bet copy-slip for this market":"real code on SportyBet/MSport/Paripesa/22Bet"});
    if(c.family==="dnb"){leg.refund=c.refund;leg.lose=c.lose}
    seen[key]={est:est,leg:leg};
@@ -1320,18 +1329,25 @@ function builderCandidates(fixtures){
 function builderPoolAll(){
  var sport=S.b.sport||"football";
  var researched=POOL.filter(function(l){return (l.sport||"football")===sport&&(!l.kickoff||l.kickoff>Date.now()-12e4)}).map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:(l.est>0&&l.est<1?l.est:prob(l.odds)),source:l.source||"researched"})});
- var live=(ovBuilderPool&&ovBuilderPoolSport===sport?ovBuilderPool:[]).filter(function(l){return !researched.some(function(r){return sameLeg(r,l)})});
+ var live=(ovBuilderPool&&ovBuilderPoolSport===sport?ovBuilderPool:[]).filter(function(l){return l.sport===sport&&!researched.some(function(r){return sameLeg(r,l)})});
  return researched.concat(live)}
-function fetchBuilderPool(){
+var ovBuilderPoolGen=0,ovBuilderPoolTryAt=0;
+function fetchBuilderPool(force){
  var sport=S.b.sport||"football";
  if(ovBuilderPoolState==="loading"&&ovBuilderPoolSport===sport)return;
  if(ovBuilderPool&&ovBuilderPoolSport===sport&&Date.now()-ovBuilderPoolAt<600000)return;
- ovBuilderPoolState="loading";ovBuilderPoolSport=sport;
- fetch("/api/fixtures?days=7&sport="+sport).then(function(r){return r.json()}).then(function(d){
+ if(!force&&ovBuilderPoolState==="error"&&ovBuilderPoolSport===sport&&Date.now()-ovBuilderPoolTryAt<30000)return;
+ var gen=++ovBuilderPoolGen;ovBuilderPoolTryAt=Date.now();
+ ovBuilderPoolState="loading";ovBuilderPoolSport=sport;ovBuilderPool=null;
+ var ctl=("AbortController" in window)?new AbortController():null;
+ var timer=ctl?setTimeout(function(){ctl.abort()},12000):null;
+ fetch("/api/fixtures?days=7&sport="+sport,ctl?{signal:ctl.signal}:undefined).then(function(r){return r.json()}).then(function(d){
+  if(timer)clearTimeout(timer);
+  if(gen!==ovBuilderPoolGen||sport!==(S.b.sport||"football"))return;
   ovBuilderPoolState=d&&d.ok?"ready":"error";
-  if(d&&d.ok){ovBuilderPool=builderCandidates(d.fixtures);ovBuilderPoolAt=Date.now()}
+  if(d&&d.ok){ovBuilderPool=builderCandidates((d.fixtures||[]).filter(function(f){return f.sport===sport}));ovBuilderPoolAt=Date.now()}
   if(S.tab==="builder")render(false);else markDirty();
- }).catch(function(){ovBuilderPoolState="error";if(S.tab==="builder")render(false)})}
+ }).catch(function(){if(timer)clearTimeout(timer);if(gen!==ovBuilderPoolGen)return;ovBuilderPoolState="error";if(S.tab==="builder")render(false)})}
 function builder(){
  fetchBuilderPool();
  var b=S.b;
@@ -1347,7 +1363,7 @@ function builder(){
 h+='<section class="card">'+cardHead("search","orange","Ask in plain English","Type it like you would say it — we set the slip up for you.")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 3 odds safe football acca, max 5 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips">'+["3 odds safe, max 5 legs","2 odds safe, max 4 legs","5 odds bankers only","10 odds balanced acca"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
- h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched '+esc(b.sport)+' picks:</strong> '+POOL.filter(function(l){return (l.sport||'football')===b.sport&&(!l.kickoff||l.kickoff>Date.now()-12e4)}).length+' still to play (checked '+LADDER_DATE+'; '+POOL.length+' researched picks across all sports). Football means football only here. <strong>Plus mixed-market scan:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" mixed-market picks scanned for highest true slip chance":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
+ h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched '+esc(b.sport)+' picks:</strong> '+POOL.filter(function(l){return (l.sport||'football')===b.sport&&(!l.kickoff||l.kickoff>Date.now()-12e4)}).length+' still to play (checked '+LADDER_DATE+'; '+POOL.length+' researched picks across all sports). Football means football only here. <strong>Plus mixed-market scan:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" mixed-market picks scanned for highest true slip chance":ovBuilderPoolState==="error"?"live markets could not load — researched games still work <button class=\"chip\" onclick=\"fetchBuilderPool(true);render(false)\">Retry live scan</button>":"loading live markets (up to ~12 seconds)…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Optional custom e.g. 10k" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
@@ -1367,7 +1383,7 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
   '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div></div>'+
   '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div>"+
   '<label class="f">Bet types</label><p class="dim small">All safest-gated markets. Tap to limit Builder to those types; none tapped = all types. Corners/cards/player/correct-score are never Builder picks. Safest mixes markets to maximize true slip chance.</p><div class="chips">'+BUILDER_FAMILIES.map(function(fam){var n=builderPoolAll().filter(function(l){return builderFamilyOf(l)===fam[0]}).length;
-   var famLabel=fam[0]==="goals"&&b.sport!=="football"?(b.sport==="basketball"?"Points Over/Under":b.sport==="tennis"?"Games Over/Under":"Total Over/Under"):fam[1];return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" '+(n===0?'disabled title="No picks of this type for this sport right now" ':'')+'onclick="toggleType('+jsq(fam[0])+')">'+famLabel+" ("+n+")</button>"}).join("")+"</div><p class=\"dim small\">Greyed types have 0 picks for this sport right now and cannot be tapped.</p>"+
+   var famLabel=fam[0]==="goals"&&b.sport!=="football"?(b.sport==="basketball"?"Points Over/Under":b.sport==="tennis"?"Games Over/Under":"Total Over/Under"):fam[1];return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" '+(n===0?'disabled title="No picks of this type for this sport right now" ':'')+'onclick="toggleType('+jsq(fam[0])+')">'+famLabel+" ("+n+")</button>"}).join("")+"</div><p class=\"dim small\">Counts = researched picks plus live mixed-market scan when it finishes loading, so they can rise. Greyed types have 0 picks for this sport right now and cannot be tapped.</p>"+
   '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value" onchange="saveState()">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label></details>'+
   '<button class="btn blue full" style="margin-top:14px;font-size:15px" onclick="buildSlip()">Build '+fmtO(b.target)+' odds slip</button></section>';
@@ -1389,7 +1405,7 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S
  var target=parseChatTarget(q);
  if(!(target>1)&&!/safe|banker|bold|risky|long|balanced|football|acca/.test(q)){S.b.result={error:"Tell me the odds you want, like \"10 odds safe, max 8\", \"10k safe\" or \"1m safe\"."};render(false);return}
  S.b.league="all";S.b.types=[];S.b.minTrust=7;S.b.window="7";S.b.perPick="any";S.b.kickoff="any";S.b.important=false;S.b.fewest=false;
- S.b.sport="football";S.b.strategy="safest";S.b.risk="safe";
+ S.b.sport="football";S.b.strategy="safest";S.b.risk="safe";ovBuilderPool=null;ovBuilderPoolAt=0;ovBuilderPoolState="";ovBuilderPoolGen++;
  var l=q.match(/max\s*(\d+)(?:\s*(?:legs|games))?/);
  if(l)S.b.maxLegs=Math.max(1,Math.min(40,+l[1]));
  if(target>1)applyTarget(target,!!l);else S.b.notice="";
@@ -1399,7 +1415,7 @@ function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S
  else if(/bold|risky|long/.test(q)){S.b.risk="bold";S.b.strategy="value"}
  else if(/balanced/.test(q)){S.b.risk="balanced";S.b.strategy="balanced"}
  if(/basketball|tennis|hockey|darts/.test(q))S.b.sport=q.match(/basketball|tennis|hockey|darts/)[0];
- S.b.notice=(S.b.notice?S.b.notice+" ":"")+"Chat reset applied: league all, bet types cleared, minimum trust 7/10, kickoff window/time any, odds-per-pick any, sport "+S.b.sport+", strategy "+S.b.strategy+", risk "+S.b.risk+(l?", max "+S.b.maxLegs+" games":"")+". Change any setting below and tap Build to override.";
+ S.b.notice=(S.b.notice?S.b.notice+" ":"")+"Built as you asked: "+S.b.sport+" only, "+S.b.strategy+", trust 7/10+"+(l?", max "+S.b.maxLegs+" games":"")+". Change any setting below and tap Build to redo it.";
  buildSlip()}
 function buildSlip(){S.b.important=false;clearLivePanels();
  var b=S.b;
@@ -1483,6 +1499,7 @@ function buildSlip(){S.b.important=false;clearLivePanels();
   var score=function(ls){return Math.abs(Math.log(combined(ls)/b.target))+(combined(ls)>b.target*1.25?1:0)};
   if(alt.length&&score(alt)<score(legs))legs=alt;
  }
+ legs=legs.filter(function(l){var eff=b.target<=20?b.minTrust:Math.min(b.minTrust,b.target>1000?5:6);return (l.sport||"football")===b.sport&&legTrust(l)>=eff});
  if(!legs.length){b.result={error:"No games match those settings yet"+(ovBuilderPoolState==="loading"?" — live markets are still loading, wait a few seconds and build again":"")+". Loosen the league, bet types or minimum trust and build again."};render(false);return}
  b.result={legs:legs,code:null,target:b.target,maxLegs:b.maxLegs,poolCount:pool.length,notice:b.notice,short:combined(legs)<b.target,shortReason:legs.length>=b.maxLegs?"maxlegs":"pool"};render(false)}
 function lowerTrustBuild(){S.b.minTrust=Math.max(1,S.b.minTrust-2);S.b.notice="Minimum trust lowered to "+S.b.minTrust+"/10 — weaker games can now be used, so chance per leg drops. Rebuilt below.";buildSlip()}
@@ -2759,4 +2776,4 @@ function ovRefreshData(){
   if(savedSub&&typeof Notification!=="undefined"&&Notification.permission==="granted")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub,prefs:alertPrefs()})}).then(function(r){return r.json()}).then(function(d){if(d.ok)lsSet("ov-push","on")}).catch(function(){});
  }catch(e){}
 })();
-</script><script src="/help-bot.js?v=20261223d" defer></script></body></html>
+</script><script src="/help-bot.js?v=20261223e" defer></script></body></html>

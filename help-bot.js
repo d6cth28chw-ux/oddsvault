@@ -130,7 +130,7 @@ function answer(raw){
 var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Which bookie?","Notifications","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
-"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
+"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
 "#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
 "#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
 "#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(640px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden}"+
@@ -157,7 +157,7 @@ function init(){
  var style=document.createElement("style");style.textContent=CSS;document.head.appendChild(style);
  var fab=document.createElement("button");fab.id="ovh-fab";fab.type="button";
  fab.setAttribute("aria-label","Open OddsVault help chat");fab.setAttribute("aria-expanded","false");
- fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>Help';
+ fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>';
  var panel=document.createElement("section");panel.id="ovh-panel";panel.hidden=true;
  panel.setAttribute("role","dialog");panel.setAttribute("aria-label","OddsVault help chat");
  panel.innerHTML='<div class="ovh-head"><b>OddsVault Help<span>Free answers from today\'s published picks — no fake predictions</span></b>'+
@@ -175,6 +175,11 @@ function init(){
   input.focus()}
  function close(){panel.hidden=true;fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
+ var lastY=window.scrollY||0,hideT=null;
+ window.addEventListener("scroll",function(){var y=window.scrollY||0;
+  if(panel.hidden&&y>lastY+8&&y>240)fab.style.visibility="hidden";
+  else if(y<lastY-8||y<=240)fab.style.visibility="visible";
+  lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){fab.style.visibility="visible"},900)},{passive:true});
  panel.querySelector("#ovh-close").addEventListener("click",close);
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close()});
  panel.addEventListener("click",function(e){

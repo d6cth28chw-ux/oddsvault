@@ -79,7 +79,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .outcome{flex:1 1 90px;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;color:var(--text)}
 .outcome b{font-size:17px;line-height:1.25;display:block}.outcome.added{outline:3px solid var(--amber)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.check input{width:20px;height:20px;accent-color:var(--accent)}
-.out{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
+.out{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:12px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+.quickchips{display:grid;grid-template-columns:repeat(var(--qc,3),minmax(0,1fr));gap:8px;margin:6px 0 2px}
+.quickchips .chip{width:100%;min-height:44px;padding:6px 4px}
+.customfig{margin:6px 0 2px}.customfig summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.customfig summary .cur{margin-left:auto;font-weight:800}
+.tooljump{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.tooljump .chip{width:100%;min-height:48px;justify-content:center;text-align:center}
+details.advtool>summary{cursor:pointer;list-style:none;min-height:44px}
+details.advtool>summary::-webkit-details-marker{display:none}
+.advtag{font-size:12px;font-weight:700;opacity:.75}
 .footnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 h1,h2,h3,h4,.hero,.sechead{-webkit-tap-highlight-color:transparent}
@@ -490,7 +499,7 @@ try{var savedState=JSON.parse(lsGet("ov-state")||"null");
    b.sport=one(b.sport,["football","basketball","tennis","hockey","darts"],"football");b.window=one(b.window,["all","3","7"],"all");
    b.kickoff=one(b.kickoff,["any","day","evening"],"any");b.perPick=one(b.perPick,["any","short","mid","long"],"any");
    b.league=str(b.league,"all");b.custom=str(b.custom,"");b.chat=str(b.chat,"");b.notice=str(b.notice,"");
-   b.types=Array.isArray(b.types)?b.types.filter(function(x){return typeof x==="string"}).map(function(x){return x==="1X2"?"result":x==="Double Chance"?"dc":x}).filter(function(x){return["result","dc","goals","btts","dnb","teamgoals","cleansheet","eitherhalf"].indexOf(x)>=0}).slice(0,20):[];
+   b.types=Array.isArray(b.types)?b.types.filter(function(x){return typeof x==="string"}).map(function(x){return x==="1X2"?"result":x==="Double Chance"?"dc":x}).filter(function(x){return["result","dc","goals","btts","dnb","teamgoals","cleansheet","eitherhalf","ah","combo","handicap"].indexOf(x)>=0}).slice(0,20):[];
    b.fewest=b.fewest===true;b.important=b.important===true;
    if(b.result&&typeof b.result!=="object")b.result=null;
    if(b.result&&b.result.error&&typeof b.result.error!=="string")b.result=null;
@@ -741,7 +750,7 @@ function renderShell(){
   mTile("builder","c-teal","Builder","Make your own slip · safest first")+
   mTile("bankers","c-green","Safest picks",mSafest?mSafest+" strong favourites today":"Strongest favourites only")+
   mTile("compare","c-green","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet",null,"compare4Go('ladder',2)")+
-  mTile("tools","c-violet","Tools","Calculators — chance, value, returns")+
+  mTile("tools","c-violet","Tools","Simple calculators — already filled for you")+
   mTile("doctor","c-pink","Slip Doctor","Check a slip before you stake")+
   mTile("record","c-amber","Track record","Yesterday + today · wins and losses shown")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";}
@@ -1364,7 +1373,9 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
 function setB(k,v){if(k==="target"){applyTarget(v,false)}else{S.b[k]=v;if(k==="sport"){S.b.league="all";S.b.types=[];S.b.result=null;ovBuilderPool=null;ovBuilderPoolAt=0;ovBuilderPoolState=""}}render(false)}
 function setLegs(n){S.b.maxLegs=Math.max(1,Math.min(40,n));S.b.notice="Max games set to "+S.b.maxLegs+". Builder will not use more than that.";render(false)}
 function stepLegs(d){setLegs(S.b.maxLegs+d)}
-function quickSet(id,v){var e=$(id);if(!e)return;e.value=v;e.dataset.edited="1";e.dispatchEvent(new Event("input",{bubbles:true}));calcAll()}
+function quickSet(id,v){var e=$(id);if(!e)return;e.value=v;e.dataset.edited="1";var sh=$(id+"-show");if(sh)sh.textContent=v;e.dispatchEvent(new Event("input",{bubbles:true}));calcAll()}
+function toolJump(id){var e=$("tool-"+id);if(!e)return;if(e.tagName==="DETAILS")e.open=true;e.scrollIntoView({block:"start"})}
+function quickSetTxt(id,v){var e=$(id);if(!e)return;e.value=v;e.dataset.edited="1";var sh=$(id+"-show");if(sh)sh.textContent=v;calcAll()}
 function pasteCode(id,fn){function done(t){var e=$(id);if(e&&t){e.value=String(t).trim().toUpperCase();fn()}}if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(done).catch(function(){toast("Tap the box and paste your code")})}else toast("Tap the box and paste your code")}
 function toggleType(t){var i=S.b.types.indexOf(t);if(i>=0)S.b.types.splice(i,1);else S.b.types.push(t);render(false)}
 function chatBuild(){var q=($("chat")?$("chat").value:"").toLowerCase().trim();S.b.chat=q;
@@ -1667,23 +1678,33 @@ function saferSwap(i){var cur=S.my[i];if(!cur)return;clearLivePanels();
  if(!cand){toast("No safer researched game available — this game is already among the safest");return}
  S.my[i]=cand;saveMy();S.doc.msg="Swapped "+selName(cur)+" @ "+cur.odds.toFixed(2)+" for safer "+selName(cand)+" @ "+cand.odds.toFixed(2)+" (trust "+trust(cand.odds)+"/10).";render(false)}
 function clearSlip(){clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
-function toolCard(id,title,desc,fields){var m={devig:["percent","blue"],ev:["target","green"],acca:["slips","violet"],conv:["compare","teal"],ret:["calc","amber"],hedge:["shield","pink"],dutch:["chart","orange"],kelly:["sliders","red"]}[id]||["calc","blue"];return '<section class="card">'+cardHead(m[0],m[1],title,"")+'<p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'"></div></section>'}
-function quickChips(id,vals,fmt){return '<div class="quickchips">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+'</button>'}).join("")+'</div>'}
+function toolCard(id,title,desc,fields,adv){var m={devig:["percent","blue"],ev:["target","green"],acca:["slips","violet"],conv:["compare","teal"],ret:["calc","amber"],hedge:["shield","pink"],dutch:["chart","orange"],kelly:["sliders","red"]}[id]||["calc","blue"];
+ var body='<p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'" aria-live="polite"></div>';
+ if(adv)return '<details class="card advtool" id="tool-'+id+'"><summary>'+cardHead(m[0],m[1],title,"Tap to open · advanced")+'</summary>'+body+"</details>";
+ return '<section class="card" id="tool-'+id+'">'+cardHead(m[0],m[1],title,"")+body+"</section>"}
+function quickChips(id,vals,fmt){var cols=vals.length===6?3:vals.length;return '<div class="quickchips" style="--qc:'+cols+'">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+"</button>"}).join("")+"</div>"}
 function num(id,label,val,step){var extra="";
- if(/stake|bank/.test(id))extra=quickChips(id,[10,50,100,500,1000,5000],function(v){return "₦"+v.toLocaleString()});
+ if(id==="ke-bank")extra=quickChips(id,[100,500,1000,5000,10000,50000],function(v){return "₦"+v.toLocaleString()});
+ else if(/stake/.test(id))extra=quickChips(id,[10,50,100,500,1000,5000],function(v){return "₦"+v.toLocaleString()});
  else if(/odds|dec|back|lay/.test(id))extra=quickChips(id,[1.5,2,3,5,10]);
  else if(/prob/.test(id))extra='<input type="range" min="1" max="99" value="'+Math.round(val)+'" aria-label="'+label+' slider" oninput="quickSet(\''+id+'\',this.value)">';
- else if(/days/.test(id))extra=quickChips(id,[7,14,30]);
- else if(/frac/.test(id))extra=quickChips(id,[0.1,0.25,0.5]);
+ else if(/days/.test(id))extra=quickChips(id,[7,14,30],function(v){return v+" days"});
+ else if(/frac/.test(id))extra=quickChips(id,[0.1,0.25,0.5],function(v){return v===0.1?"Safe":v===0.25?"Normal":"Bold"});
  else if(/comm/.test(id))extra=quickChips(id,[0,2,5],function(v){return v+"%"});
- return '<label class="f" for="'+id+'">'+label+'</label>'+extra+'<input type="number" data-auto="1" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="this.dataset.edited=1;calcAll()">'}
-function txt(id,label,val){return '<label class="f" for="'+id+'">'+label+'</label><input type="text" data-auto="1" id="'+id+'" value="'+val+'" oninput="this.dataset.edited=1;calcAll()">'}
+ return '<label class="f" for="'+id+'">'+label+'</label>'+extra+
+  '<details class="customfig"><summary>Type a custom figure <span class="cur" id="'+id+'-show">'+val+'</span></summary>'+
+  '<input type="number" data-auto="1" id="'+id+'" value="'+val+'" step="'+(step||"any")+'" oninput="this.dataset.edited=1;var sh=document.getElementById(\''+id+'-show\');if(sh)sh.textContent=this.value;calcAll()"></details>'}
+function txt(id,label,val,presets){var extra="";
+ if(presets&&presets.length)extra='<div class="quickchips" style="--qc:'+(presets.length>3?3:presets.length)+'">'+presets.map(function(p){return '<button class="chip" onclick="quickSetTxt(\''+id+'\','+jsq(p[1])+')">'+esc(p[0])+"</button>"}).join("")+"</div>";
+ return '<label class="f" for="'+id+'">'+label+'</label>'+extra+
+  '<details class="customfig"><summary>Type custom odds <span class="cur" id="'+id+'-show">'+esc(val)+'</span></summary>'+
+  '<input type="text" data-auto="1" id="'+id+'" value="'+esc(val)+'" oninput="this.dataset.edited=1;var sh=document.getElementById(\''+id+'-show\');if(sh)sh.textContent=this.value;calcAll()"></details>'}
 /* Compare 4 real-code bookies live. */
 function compareCard(){
  if(!S.cmpTarget)S.cmpTarget=2;if(S.my.length&&S.cmpSource==="ladder"&&!S.cmpTouched)S.cmpSource="my";
  var opts=LADDER.map(function(p){return '<option value="'+p.target+'"'+(S.cmpTarget===p.target?" selected":"")+'>Today\'s '+p.target+' odds pick</option>'}).join("");
- return '<section class="card" id="compare">'+cardHead("compare","green","Compare 4 real-code bookies — live","SportyBet · MSport · Paripesa · 22Bet")+
- '<p class="dim">Same games, four real prices: <strong>SportyBet, MSport, Paripesa, 22Bet</strong>. Higher combined odds = bigger payout for same stake. We mint/read real codes and show unmatched legs honestly.</p>'+
+ return '<section class="card" id="tool-compare">'+cardHead("compare","green","Which bookie pays most?","SportyBet · MSport · Paripesa · 22Bet")+
+ '<p class="dim">Same games, four real prices checked live: <strong>SportyBet, MSport, Paripesa, 22Bet</strong>. Higher odds = more money back for the same stake. We mint/read real codes and show unmatched legs honestly.</p>'+
  '<label class="f">Slip to compare</label><div class="chips">'+[["ladder","Today's pick"],["builder","Builder slip"],["my","My slip ("+S.my.length+")"]].map(function(o){return '<button class="chip'+(S.cmpSource===o[0]?" on":"")+'" aria-pressed="'+(S.cmpSource===o[0])+'" onclick="S.cmpSource=\''+o[0]+'\';S.cmpTouched=1;render(false)">'+o[1]+'</button>'}).join("")+'</div><select id="cmp-source" hidden><option value="'+S.cmpSource+'" selected>'+S.cmpSource+'</option></select>'+
  '<label class="f" for="cmp-pick">Today\'s pick</label><select id="cmp-pick" onchange="S.cmpTarget=+this.value">'+opts+'</select>'+
  '<div class="row" style="margin-top:10px"><button class="btn blue" onclick="comparePick()">Compare live prices</button></div>'+
@@ -1729,42 +1750,43 @@ function comparePick(){
 
 function tools(){
  var lad2=LADDER.filter(function(x){return x.target===2})[0]||LADDER[0];
+ function ladLegs(p){return (p.legs||[]).map(function(id){return POOL.filter(function(l){return l.eventId===id})[0]}).filter(Boolean)}
+ var lad2Legs=ladLegs(lad2);
  var autoOdds=S.my.length?+combined(S.my).toFixed(2):lad2.combined;
- var autoProb=S.my.length?Math.max(1,Math.min(99,Math.round(estProb(S.my)*100))):Math.max(1,Math.min(99,Math.round(100/autoOdds*0.95)));
- var autoLegs=S.my.length?S.my.map(function(l){return l.odds.toFixed(2)}).join(", "):sortedPool().slice(0,4).map(function(l){return l.odds.toFixed(2)}).join(", ");
- var autoSrc=S.my.length?"your current slip ("+S.my.length+" legs)":"today's 2-odds safest pick";
- var h=secHead("calc","amber","Tools","Your odds toolkit","Pre-filled from "+autoSrc+". Tap chips or slide — typing only if you want a custom figure.",hchip("8 calculators","amber")+hchip("Compare 4 bookies","green")+hchip("Auto-filled · tap, don't type","blue"));
- h+=helpBox("tools","Tools are simple calculators, pre-filled for you. Tap chips or slide; answers update at once. Nothing is staked here.",[
- "<strong>Fair chance:</strong> removes bookmaker margin to show the true chance behind odds.",
- "<strong>Is this price worth it?</strong> compares your chance estimate with the odds. Negative = skip.",
- "<strong>Accumulator chance:</strong> total odds and real chance for a list of games.",
- "<strong>Returns:</strong> what a stake pays. <strong>Odds converter:</strong> decimal to fractional/American.",
- "<strong>Lock in a result</strong> and <strong>Split stake</strong> balance profit across outcomes.",
- "<strong>How much to stake (Kelly):</strong> a guide only - always stake small and never chase losses.",
- "<strong>Rollover simulator:</strong> shows the ladder if every day won. Real rollovers usually stop early.",
- "<strong>Compare 4 bookies:</strong> live SportyBet, MSport, Paripesa and 22Bet prices for today’s picks, game by game. Other bookies are copy-slip only — no live feed we can trust, so no invented prices."]);
-h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')">'+cardHead("doctor","pink","Slip Doctor","Paste a code: audit, fix, merge, split, optimise")+'</button>'+
-  '<button class="card" style="text-align:left" onclick="go(\'record\')">'+cardHead("chart","teal","Track Record","Settled slips, wins, chance check — no invented accuracy")+'</button></div>';
- h+=toolCard("devig","Fair chance calculator","Bookmaker odds include their margin (profit). Enter every outcome's odds, comma-separated, to see the fair chance of each.",
-   txt("dv-odds","Market odds (all outcomes)","1.85, 3.60, 4.20"));
- h+=toolCard("ev","Is this price worth it?","Expected value: on average, does this price make or lose money at your estimated chance? Positive = worth it, negative = skip.",
-   num("ev-odds","Odds (auto)",autoOdds)+num("ev-prob","Estimated chance % (auto)",autoProb)+num("ev-stake","Stake (₦)",S.doc.stake||100));
- h+=toolCard("acca","Accumulator chance","Type each game\'s odds. See total odds and the real chance that every game wins.",
-   txt("ac-odds","Leg odds (auto from "+autoSrc+")",autoLegs));
- h+=toolCard("conv","Odds converter","Change decimal odds (like 2.50) to fractional and American odds, and see the chance they imply.",
-   num("cv-dec","Decimal odds (auto)",autoOdds));
- h+=toolCard("ret","Returns calculator","Type your stake and odds. See total return and profit if it wins.",
-   num("rt-stake","Stake (₦)",S.doc.stake||100)+num("rt-odds","Odds (auto)",autoOdds));
- h+=toolCard("hedge","Lock in a result (hedge)","Already bet and want to lock in profit either way? This shows the lay stake that balances win and lose.",
-   num("hg-stake","Back stake (₦)",100)+num("hg-back","Back odds",3.00)+num("hg-lay","Lay odds",2.80)+num("hg-comm","Exchange commission %",5));
- h+=toolCard("dutch","Split stake across outcomes","Split one stake across outcomes so the return is the same whichever wins. Also spots true arbitrage (guaranteed profit). ",
-   txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",100));
- h+=toolCard("kelly","How much to stake (Kelly)","Suggests a stake size from your chance estimate. Full Kelly is aggressive — use a small fraction like 0.25.",
-   num("ke-bank","Bankroll (₦)",10000)+num("ke-odds","Odds (auto)",autoOdds)+num("ke-prob","Estimated chance % (auto)",autoProb)+num("ke-frac","Kelly fraction (0–1)",0.25));
+ var autoProb=S.my.length?Math.max(1,Math.min(99,Math.round(estProb(S.my)*100)))
+   :(lad2Legs.length?Math.max(1,Math.min(99,Math.round(estProb(lad2Legs)*100))):Math.max(1,Math.min(99,Math.round(100/autoOdds*0.95))));
+ var autoLegs=S.my.length?S.my.map(function(l){return l.odds.toFixed(2)}).join(", ")
+   :(lad2Legs.length?lad2Legs.map(function(l){return l.odds.toFixed(2)}).join(", "):sortedPool().slice(0,3).map(function(l){return l.odds.toFixed(2)}).join(", "));
+ var autoSrc=S.my.length?"your current slip ("+S.my.length+" games)":"today's 2-odds safest pick"+(lad2.code?" (code "+lad2.code+")":"");
+ var accaPresets=LADDER.filter(function(p){return [1.5,2,5,10,20,100].indexOf(p.target)>=0}).map(function(p){
+   var ls=ladLegs(p);return ["Today "+p.target+" odds",ls.length?ls.map(function(l){return l.odds.toFixed(2)}).join(", "):String(p.combined)]});
+ if(S.my.length)accaPresets.unshift(["My slip",autoLegs]);
+ var h=secHead("calc","amber","Tools","Simple calculators, already filled for you","Filled from "+autoSrc+" with a ₦100 stake. Just tap — no typing needed. Change a figure only if you want your own.",hchip("Tap, don't type","blue")+hchip("₦100 default stake","amber")+hchip("Plain answers first","green"));
+ h+='<div class="tooljump">'+[["ret","What will I win?"],["acca","Will this slip win?"],["ev","Is this price good?"],["devig","Real chance behind odds"],["conv","Odds in other formats"],["compare","Which bookie pays most?"],["kelly","Advanced tools"],["doctor","Check my slip"]].map(function(j){
+   return '<button class="chip" onclick="'+(j[0]==="doctor"?"go('doctor')":"toolJump('"+j[0]+"')")+'">'+j[1]+"</button>"}).join("")+"</div>";
+ h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(\'doctor\')">'+cardHead("doctor","pink","Check my slip","Paste a code — we audit and fix it")+'</button>'+
+  '<button class="card" style="text-align:left" onclick="go(\'record\')">'+cardHead("chart","teal","Track Record","Yesterday + today results — nothing hidden")+"</button></div>";
+ h+=toolCard("ret","What will I win?","Example: ₦100 at "+autoOdds+" odds. Tap a stake or odds to change it.",
+   num("rt-stake","Money you stake (₦)",100)+num("rt-odds","Odds (auto-filled)",autoOdds));
+ h+=toolCard("acca","Will this slip win?","Already filled with "+autoSrc+". Tap another of today's slips, or type your own game odds under custom.",
+   txt("ac-odds","Odds of each game on the slip",autoLegs,accaPresets));
+ h+=toolCard("ev","Is this price good?","Slide how sure you are. We tell you plainly: take it or skip it.",
+   num("ev-odds","Odds offered (auto-filled)",autoOdds)+num("ev-prob","How sure are you? % chance it wins",autoProb)+num("ev-stake","Money you stake (₦)",100));
+ h+=toolCard("devig","Real chance behind the odds","Bookies add profit into odds, so chances add up to more than 100%. This removes that profit to show the real chance. Example below is a Home / Draw / Away match.",
+   txt("dv-odds","Odds for every result", "1.85, 3.60, 4.20",[["Home/Draw/Away","1.85, 3.60, 4.20"],["Two results only","1.90, 1.90"],["Strong favourite","1.30, 5.50, 9.00"]]));
+ h+=toolCard("conv","Odds in other formats","Nigerian bookies use decimal odds like "+autoOdds+". Some sites abroad write the same odds differently — here is the translation.",
+   num("cv-dec","Decimal odds (auto-filled)",autoOdds));
  h+=compareCard();
- h+='<section class="card">'+cardHead("chart","violet","Rollover ladder simulator","See the ladder if every day won — and why it usually stops early.")+'<p class="dim">Hypothetical: every day wins and the odds target tapers as the pot grows. Real rollovers usually stop early — that is the point of the taper.</p>'+
-  num("ro-start","Starting pot (₦)",100)+num("ro-days","Days",30)+num("ro-odds","Starting daily odds target",5)+
-  '<div id="out-roll"></div></section>';
+ h+='<p class="dim" style="margin:4px 2px 12px"><strong>Advanced tools</strong> — most people never need these. Tap one to open it.</p>';
+ h+=toolCard("kelly","How much should I stake?","Advanced. Tells you a safe stake size from how sure you are. If it says ₦0, skip the bet. Never stake money you need.",
+   num("ke-bank","All your betting money (₦)",1000)+num("ke-odds","Odds offered (auto-filled)",autoOdds)+num("ke-prob","How sure are you? % chance it wins",autoProb)+num("ke-frac","How careful? Safe / Normal / Bold",0.25),true);
+ h+=toolCard("hedge","Already placed a bet? Protect it","Advanced. You already bet, and now you can bet the opposite result to balance win and lose. Needs a betting exchange — most Nigerian bookies do not offer this.",
+   num("hg-stake","Money you already staked (₦)",100)+num("hg-back","Odds you got",autoOdds)+num("hg-lay","Odds now for the opposite result",Math.max(1.05,+(autoOdds*0.95).toFixed(2)))+num("hg-comm","Exchange fee %",5),true);
+ h+=toolCard("dutch","Split money across every result","Advanced. Split one stake so you get the same return whichever result wins. Usually that return is less than you staked — the answer tells you plainly.",
+   txt("du-odds","Odds for every result","2.10, 3.40, 3.80",[["Home/Draw/Away","2.10, 3.40, 3.80"],["Two results only","2.05, 1.85"]])+num("du-stake","Total money to split (₦)",100),true);
+ h+='<details class="card advtool" id="tool-roll"><summary>'+cardHead("chart","violet","Rollover ladder — if every day won","Tap to open · advanced")+'</summary><p class="dim">Advanced. Shows the pot growing if you win every single day and restake it all. Real rollovers usually stop early — one loss ends the run.</p>'+
+  num("ro-start","Starting money (₦)",100)+num("ro-days","How many days?",30)+num("ro-odds","Odds you aim for each day",5)+
+  '<div id="out-roll"></div></details>';
  return h}
 function parseOdds(s){var r=parseOddsList(s);return r.error?[]:r.list}
 function parseOddsList(s){
@@ -1786,38 +1808,58 @@ function val(id){var e=$(id);if(!e)return NaN;var x=parseFloat(e.value);return i
 function calcAll(){
  try{
   var dvr=parseOddsList($("dv-odds").value),dv=dvr.list||[];
-  if(dvr.error){setOut("devig",dvr.error)}else if(dv.length<2){setOut("devig","Enter at least two outcomes\' odds, comma-separated — one price alone has no margin to strip.")}else{
+  if(dvr.error){setOut("devig",dvr.error)}else if(dv.length<2){setOut("devig","Tap an example above, or type at least two results' odds — one price alone cannot show the bookie's profit.")}else{
   var p=shin(dv),over=dv.reduce(function(a,o){return a+1/o},0);
-  setOut("devig","Total implied chance: "+(over*100).toFixed(1)+"% (margin "+((over-1)*100).toFixed(1)+"%)\n"+dv.map(function(o,i){return "Outcome "+(i+1)+" @ "+o.toFixed(2)+" → fair "+(p[i]*100).toFixed(1)+"% (fair odds "+(1/p[i]).toFixed(2)+")"}).join("\n"));
+  var names=dv.length===3?["Home win","Draw","Away win"]:dv.length===2?["First result","Second result"]:dv.map(function(o,i){return "Result "+(i+1)});
+  setOut("devig","Answer: the bookie keeps about "+((over-1)*100).toFixed(1)+"% profit in these odds.\nReal chances (profit removed):\n"+dv.map(function(o,i){return names[i]+" at "+o.toFixed(2)+" odds → real chance about "+(p[i]*100).toFixed(1)+"%"}).join("\n")+"\nPlain meaning: chances from the odds add to "+(over*100).toFixed(1)+"%, not 100% — the extra is the bookie's cut.");
   }
   var eo=val("ev-odds"),epRaw=val("ev-prob"),ep=epRaw/100,es=val("ev-stake"),ev=eo>1?ep*eo-1:NaN;
-  setOut("ev",!(eo>1&&eo<10000)?"Enter odds above 1.00.":!(epRaw>=0&&epRaw<=100)?"Estimated chance must be between 0 and 100%.":!(es>=0)?"Stake cannot be negative.":("Edge: "+(ev*100).toFixed(1)+"% per bet\nExpected profit on "+money(es)+": "+(ev*es>=0?"+":"−")+money(Math.abs(ev*es))+"\nBreak-even chance at "+eo.toFixed(2)+": "+(100/eo).toFixed(1)+"%"+(ev<0?"\nNegative EV — the price does not pay for the risk.":"")));
+  setOut("ev",!(eo>1&&eo<10000)?"Tap an odds button above (odds must be above 1.00).":!(epRaw>=0&&epRaw<=100)?"Slide your chance between 0 and 100%.":!(es>=0)?"Stake cannot be negative.":
+   ((ev>=0.02?"✓ Take it — price looks good.":ev>=-0.02?"≈ Fair price — no real advantage.":"✕ Skip it — price is too small for the risk.")+
+    "\nYou are "+epRaw+"% sure. At "+eo.toFixed(2)+" odds you need over "+(100/eo).toFixed(1)+"% just to break even."+
+    "\nIf you placed this same bet many times at "+money(es)+", you would "+(ev>=0?"make about "+money(ev*es):"lose about "+money(-ev*es))+" each time on average."+
+    (ev<0?"\nPlain meaning: the payout does not cover how often it loses.":"")));
   var acr=parseOddsList($("ac-odds").value),ac=acr.list||[],comb=ac.reduce(function(a,o){return a*o},1),est=ac.reduce(function(a,o){return a*prob(o)},1);
-  setOut("acca",acr.error?acr.error:ac.length?(ac.length+" legs · combined odds "+fmtO(comb)+"\nEstimated chance: "+pct(est)+" (margin cost "+((1-Math.pow(1/1.05,ac.length))*100).toFixed(1)+"%)\n₦100 returns "+money(100*comb)+" if it lands."):"Enter at least one leg\'s odds above 1.00.");
+  setOut("acca",acr.error?acr.error:ac.length?("Answer: about "+(est>=0.01?Math.round(est*100)+" in 100":pct(est))+" slips like this win every game."+
+   "\n"+ac.length+" game"+(ac.length===1?"":"s")+" · total odds "+fmtO(comb)+" · estimated chance "+pct(est)+
+   "\n₦100 on this slip pays "+money(100*comb)+" if every game wins."+
+   "\nPlain meaning: one game losing kills the whole slip — more games, smaller chance."):"Tap one of today's slips above to see its real chance.");
   var d=val("cv-dec");
-  if(!(d>1&&d<10000))setOut("conv","Enter decimal odds above 1.00.");
+  if(!(d>1&&d<10000))setOut("conv","Tap an odds button above (odds must be above 1.00).");
   else{var frac=d-1,den=frac<0.1?1000:100,g=gcd(Math.round(frac*den),den);
-  setOut("conv","Decimal "+d+" ≈ fractional "+Math.round(frac*den)/g+"/"+den/g+" · American "+(d>=2?"+"+Math.round((d-1)*100):Math.round(-100/(d-1)))+" · implied "+(100/d).toFixed(1)+"%")}
+  setOut("conv","Answer: "+d+" odds means ₦100 pays "+money(100*d)+" if it wins (profit "+money(100*(d-1))+")."+
+   "\nSame odds written other ways: "+Math.round(frac*den)/g+"/"+den/g+" (fraction) · "+(d>=2?"+"+Math.round((d-1)*100):Math.round(-100/(d-1)))+" (American)."+
+   "\nIt needs to win more than "+(100/d).toFixed(1)+"% of the time to profit long-term.")}
   var rs=val("rt-stake"),ro=val("rt-odds");
-  setOut("ret",!(rs>=0)?"Stake cannot be negative.":ro>1&&ro<10000?("Stake "+money(rs)+" @ "+ro.toFixed(2)+" → returns "+money(rs*ro)+", profit "+money(rs*(ro-1))+"."):"Enter odds above 1.00.");
+  setOut("ret",!(rs>=0)?"Stake cannot be negative.":ro>1&&ro<10000?("Answer: "+money(rs)+" at "+ro.toFixed(2)+" odds pays "+money(rs*ro)+" if it wins — profit "+money(rs*(ro-1))+"."+
+   "\nIf it loses, you lose the "+money(rs)+"."+
+   "\nIt needs to win more than "+(100/ro).toFixed(1)+"% of the time to profit long-term."):"Tap an odds button above (odds must be above 1.00).");
   var hs=val("hg-stake"),hb=val("hg-back"),hl=val("hg-lay"),hc=val("hg-comm")/100;
-  if(!(hs>0&&hb>1&&hb<10000&&hl>1&&hl<10000&&hc>=0&&hc<1&&hl>hc))setOut("hedge","Enter a positive stake, odds above 1.00 and commission from 0 to under 100%.");
+  if(!(hs>0&&hb>1&&hb<10000&&hl>1&&hl<10000&&hc>=0&&hc<1&&hl>hc))setOut("hedge","Fill in your stake and both odds (above 1.00) to see the protecting stake.");
   else{var lay=hs*hb/(hl-hc),win=hs*(hb-1)-lay*(hl-1),lose=lay*(1-hc)-hs;
-  setOut("hedge","Lay stake: "+money(lay)+" @ "+hl.toFixed(2)+"\nIf back wins: "+(win>=0?"+":"−")+money(Math.abs(win))+"\nIf back loses: "+(lose>=0?"+":"−")+money(Math.abs(lose)))}
+  setOut("hedge","Answer: place "+money(lay)+" on the opposite result at "+hl.toFixed(2)+" odds to balance it."+
+   "\nIf your first bet wins: you end "+(win>=0?"up "+money(win):"down "+money(-win))+"."+
+   "\nIf your first bet loses: you end "+(lose>=0?"up "+money(lose):"down "+money(-lose))+"."+
+   "\nPlain meaning: smaller win, but no big loss either way.")}
   var dur=parseOddsList($("du-odds").value),du=dur.list||[],ds=val("du-stake"),inv=du.reduce(function(a,o){return a+1/o},0);
   if(dur.error)setOut("dutch",dur.error);
-  else if(du.length<2||!(ds>0)||!isFinite(ds))setOut("dutch","Enter at least two outcomes\' odds and a positive total stake — one outcome is not dutching or arbitrage.");
-  else setOut("dutch",(inv<1?"Arbitrage: total implied "+(inv*100).toFixed(1)+"% — guaranteed profit if all prices hold.":"No arbitrage: total implied "+(inv*100).toFixed(1)+"%.")+"\n"+du.map(function(o,i){var st=ds*(1/o)/inv;return "Outcome "+(i+1)+" @ "+o.toFixed(2)+": stake "+money(st)+" → returns "+money(st*o)}).join("\n"));
+  else if(du.length<2||!(ds>0)||!isFinite(ds))setOut("dutch","Tap an example above and a total stake — splitting needs at least two results.");
+  else{var retEach=ds/inv;
+  setOut("dutch",(inv<1?"✓ Rare: guaranteed profit — splitting "+money(ds)+" returns "+money(retEach)+" whichever result wins, if every price holds.":
+    "✕ No guaranteed profit here — splitting "+money(ds)+" returns "+money(retEach)+" whichever result wins, so you lose "+money(ds-retEach)+" for sure.")+
+   "\nHow to split it:\n"+du.map(function(o,i){var st=ds*(1/o)/inv;return "• Result "+(i+1)+" at "+o.toFixed(2)+" odds: stake "+money(st)}).join("\n"))}
   var kb=val("ke-bank"),ko=val("ke-odds"),kpRaw=val("ke-prob"),kp=kpRaw/100,kf=val("ke-frac");
   var kelly=(kp*ko-1)/(ko-1);
-  setOut("kelly",!(ko>1&&ko<10000)?"Enter odds above 1.00.":!(kb>=0)?"Bankroll cannot be negative.":!(kpRaw>=0&&kpRaw<=100)?"Estimated chance must be between 0 and 100%.":!(kf>=0&&kf<=1)?"Kelly fraction must be between 0 and 1.":kelly<=0?"No edge at that chance — Kelly says stake ₦0. Skip it.":"Full Kelly: "+(kelly*100).toFixed(1)+"% of bankroll\nYour fraction ("+kf+"): stake "+money(kb*kelly*kf)+"\nNever stake rent money, whatever Kelly says.");
+  setOut("kelly",!(ko>1&&ko<10000)?"Tap an odds button above (odds must be above 1.00).":!(kb>=0)?"Betting money cannot be negative.":!(kpRaw>=0&&kpRaw<=100)?"Slide your chance between 0 and 100%.":!(kf>=0&&kf<=1)?"Tap Safe, Normal or Bold.":
+   kelly<=0?"✕ Stake ₦0 — skip this bet.\nYou are "+kpRaw+"% sure, but "+ko.toFixed(2)+" odds need over "+(100/ko).toFixed(1)+"% just to break even. The price is too small.":
+   "✓ Stake about "+money(kb*kelly*kf)+" — no more.\nThat is a safe slice of your "+money(kb)+" betting money for a bet you are "+kpRaw+"% sure about at "+ko.toFixed(2)+" odds.\nNever stake rent money, whatever any calculator says.");
   rolloverSim();
  }catch(e){}}
 function gcd(a,b){return b?gcd(b,a%b):a}
 function rolloverSim(){
  var start=val("ro-start"),daysRaw=val("ro-days"),baseRaw=val("ro-odds");
  if(!(start>0)||!(daysRaw>=1&&daysRaw<=60)||!(baseRaw>1&&baseRaw<100)){
-  $("out-roll").innerHTML='<p>Enter a starting pot above ₦0, days from 1 to 60, and daily odds above 1.00.</p>';return}
+  $("out-roll").innerHTML='<p>Tap a starting amount and days above to see the ladder.</p>';return}
  var pot=start,days=Math.round(daysRaw),base=baseRaw;
  var rows="",prevOdds=base,streak=1;
  for(var d=1;d<=days;d++){
@@ -1826,7 +1868,7 @@ function rolloverSim(){
   streak*=prob(odds);
   var stake=pot;pot=pot*odds;
   rows+="<tr><td>"+d+"</td><td>"+money(stake)+"</td><td>"+odds.toFixed(2)+"</td><td>"+money(pot)+"</td></tr>"}
- $("out-roll").innerHTML='<p>After '+days+' winning day'+(days===1?"":"s")+': pot <strong>'+money(pot)+'</strong>. Estimated chance of winning all '+days+' day'+(days===1?"":"s")+' in a row: <strong>'+pct(streak)+'</strong>'+(streak>0?" (about 1 in "+Math.max(1,Math.round(1/streak)).toLocaleString("en-NG")+")":"")+' — one loss ends the run, which is why stakes start small.</p>'+'<div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th></tr>'+rows+"</table></div>"}
+ $("out-roll").innerHTML='<p><strong>Answer:</strong> if you won every day for '+days+' day'+(days===1?"":"s")+', '+money(start)+' grows to <strong>'+money(pot)+'</strong> — but the chance of that is only <strong>'+pct(streak)+'</strong>'+(streak>0?" (about 1 in "+Math.max(1,Math.round(1/streak)).toLocaleString("en-NG")+")":"")+'. One loss ends the run, which is why stakes start small.</p>'+'<p class="dim small">Day by day:</p>'+'<div style="overflow-x:auto"><table><tr><th>Day</th><th>Stake</th><th>Odds</th><th>Pot</th></tr>'+rows+"</table></div>"}
 /* ===== Track Record rebuild (2026-12-23) =====
    One entry model for yesterday + today. Slip status is DERIVED from leg
    statuses: verified settled legs baked nightly, otherwise auto-settled
@@ -2088,8 +2130,8 @@ function guide(){
   ["Percent and odds sit on the same line as both clubs, so rows are quick to read.","Tap odds to add. One pick per match.","A banker is not guaranteed. A 90% pick still loses about 1 time in 10.","Use the filters: Trust 8+, Double chance (safer), or Straight win. Every blue odds button adds that game."]],
  ["doctor","9. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
   ["<strong>Expected value</strong> negative = price not worth it. <strong>Margin cost</strong> = what bookmaker margin takes from the slip.","Drop weakest games, or <strong>Safer swap</strong> them for a safest pick.","<strong>Boost, Split, Optimise, Merge, Export</strong> fix and share slips.","Add a game by hand if it is not on the site - hand-added games cannot go into a real code.","Finish with <strong>Generate code</strong> and check the loaded slip in your bookie."]],
- ["tools","10. Tools - calculators","Simple maths tools. Type numbers, answers update at once.","Open tools","tools",
-  ["<strong>Fair chance</strong> removes bookmaker margin. <strong>Is this price worth it?</strong> checks value.","<strong>Accumulator chance, Returns, Odds converter</strong> for everyday slip maths.","<strong>Lock in a result, Split stake, How much to stake (Kelly)</strong> for stake sizing.","<strong>Rollover simulator</strong> shows the ladder if every day won - real runs usually stop early."]],
+ ["tools","10. Tools - simple calculators","Already filled from today's safest pick with a ₦100 stake. Just tap — no typing needed.","Open tools","tools",
+  ["<strong>What will I win?</strong> and <strong>Will this slip win?</strong> answer in plain words first.","<strong>Is this price good?</strong> tells you take it or skip it. <strong>Real chance</strong> shows the bookie's profit inside odds.","<strong>Which bookie pays most?</strong> checks SportyBet, MSport, Paripesa and 22Bet live.","Advanced tools (stake sizing, protecting a bet, splitting money, rollover ladder) are folded away — tap to open only if you need them."]],
  ["record","11. Track record - our results","Every published slip, settled in the open. Losers visible for their day, archived internally after. No invented accuracy.","See track record","record",
   ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. Yesterday stays posted one extra day; older days are archived internally.",
    "When a pick cuts, we study the game that killed it and tighten the next day.","Wins stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],

@@ -37,21 +37,21 @@ function safestToday(){var now=Date.now(),d=ladderDate();
   .sort(function(a,b){return a.odds-b.odds}).slice(0,3)}
 function allCodesAnswer(){var L=ladder();
  if(!L.length)return {html:"<p>Today's codes are not loaded yet. Pull down to refresh, or check Picks in a moment.</p>"+acts([act("Open Picks","go","picks")])};
- var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Safest first: <b>1.5 and 2 odds</b> protect your money best. 30, 50 and 100 odds are high-risk lottery slips.</p>";
+ var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Least risk first: <b>1.5 and 2 odds</b> have the highest chance, still below break-even with no proven edge. 30, 50 and 100 odds are high-risk lottery slips.</p>";
  h+=L.map(codeLine).join("");
  h+="<p>Tap a button to copy a code, then load it in your bookie. Odds can move after a code is made, so check the price before you stake.</p>";
  h+=acts(L.slice(0,4).map(function(p){return act("Copy "+p.target+" odds code","copy",p.code)}).concat([act("Open Picks","go","picks")]));
  return {html:h}}
 function pickAnswer(target){var p=findPick(target);
  if(!p)return allCodesAnswer();
- var risk=target>=30?" This is a high-risk lottery slip — it cuts far more often than it lands.":target<=2?" This is one of our safest sizes.":"";
+ var risk=target>=30?" This is a high-risk lottery slip — it cuts far more often than it lands.":target<=2?" This is one of our least-risk sizes — still no proven edge.":"";
  var h="<p>Today's <b>"+esc(p.target)+" odds</b> pick ("+esc(ladderDate())+"):"+risk+"</p>"+codeLine(p);
  if(p.note)h+="<p>"+esc(p.note)+"</p>";
  if(p.mscode)h+="<p>MSport code: <b class=\"ovh-mono\">"+esc(p.mscode)+"</b></p>";
  h+=acts([act("Copy code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat([act("Open Picks","go","picks")]));
  return {html:h}}
 function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);
- var h="<p>Safest first. The ready-made safest slips today are <b>1.5 odds</b>"+(p15?" (<b class=\"ovh-mono\">"+esc(p15.code)+"</b>, est. "+pct(estChance(p15))+" chance)":"")+" and <b>2 odds</b>"+(p2?" (<b class=\"ovh-mono\">"+esc(p2.code)+"</b>, est. "+pct(estChance(p2))+" chance)":"")+". Safest does not mean sure — no slip is guaranteed.</p>";
+ var h="<p>Least risk first. The ready-made least-risk slips today are <b>1.5 odds</b>"+(p15?" (<b class=\"ovh-mono\">"+esc(p15.code)+"</b>, est. "+pct(estChance(p15))+" chance)":"")+" and <b>2 odds</b>"+(p2?" (<b class=\"ovh-mono\">"+esc(p2.code)+"</b>, est. "+pct(estChance(p2))+" chance)":"")+". Least risk does not mean sure or good value — no slip is guaranteed.</p>";
  if(top.length){h+="<p>Strongest single games still to play today:</p>"+top.map(function(x){
    return '<div class="ovh-code"><span><b>'+esc(x.home)+" vs "+esc(x.away)+"</b><br>"+esc(backing(x))+" · "+esc(kickLabel(x.kickoff))+'</span><b>'+esc(x.odds)+"</b></div>"}).join("")}
  h+=acts([act("Open Safest picks","go","bankers"),act("Open Picks","go","picks")].concat(p15?[act("Copy 1.5 code","copy",p15.code)]:[]));
@@ -130,10 +130,10 @@ function answer(raw){
 var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Which bookie?","Notifications","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
-"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;min-width:52px;min-height:52px;padding:0 18px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
+"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
 "#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
 "#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
-"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden}"+
+"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(640px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden}"+
 "#ovh-panel[hidden]{display:none}"+
 ".ovh-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#22304d)}"+
 ".ovh-head b{flex:1;font-size:16px}.ovh-head span{display:block;font-size:12px;font-weight:400;color:var(--dim,#b9c8e2)}"+
@@ -167,8 +167,9 @@ function init(){
   '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask about codes, safest pick…" aria-label="Ask OddsVault Help"><button type="submit" id="ovh-send">Send</button></form>';
  document.body.appendChild(fab);document.body.appendChild(panel);
  var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false;
+ var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
  function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
- function ask(q){add("<p>"+esc(q)+"</p>","user");add(answer(q).html,"bot")}
+ function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");add(answer(q).html,"bot")}
  function open(){panel.hidden=false;fab.setAttribute("aria-expanded","true");
   if(!greeted){greeted=true;add("<p>Hello, I am OddsVault Help. Ask me for today's codes, the safest pick, yesterday's results, or tap a question below.</p>","bot")}
   input.focus()}

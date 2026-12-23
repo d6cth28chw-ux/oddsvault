@@ -9,7 +9,11 @@
 (function(){
 "use strict";
 var GLOBALS={pct:1,LADDER:1,LADDER_DATE:1,YESTERDAY:1,YESTERDAY_DATE:1,POOL:1,BOOKIES:1,copyText:1,go:1};
-function g(name,fallback){if(!GLOBALS[name])return fallback;try{var v=eval(name);return v===undefined?fallback:v}catch(e){return fallback}}
+function g(name,fallback){if(!GLOBALS[name])return fallback;
+ try{var d=(typeof window!=="undefined"&&window.OV_DATA)||{};
+  if(d[name]!==undefined)return d[name];
+  var v=(typeof window!=="undefined")?window[name]:undefined;
+  return v===undefined?fallback:v}catch(e){return fallback}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pct(p){var f=g("pct",null);if(typeof f==="function"&&f!==pct)return f(p);
  if(!isFinite(p)||p<=0)return "0%";var v=p*100;
@@ -24,7 +28,8 @@ function yesterdayDate(){return g("YESTERDAY_DATE","yesterday")}
 function pool(){return g("POOL",[])||[]}
 function bookies(){return g("BOOKIES",[])||[]}
 function act(label,kind,value){return '<button type="button" class="ovh-act" data-ovh-act="'+esc(kind)+'" data-ovh-val="'+esc(value)+'">'+esc(label)+'</button>'}
-function acts(list){return list.length?'<div class="ovh-acts">'+list.join("")+'</div>':""}
+function acts(list){var seen={},out=[];list.forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x)}});
+ return out.length?'<div class="ovh-acts">'+out.join("")+'</div>':""}
 function codeLine(p){return '<div class="ovh-code"><span><b>'+esc(p.target)+' odds</b> · '+esc(p.combined)+' combined · '+(p.legs||[]).length+' games · est. '+pct(estChance(p))+' chance</span><b class="ovh-mono">'+esc(p.code)+'</b></div>'}
 function findPick(target){var L=ladder();for(var i=0;i<L.length;i++)if(Number(L[i].target)===Number(target))return L[i];return null}
 function watLabel(ms){try{return new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date(ms)).replace(/,/g,"")}catch(e){return ""}}
@@ -42,6 +47,7 @@ function safestToday(){var now=Date.now(),d=ladderDate();
 
 var lastSlip=null;
 function legP(l){if(l.est>0&&l.est<1)return l.est;return Math.min(.99,1/(l.odds*1.05))}
+function combOf(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
 function comb(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
 function estP(legs){return legs.reduce(function(a,l){return a*legP(l)},1)}
 function pickLegs(pick){
@@ -61,7 +67,7 @@ function slipCopyText(title,legs){
   +"\nCombined odds "+comb(legs).toFixed(2)+", estimated chance "+pct(estP(legs))+". Research, not a guarantee. 18+."}
 function removeRiskiestAnswer(){
  if(!lastSlip||lastSlip.legs.length<2)
-  return {html:"<p>Ask me for a slip first — try “10 odds code” — then say <b>remove riskiest leg</b> and I will cut the weakest game from that slip.</p>"+acts([act("Show 10 odds code","ask","10 odds code"),act("Today's codes","ask","today's codes")])};
+  return {html:"<p>I do not have a slip in this chat yet, so there is nothing to cut. Paste a booking code here and I will check it, or ask for the least-risk pick first — I will not push you to a bigger, riskier slip.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Open Slip Doctor","go","doctor")])};
  var legs=lastSlip.legs.slice();
  var wi=legs.reduce(function(best,l,i){return legP(l)<legP(legs[best])?i:best},0),w=legs[wi];
  legs.splice(wi,1);lastSlip={target:lastSlip.target,code:null,legs:legs};
@@ -73,7 +79,7 @@ function removeRiskiestAnswer(){
   act("Make it ~2 odds","ask","make it 2 odds"),act("Open Slip Doctor","go","doctor")])}}
 function makeTwoAnswer(){
  if(!lastSlip||!lastSlip.legs.length)
-  return {html:"<p>Ask me for a slip first — try “20 odds code” — then say <b>make it 2 odds</b> and I will keep only its strongest legs near 2 odds.</p>"+acts([act("Show 20 odds code","ask","20 odds code"),act("Today's codes","ask","today's codes")])};
+  return {html:"<p>I do not have a slip in this chat yet. Paste a booking code here and I will check it live, then cut its strongest legs to about 2 odds — or use Builder/Doctor safest cut. I will not start you on a bigger slip just to cut it down.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Open Builder","go","builder"),act("Open Slip Doctor","go","doctor")])};
  var legs=lastSlip.legs.filter(function(l){return (!l.kickoff||l.kickoff>Date.now())&&l.odds<=1.50&&legP(l)>=0.70});
  if(comb(legs)<=2.3){
   return {html:"<p>This slip is already about 2 odds: <b>"+legs.length+" legs · "+comb(legs).toFixed(2)+" odds · estimated chance "+pct(estP(legs))+"</b>. Least risk still means no proven edge.</p>"+slipLines(legs)
@@ -97,6 +103,15 @@ function allCodesAnswer(){var L=ladder();
  h+="<p>Tap a button to copy a code, then load it in your bookie. Odds can move after a code is made, so check the price before you stake.</p>";
  h+=acts(L.slice(0,4).map(function(p){return act("Copy "+p.target+" odds code","copy",p.code)}).concat([act("Open Picks","go","picks")]));
  return {html:h}}
+function riskAnswer(target){var p=findPick(target);
+ var comb=p?(p.combined||target):target,est=p?estChance(p):(1/target)/Math.pow(1.05,8);
+ var label=target>=30?"No — "+target+" odds is a high-risk lottery slip, not safe and not recommended for protecting money.":
+  target>10?"No — "+target+" odds is high risk, not safe.":
+  target>5?"No — "+target+" odds is medium risk, not safe.":
+  target>2?"Lower risk than the big sizes, but still not safe — no proven edge.":
+  "Least-risk size we publish, but still not safe or guaranteed — no proven edge.";
+ var h="<p><b>"+esc(label)+"</b></p><p>Today's "+esc(target)+" odds pick"+(p?" (actual "+esc(comb)+" combined, "+(p.legs||[]).length+" legs, code <b class=\"ovh-mono\">"+esc(p.code)+"</b>)":"")+" has an estimated chance of <b>"+pct(est)+"</b> and needs <b>"+pct(1/comb)+"</b> to break even. It is expected to cut far more often than it lands. Want higher chance? Take 1.5 or 2 odds, stake tiny, or skip.</p>";
+ return {html:h+acts([act("Show least-risk pick","ask","least-risk pick"),act("Open Picks","go","picks")])}}
 function pickAnswer(target){var p=findPick(target);
  if(!p)return allCodesAnswer();setContext(p);
  var risk=target>=30?" This is a high-risk lottery slip — it cuts far more often than it lands.":target<=2?" This is one of our least-risk sizes — still no proven edge.":"";
@@ -105,11 +120,14 @@ function pickAnswer(target){var p=findPick(target);
  if(p.mscode)h+="<p>MSport code: <b class=\"ovh-mono\">"+esc(p.mscode)+"</b></p>";
  h+=acts([act("Copy code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat(followActs()).concat([act("Open Picks","go","picks")]));
  return {html:h}}
-function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);if(p2)setContext(p2);else if(p15)setContext(p15);
- var h="<p>Least risk first. The ready-made least-risk slips today are <b>1.5 odds</b>"+(p15?" (<b class=\"ovh-mono\">"+esc(p15.code)+"</b>, est. "+pct(estChance(p15))+" chance)":"")+" and <b>2 odds</b>"+(p2?" (<b class=\"ovh-mono\">"+esc(p2.code)+"</b>, est. "+pct(estChance(p2))+" chance)":"")+". Least risk does not mean sure or good value — no slip is guaranteed.</p>";
+function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);var main=p15||p2;if(main)setContext(main);
+ if(!main)return {html:"<p>Today's least-risk slips are not loaded in chat yet. Open Picks — if they show there, pull-refresh once so chat gets the same data.</p>"+acts([act("Open Picks","go","picks")])};
+ var legs=pickLegs(main),comb=main.combined||combOf(legs),est=legs.length?estP(legs):estChance(main);
+ var h="<p>Least-risk ready-made slip today ("+esc(ladderDate())+"): <b>target "+esc(main.target)+" odds · actual "+esc(comb)+" combined · "+legs.length+" legs · estimated chance "+pct(est)+"</b> (break-even "+pct(1/comb)+"). Code <b class=\"ovh-mono\">"+esc(main.code)+"</b>"+(main.mscode?" · MSport <b class=\"ovh-mono\">"+esc(main.mscode)+"</b>":"")+". Least risk does not mean sure or good value — still below break-even, no proven edge.</p>"+slipLines(legs);
+ if(p2&&main!==p2)h+="<p>Next size up: <b>2 odds</b> actual "+esc(p2.combined)+" · code <b class=\"ovh-mono\">"+esc(p2.code)+"</b> · est. "+pct(estChance(p2))+" chance (break-even "+pct(1/(p2.combined||2))+"). Higher odds, lower chance.</p>";
  if(top.length){h+="<p>Strongest single games still to play today:</p>"+top.map(function(x){
    return '<div class="ovh-code"><span><b>'+esc(x.home)+" vs "+esc(x.away)+"</b><br>"+esc(backing(x))+" · "+esc(kickLabel(x.kickoff))+'</span><b>'+esc(x.odds)+"</b></div>"}).join("")}
- h+=acts([act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")].concat(p15?[act("Copy 1.5 code","copy",p15.code)]:[]));
+ h+=acts([act("Copy code "+main.code,"copy",main.code),act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]);
  return {html:h}}
 function yesterdayAnswer(){var Y=yesterday();
  if(!Y.length)return {html:"<p>No yesterday results are loaded on this page yet. Open Track Record to see what is tracked.</p>"+acts([act("Open Track Record","go","record")])};
@@ -169,7 +187,7 @@ function answer(raw){
  var codeMatch=shareMatch?[shareMatch[0],shareMatch[1].toUpperCase()]:(bareCode?[bareCode,bareCode]:rawStr.match(/\b([A-Z0-9]{5,8})\b/));
  if(codeMatch&&(bareCode||shareMatch||/(code|check|convert|cut|load|paste|sportybet|msport|paripesa|22bet)/.test(q))&&!/\b(1\.5|2|5|10|20|30|50|100)\b/.test(q)){
   var pasted=codeMatch[1].toUpperCase();
-  return {html:"<p>Got code <b class=\"ovh-mono\">"+esc(pasted)+"</b>. I will not guess its legs here — open <b>Code Converter</b> and paste it there to read the real legs, convert it to SportyBet/MSport/Paripesa/22Bet, and cut the safest about 5, 20, 50 or 60 odds versions. <b>Slip Doctor</b> checks its weakest legs. If the first game has kicked off, the code may already be dead.</p>"+
+  return {codeCheck:pasted,html:"<p>Got code <b class=\"ovh-mono\">"+esc(pasted)+"</b>. Checking it live now — reading the real legs, not guessing. If the first game has kicked off, the code may already be dead.</p>"+
    acts([act("Copy code "+pasted,"copy",pasted),act("Open Code Converter","go","convert"),act("Open Slip Doctor","go","doctor")])}}
  if(/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q))
   return {html:"<p>Hello, I am the OddsVault moderator. I can show today's codes, the least-risk pick, yesterday's results, check a pasted code, and help with Builder, Slip Doctor, bookies and notifications. What do you need?</p>"};
@@ -177,6 +195,7 @@ function answer(raw){
  if(/remove (the )?riskiest|drop (the )?weakest/.test(q))return removeRiskiestAnswer();
  if(/make (it )?(about |around )?2 odds|cut (it )?to 2|reduce.*2 odds/.test(q))return makeTwoAnswer();
  var m=q.match(/\b(1\.5|2|5|10|20|30|50|100)\s*(odds|odd|code|pick|slip)\b/)||q.match(/\bcode\s*(for\s*)?(1\.5|2|5|10|20|30|50|100)\b/);
+ if(m&&/(safe|risk|recommend|worth|good idea|should i)/.test(q))return riskAnswer(Number(m[1]||m[2]));
  if(m)return pickAnswer(Number(m[1]||m[2]));
  if(/\b(all|today'?s|todays|give me|show me|list).*(code|pick|slip)/.test(q)||/^(codes|picks)$/.test(q))return allCodesAnswer();
  if(/safest|banker|strongest|best pick|sure/.test(q)){
@@ -199,7 +218,7 @@ function answer(raw){
   h+="<p>Set <b>My bookie</b> at the top of the page and slips switch to your bookie automatically.</p>";
   return {html:h+acts([act("Open Picks","go","picks")])}}
  if(/notif|notify|alerts/.test(q))
-  return {html:"<p>Notifications send only two things: <b>daily picks ready</b> and games that <b>entered</b>. We never send cut/lost alerts.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home. On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
+  return {html:"<p>Notifications send only two things: <b>daily picks ready</b> and games that <b>entered</b>. Alerts are good-news only by design — cut/lost results are not pushed, but they are never hidden; every loss stays on Track Record.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home. On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
  if(/live|score/.test(q))
   return {html:"<p><b>Live scores</b> shows scores and minutes, and marks your slip legs green or red as games play.</p>"+acts([act("Open Live scores","go","live")])};
  if(/match|fixture|game.*today|all markets/.test(q))
@@ -266,18 +285,45 @@ function init(){
  var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false,seenScroll=false;
  var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
  function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
- function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");add(answer(q).html,"bot")}
+ function checkCodeLive(code,node){
+  function done(html){node.innerHTML=html;msgs.scrollTop=msgs.scrollHeight}
+  function tryBookie(bk,next){
+   fetch("/api/read-code?bookmaker="+bk+"&code="+encodeURIComponent(code))
+    .then(function(r){return r.json()}).then(function(d){
+     if(d&&d.ok&&d.legs&&d.legs.length){
+      var legs=d.legs.filter(function(l){return l.odds>1});
+      lastSlip={target:null,code:code,legs:legs.slice()};
+      var weak=legs.slice().sort(function(a,b){return legP(a)-legP(b)})[0];
+      var started=legs.filter(function(l){return l.kickoff&&l.kickoff<=Date.now()}).length;
+      done("<p>Checked live on "+(bk==="msport"?"MSport":"SportyBet")+": code <b class=\"ovh-mono\">"+esc(code)+"</b> has <b>"+legs.length+" legs · "+comb(legs).toFixed(2)+" combined odds · estimated chance "+pct(estP(legs))+"</b> (break-even "+pct(1/comb(legs))+")."+(started?" <b>"+started+" leg(s) already started</b> — this code may no longer load for a new stake.":"")+"</p>"
+       +(weak?"<p>Weakest leg: <b>"+esc(weak.home)+" vs "+esc(weak.away)+"</b> — "+esc(backing(weak))+" @ "+esc(weak.odds)+" (est. "+Math.round(legP(weak)*100)+"%).</p>":"")
+       +slipLines(legs)
+       +"<p>Say <b>make it 2 odds</b> or <b>remove riskiest leg</b> and I will cut this slip here. Converter makes the 5/20/50/60 cuts and other-bookie codes.</p>"
+       +acts([act("Make it ~2 odds","ask","make it 2 odds"),act("Remove riskiest leg","ask","remove riskiest leg"),act("Open Code Converter","go","convert"),act("Open Slip Doctor","go","doctor")]));
+     }else if(next)tryBookie(next,null);
+     else done("<p>Code <b class=\"ovh-mono\">"+esc(code)+"</b> could not be read live from SportyBet or MSport — it may be dead, mistyped, or from another bookie. I will not guess its legs. Paste it in Code Converter to retry, or check it in your bookie app.</p>"
+       +acts([act("Copy code "+code,"copy",code),act("Open Code Converter","go","convert"),act("Open Slip Doctor","go","doctor")]));
+    }).catch(function(){if(next)tryBookie(next,null);
+     else done("<p>Live code reader unreachable right now for <b class=\"ovh-mono\">"+esc(code)+"</b>. Try again shortly, or paste it in Code Converter. Nothing was guessed.</p>"
+       +acts([act("Open Code Converter","go","convert")]))})}
+  tryBookie("sportybet","msport")}
+ function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");var a=answer(q);var node=add(a.html,"bot");
+  if(a.codeCheck&&typeof fetch==="function")checkCodeLive(a.codeCheck,node)}
  function open(){panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
   if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault moderator. Ask for today's codes, paste a code to check or convert, or tap a question below. Nothing here is sure — I will always show the honest chance.</p>","bot")}
   input.focus()}
- function close(){panel.hidden=true;fab.style.visibility=seenScroll?"visible":"hidden";fab.setAttribute("aria-expanded","false");fab.focus()}
+ function close(){panel.hidden=true;fab.style.visibility="visible";fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
- var lastY=window.scrollY||0,hideT=null;
- window.addEventListener("scroll",function(){var y=window.scrollY||0;
-  if(!seenScroll){seenScroll=true;fab.style.visibility="hidden";lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},700);return}
-  if(panel.hidden&&y>lastY+4&&y>160)fab.style.visibility="hidden";
-  else if(y<lastY-8||y<=160)fab.style.visibility="visible";
-  lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},900)},{passive:true});
+ var lastY=window.scrollY||0;
+ /* FAB never sits over content while reading: hide on scroll down,
+    show only near top or scrolling up. No idle auto-reshow. */
+ window.addEventListener("scroll",function(){var y=window.scrollY||0;seenScroll=true;
+  if(!panel.hidden){lastY=y;return}
+  if(y<=140)fab.style.visibility="visible";
+  else if(y>lastY+2)fab.style.visibility="hidden";
+  else if(y<lastY-10)fab.style.visibility="visible";
+  lastY=y},{passive:true});
+ fab.style.visibility=(window.scrollY||0)<=140?"visible":"hidden";seenScroll=true;
  panel.querySelector("#ovh-close").addEventListener("click",close);
  panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;greeted=true;
   if(quickEl)quickEl.style.display="";

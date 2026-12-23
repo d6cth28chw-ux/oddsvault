@@ -47,6 +47,11 @@ accept drag-drop zip deploys for projects with serverless functions reliably —
 or Git import. (Netlify Drop accepts zips; Vercel does not offer an equivalent.)
 
 ## Daily updates
+Owner daily slips: exactly **2 slips/day** (owner change 2026-12-22 22:26 WAT,
+reduced from 5), NGN 10 each / NGN 20 daily cap on his SportyBet account, and
+the two slips must share **no games/matches at all** (fully disjoint legs).
+OddsVault daily display shows those 2 owner slips + rollover; the Today's
+picks ladder 1.5/2/5/10/20/30/50/100 is unchanged. Rollover unchanged.
 Regenerate baked slips/pool in `index.html` (same routine as oddsvault-public), then redeploy.
 Live code/fixtures need no daily work. Nightly results update the Record section in `index.html`.
 
@@ -244,3 +249,20 @@ expanded Builder pool refreshes itself from fixtures, so no daily bake is
 needed for it — but verify after each daily publish that Builder chips show
 non-zero counts for goals/team-goals and that a goals-only build mints a real
 code on the selected bookie before announcing.
+
+## Early publish schedule (2026-12-22)
+00:15 nightly settle/learn/research/build, publish by 03:00 WAT, daily-ready after verify. 09:30 owner slips placement + morning refresh. 13:40 rollover.
+
+## Nightly 2026-12-23
+Settled 22 Dec: rollover R7JFLF cut by Caernarfon 0-0 Haverfordwest (Over 2 lost,
+6/7 legs won, return NGN 0, balance verified NGN 140, NGN 10 deduction vs logged
+stakes unexplained — check before placing). Owner 5 long slips still running.
+22 Dec ladder legs were 23-28 Dec, still pending internally; Record cleared to
+23 Dec. Published Wed 23 Dec ladder (all same-day legs, football/basketball/darts):
+1.5 SDAWEV, 2 HFE4B7, 5 YEHHDQ, 10 G9F9RX, 20 G5SG9E, 30 ZV8X48, 50 X62Z7C,
+100 M26SZK (+ MSport codes in LADDER), each minted + read-back verified.
+Owner draft slips A ZF6DK7 / B L2JL6J (44 legs each, disjoint, ~12.6k/13.4k odds),
+placement stays 09:30 routine. Rollover restart Day 1 NGN 10 at 13:40 routine;
+site shows no rollover code until then. Pool 48 legs, presets rebuilt, ledger
+pre-registered (66 published, 0 settled in ledger), 36 odds snapshots stored,
+engine refit (data to 21 Dec, current-season refresh bug fixed).

@@ -36,6 +36,57 @@ function backing(x){var sel=String(x.sel||"");
 function safestToday(){var now=Date.now(),d=ladderDate();
  return pool().filter(function(x){return x.kickoff&&x.kickoff>now&&watLabel(x.kickoff)===d})
   .sort(function(a,b){return a.odds-b.odds}).slice(0,3)}
+
+var lastSlip=null;
+function legP(l){if(l.est>0&&l.est<1)return l.est;return Math.min(.99,1/(l.odds*1.05))}
+function comb(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
+function estP(legs){return legs.reduce(function(a,l){return a*legP(l)},1)}
+function pickLegs(pick){
+ if(!pick)return[];
+ var P=pool(),byId={};P.forEach(function(x){byId[x.eventId]=x});
+ return (pick.legs||[]).map(function(x){return (x&&typeof x==="object")?x:byId[x]}).filter(function(x){return x&&x.odds>1})}
+function setContext(pick){
+ var legs=pickLegs(pick);
+ lastSlip=legs.length?{target:pick.target,code:pick.code,legs:legs.slice()}:null;
+ return lastSlip}
+function followActs(){
+ return lastSlip&&lastSlip.legs.length>=2?[act("Remove riskiest leg","ask","remove riskiest leg"),act("Make it ~2 odds","ask","make it 2 odds")]:[]}
+function slipLines(legs){
+ return legs.map(function(l){return '<div class="ovh-code"><span><b>'+esc(l.home)+" vs "+esc(l.away)+"</b><br>"+esc(backing(l))+'</span><b>'+esc(l.odds)+"</b></div>"}).join("")}
+function slipCopyText(title,legs){
+ return title+"\n"+legs.map(function(l){return l.home+" vs "+l.away+" — "+backing(l)+" @ "+l.odds}).join("\n")
+  +"\nCombined odds "+comb(legs).toFixed(2)+", estimated chance "+pct(estP(legs))+". Research, not a guarantee. 18+."}
+function removeRiskiestAnswer(){
+ if(!lastSlip||lastSlip.legs.length<2)
+  return {html:"<p>Ask me for a slip first — try “10 odds code” — then say <b>remove riskiest leg</b> and I will cut the weakest game from that slip.</p>"+acts([act("Show 10 odds code","ask","10 odds code"),act("Today's codes","ask","today's codes")])};
+ var legs=lastSlip.legs.slice();
+ var wi=legs.reduce(function(best,l,i){return legP(l)<legP(legs[best])?i:best},0),w=legs[wi];
+ legs.splice(wi,1);lastSlip={target:lastSlip.target,code:null,legs:legs};
+ var h="<p>Removed the riskiest leg: <b>"+esc(w.home)+" vs "+esc(w.away)+"</b> — "+esc(backing(w))+" @ "+esc(w.odds)+" (est. "+Math.round(legP(w)*100)+"%).</p>"
+  +"<p>New slip: <b>"+legs.length+" legs · "+comb(legs).toFixed(2)+" odds · estimated chance "+pct(estP(legs))+"</b> (break-even "+pct(1/comb(legs))+"). Still not sure.</p>"
+  +slipLines(legs)
+  +"<p>This changed slip has no booking code yet — copy it into Slip Doctor or Builder to generate a real code. I will not invent one.</p>";
+ return {html:h+acts([act("Copy changed slip","copy",slipCopyText("OddsVault slip — riskiest leg removed",legs)),
+  act("Make it ~2 odds","ask","make it 2 odds"),act("Open Slip Doctor","go","doctor")])}}
+function makeTwoAnswer(){
+ if(!lastSlip||!lastSlip.legs.length)
+  return {html:"<p>Ask me for a slip first — try “20 odds code” — then say <b>make it 2 odds</b> and I will keep only its strongest legs near 2 odds.</p>"+acts([act("Show 20 odds code","ask","20 odds code"),act("Today's codes","ask","today's codes")])};
+ var legs=lastSlip.legs.filter(function(l){return !l.kickoff||l.kickoff>Date.now()});
+ if(comb(legs)<=2.3){
+  return {html:"<p>This slip is already about 2 odds: <b>"+legs.length+" legs · "+comb(legs).toFixed(2)+" odds · estimated chance "+pct(estP(legs))+"</b>. Least risk still means no proven edge.</p>"+slipLines(legs)
+   +acts([act("Remove riskiest leg","ask","remove riskiest leg"),act("Open Picks","go","picks")])}}
+ var sorted=legs.slice().sort(function(a,b){return legP(b)-legP(a)}),out=[],seen={};
+ for(var i=0;i<sorted.length;i++){var l=sorted[i],k=String(l.eventId||l.home+"|"+l.away);
+  if(seen[k])continue;seen[k]=1;out.push(l);if(comb(out)>=1.8)break}
+ if(!out.length||comb(out)<1.5)
+  return {html:"<p>No honest ~2-odds version can be made from that slip — too many legs have started or lost their price. Nothing was invented.</p>"+acts([act("Open Code Converter","go","convert"),act("Today's codes","ask","today's codes")])};
+ var removed=legs.filter(function(x){return out.indexOf(x)<0});
+ lastSlip={target:2,code:null,legs:out.slice()};
+ var h="<p>Made it about 2 odds from the strongest legs: <b>"+out.length+" legs · "+comb(out).toFixed(2)+" actual odds · estimated chance "+pct(estP(out))+"</b> (break-even "+pct(1/comb(out))+"). Removed "+removed.length+" weaker leg(s).</p>"
+  +slipLines(out)
+  +"<p>No booking code yet for this changed slip — generate a real one in Slip Doctor or Code Converter. Never a fake code.</p>";
+ return {html:h+acts([act("Copy ~2 odds slip","copy",slipCopyText("OddsVault ~2 odds cut",out)),
+  act("Remove riskiest leg","ask","remove riskiest leg"),act("Open Code Converter","go","convert")])}}
 function allCodesAnswer(){var L=ladder();
  if(!L.length)return {html:"<p>Today's codes are not loaded yet. Pull down to refresh, or check Picks in a moment.</p>"+acts([act("Open Picks","go","picks")])};
  var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Least risk first: <b>1.5 and 2 odds</b> have the highest chance, still below break-even with no proven edge. 30, 50 and 100 odds are high-risk lottery slips.</p>";
@@ -44,14 +95,14 @@ function allCodesAnswer(){var L=ladder();
  h+=acts(L.slice(0,4).map(function(p){return act("Copy "+p.target+" odds code","copy",p.code)}).concat([act("Open Picks","go","picks")]));
  return {html:h}}
 function pickAnswer(target){var p=findPick(target);
- if(!p)return allCodesAnswer();
+ if(!p)return allCodesAnswer();setContext(p);
  var risk=target>=30?" This is a high-risk lottery slip — it cuts far more often than it lands.":target<=2?" This is one of our least-risk sizes — still no proven edge.":"";
  var h="<p>Today's <b>"+esc(p.target)+" odds</b> pick ("+esc(ladderDate())+"):"+risk+"</p>"+codeLine(p);
  if(p.note)h+="<p>"+esc(p.note)+"</p>";
  if(p.mscode)h+="<p>MSport code: <b class=\"ovh-mono\">"+esc(p.mscode)+"</b></p>";
- h+=acts([act("Copy code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat([act("Open Picks","go","picks")]));
+ h+=acts([act("Copy code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat(followActs()).concat([act("Open Picks","go","picks")]));
  return {html:h}}
-function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);
+function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);if(p2)setContext(p2);else if(p15)setContext(p15);
  var h="<p>Least risk first. The ready-made least-risk slips today are <b>1.5 odds</b>"+(p15?" (<b class=\"ovh-mono\">"+esc(p15.code)+"</b>, est. "+pct(estChance(p15))+" chance)":"")+" and <b>2 odds</b>"+(p2?" (<b class=\"ovh-mono\">"+esc(p2.code)+"</b>, est. "+pct(estChance(p2))+" chance)":"")+". Least risk does not mean sure or good value — no slip is guaranteed.</p>";
  if(top.length){h+="<p>Strongest single games still to play today:</p>"+top.map(function(x){
    return '<div class="ovh-code"><span><b>'+esc(x.home)+" vs "+esc(x.away)+"</b><br>"+esc(backing(x))+" · "+esc(kickLabel(x.kickoff))+'</span><b>'+esc(x.odds)+"</b></div>"}).join("")}
@@ -85,6 +136,8 @@ function answer(raw){
  if(/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q))
   return {html:"<p>Hello. I can show today's codes, the least-risk pick, yesterday's results, and help with Builder, Slip Doctor, bookies and notifications. What do you need?</p>"};
  if(/thank/.test(q))return {html:"<p>You are welcome. Bet small, check the price before you stake, and never chase a cut slip.</p>"};
+ if(/remove (the )?riskiest|drop (the )?weakest/.test(q))return removeRiskiestAnswer();
+ if(/make (it )?(about |around )?2 odds|cut (it )?to 2|reduce.*2 odds/.test(q))return makeTwoAnswer();
  var m=q.match(/\b(1\.5|2|5|10|20|30|50|100)\s*(odds|odd|code|pick|slip)\b/)||q.match(/\bcode\s*(for\s*)?(1\.5|2|5|10|20|30|50|100)\b/);
  if(m)return pickAnswer(Number(m[1]||m[2]));
  if(/\b(all|today'?s|todays|give me|show me|list).*(code|pick|slip)/.test(q)||/^(codes|picks)$/.test(q))return allCodesAnswer();
@@ -130,7 +183,7 @@ function answer(raw){
  return {html:"<p>I did not catch that. I can answer about today's codes (try “10 odds code”), the least-risk pick, a team in today's games, yesterday's results, Builder, Slip Doctor, bookies, notifications and tools.</p>"+acts([act("Today's codes","ask","today's codes"),act("Safest pick","ask","least-risk pick"),act("Yesterday's results","ask","yesterday results")])};
 }
 /* ---------- UI ---------- */
-var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Which bookie?","Notifications","Is 100 odds safe?"];
+var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Remove riskiest leg","Make it 2 odds","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
 "#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+

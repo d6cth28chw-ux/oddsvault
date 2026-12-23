@@ -1867,12 +1867,12 @@ function fetchRecordScores(force){
    .then(function(d){return{sp:sp,d:d}})
    .catch(function(){return{sp:sp,d:null}})}))
  .then(function(res){
-  var scores=[],sources=[],ok=0;
-  res.forEach(function(x){if(x.d&&x.d.ok&&Array.isArray(x.d.scores)){ok++;
+  var scores=[],sources=[],ok=0,failed=[];
+  res.forEach(function(x){if(!(x.d&&x.d.ok&&Array.isArray(x.d.scores)))failed.push(x.sp);if(x.d&&x.d.ok&&Array.isArray(x.d.scores)){ok++;
    if(x.d.source&&sources.indexOf(x.d.source)<0)sources.push(x.d.source);
    x.d.scores.forEach(function(sc){sc.sport=x.sp;scores.push(sc)})}});
   ovRecordLoading=false;
-  if(ok){ovRecordScores={scores:scores,sources:sources,fetchedAt:new Date().toISOString()};ovRecordAt=Date.now();ovRecordErr=""}
+  if(ok){ovRecordScores={scores:scores,sources:sources,fetchedAt:new Date().toISOString()};ovRecordAt=Date.now();ovRecordErr=failed.length?("Score feed unavailable for "+failed.join(", ")+" right now — those legs stay pending until verified. Other sports checked "+kick(ovRecordAt)+"."):""}
   else ovRecordErr="Live score feed did not answer — showing last verified settlement. Pending stays pending, nothing invented.";
   if(S.tab==="record")render(false)})}
 function recDateRange(e){

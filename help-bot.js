@@ -81,7 +81,7 @@ function removeRiskiestAnswer(){
   act("Make it ~2 odds","ask","make it 2 odds"),act("Open Slip Doctor","go","doctor")])}}
 function makeTwoAnswer(){
  if(!lastSlip||!lastSlip.legs.length)
-  return {html:"<p>I do not have a slip in this chat yet. Paste a booking code here and I will check it live, then cut its strongest legs to about 2 odds — or use Builder/Doctor safest cut. I will not start you on a bigger slip just to cut it down.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Open Builder","go","builder"),act("Open Slip Doctor","go","doctor")])};
+  var _p2=findPick(2);if(_p2){setContext(_p2);return pickAnswer(2)}return {html:"<p>I do not have a slip in this chat yet. Paste a booking code here and I will check it live, then cut its strongest legs to about 2 odds — or use Builder/Doctor safest cut. I will not start you on a bigger slip just to cut it down.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Open Builder","go","builder"),act("Open Slip Doctor","go","doctor")])};
  var all=lastSlip.legs.filter(function(l){return l.odds>1});
  var live=all.filter(function(l){return !l.kickoff||l.kickoff>Date.now()});
  if(!live.length)
@@ -93,15 +93,15 @@ function makeTwoAnswer(){
  /* Choose subset (one per match) maximising estimated chance with combined
     closest to 2.00, preferring 1.70-2.30. Never call 1.21 "about 2". */
  var sorted=live.slice().sort(function(a,b){return legP(b)-legP(a)}),best=null;
- function consider(out){if(!out.length)return;var c=comb(out);if(c>2.6)return;
-  var inBand=(c>=1.7&&c<=2.3)?0:1;var score=inBand*10+Math.abs(Math.log(c/2))-estP(out)*0.5;
+ function consider(out){if(!out.length)return;var c=comb(out);if(c>2.3)return;
+  var inBand=(c>=1.7&&c<=2.3)?0:1;
+  /* highest estimated chance first inside band; closeness to 2.00 only tie-break */
+  var score=inBand*10-Math.log(Math.max(1e-9,estP(out)))+Math.abs(Math.log(c/2))*0.02+out.length*0.001;
   if(!best||score<best.score)best={legs:out.slice(),comb:c,score:score}}
- /* greedy strongest-first prefixes + single legs + pairs */
- var pref=[],seen={};
- sorted.forEach(function(l){var k=String(l.eventId||l.home+"|"+l.away);if(seen[k])return;seen[k]=1;pref.push(l);consider(pref)});
- live.forEach(function(l){consider([l])});
- for(var i=0;i<sorted.length;i++)for(var j=i+1;j<sorted.length;j++){
-  if(String(sorted[i].eventId)===String(sorted[j].eventId))continue;consider([sorted[i],sorted[j]])}
+ /* exhaustive subsets (one per match) up to 20 legs; beam beyond */
+ var pool=[],seenEv={};sorted.forEach(function(l){var k=String(l.eventId||l.home+"|"+l.away);if(!seenEv[k]){seenEv[k]=1;pool.push(l)}});
+ if(pool.length<=20){var total=1<<pool.length;for(var mask=1;mask<total;mask++){var out=[],c=1;for(var i=0;i<pool.length;i++)if(mask>>i&1){out.push(pool[i]);c*=pool[i].odds;if(c>2.3)break}if(c<=2.3)consider(out)}}
+ else{var states=[[]];pool.forEach(function(l){var next=states.slice();states.forEach(function(st){var o=st.concat([l]);if(comb(o)<=2.3)next.push(o)});next.sort(function(a,b){return estP(b)-estP(a)});states=next.slice(0,400)});states.forEach(consider)}
  if(!best||best.comb<1.5)
   return {html:"<p>No honest ~2-odds version can be made from these legs — the strongest cut only reaches "+(best?best.comb.toFixed(2):"under 1.50")+" odds, and I will not call that \u201cabout 2\u201d. Paste the code in Code Converter or Doctor for the 5/20/50/60 least-risk cuts instead.</p>"+acts([act("Open Code Converter","go","convert"),act("Open Slip Doctor","go","doctor")])};
  var out=best.legs,removed=live.filter(function(x){return out.indexOf(x)<0});
@@ -115,10 +115,10 @@ function makeTwoAnswer(){
 function allCodesAnswer(){var L=ladder();
  if(!L.length)return {html:"<p>Today's codes are not loaded yet. Pull down to refresh, or check Picks in a moment.</p>"+acts([act("Open Picks","go","picks")])};
  var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Least risk first: <b>1.5 and 2 odds</b> have the highest chance, still below break-even with no proven edge. 30, 50 and 100 odds are high-risk lottery slips.</p>";
- h+=L.map(codeLine).join("");
+ h+=L.map(function(p){return codeLine(p)+'<p>SportyBet code: <b class="ovh-mono">'+esc(p.code)+'</b>'+(p.mscode?' · MSport code: <b class="ovh-mono">'+esc(p.mscode)+'</b>':' · MSport: no real code for this slip — copy-slip there, never a fake code')+' · Paripesa/22Bet: real code only where every leg matches in Converter, otherwise copy-slip.</p>'}).join("");
  h+="<p>Chance checked "+esc(ladderDate())+" WAT — same estimate on Picks, Record and chat.</p>";
  h+="<p>Tap a button to copy a code, then load it in your bookie. Odds can move after a code is made, so check the price before you stake.</p>";
- h+=acts(L.map(function(p){return act("Copy "+p.target+" odds code","copy",p.code)}).concat([act("Open Picks","go","picks")]));
+ var _acts=[];L.forEach(function(p){_acts.push(act("Copy SportyBet "+p.target+" code","copy",p.code));if(p.mscode)_acts.push(act("Copy MSport "+p.target+" code","copy",p.mscode))});h+=acts(_acts.concat([act("Open Picks","go","picks"),act("Open Code Converter","go","convert")]));
  return {html:h}}
 function riskAnswer(target){var p=findPick(target);
  var comb=p?(p.combined||target):target,est=p?estChance(p):(1/target)/Math.pow(1.05,8);
@@ -135,16 +135,16 @@ function pickAnswer(target){var p=findPick(target);
  var h="<p>Today's <b>"+esc(p.target)+" odds</b> pick ("+esc(ladderDate())+"):"+risk+"</p>"+codeLine(p);
  if(p.note)h+="<p>"+esc(p.note)+"</p>";
  if(p.mscode)h+="<p>MSport code: <b class=\"ovh-mono\">"+esc(p.mscode)+"</b></p>";
- h+=acts([act("Copy code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat(followActs()).concat([act("Open Picks","go","picks")]));
+ h+=acts([act("Copy SportyBet code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[]).concat(followActs()).concat([act("Open Picks","go","picks")]));
  return {html:h}}
 function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);var main=p15||p2;if(main)setContext(main);
  if(!main)return {html:"<p>Today's least-risk slips are not loaded in chat yet. Open Picks — if they show there, pull-refresh once so chat gets the same data.</p>"+acts([act("Open Picks","go","picks")])};
  var legs=pickLegs(main),comb=main.combined||combOf(legs),est=legs.length?estP(legs):estChance(main);
- var h="<p>Least-risk ready-made slip today ("+esc(ladderDate())+"): <b>target "+esc(main.target)+" odds · actual "+esc(comb)+" combined · "+legs.length+" legs · estimated chance "+pct(est)+"</b> (break-even "+pct(1/comb)+"). Code <b class=\"ovh-mono\">"+esc(main.code)+"</b>"+(main.mscode?" · MSport <b class=\"ovh-mono\">"+esc(main.mscode)+"</b>":"")+". Least risk does not mean sure or good value — still below break-even, no proven edge.</p>"+slipLines(legs);
+ var h="<p>Least-risk ready-made slip today ("+esc(ladderDate())+"): <b>target "+esc(main.target)+" odds · actual "+esc(comb)+" combined · "+legs.length+" legs · estimated chance "+pct(est)+"</b> (break-even "+pct(1/comb)+"). SportyBet code <b class=\"ovh-mono\">"+esc(main.code)+"</b>"+(main.mscode?" · MSport <b class=\"ovh-mono\">"+esc(main.mscode)+"</b>":"")+". Least risk does not mean sure or good value — still below break-even, no proven edge.</p>"+slipLines(legs);
  if(p2&&main!==p2)h+="<p>Next size up: <b>2 odds</b> actual "+esc(p2.combined)+" · code <b class=\"ovh-mono\">"+esc(p2.code)+"</b> · est. "+pct(estChance(p2))+" chance (break-even "+pct(1/(p2.combined||2))+"). Higher odds, lower chance.</p>";
  if(top.length){h+="<p>Strongest single games still to play today:</p>"+top.map(function(x){
    return '<div class="ovh-code"><span><b>'+esc(x.home)+" vs "+esc(x.away)+"</b><br>"+esc(backing(x))+" · "+esc(kickLabel(x.kickoff))+'</span><b>'+esc(x.odds)+"</b></div>"}).join("")}
- h+=acts([act("Copy code "+main.code,"copy",main.code),act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]);
+ h+=acts([act("Copy SportyBet code "+main.code,"copy",main.code),act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]);
  return {html:h}}
 function yesterdayAnswer(){var Y=yesterday();
  if(!Y.length)return {html:"<p>No yesterday results are loaded on this page yet. Open Track Record to see what is tracked.</p>"+acts([act("Open Track Record","go","record")])};
@@ -209,6 +209,8 @@ function answer(raw){
  if(/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q))
   return {html:"<p>Hello, I am the OddsVault moderator. I can show today's codes, the least-risk pick, yesterday's results, check a pasted code, and help with Builder, Slip Doctor, bookies and notifications. What do you need?</p>"};
  if(/thank/.test(q))return {html:"<p>You are welcome. Bet small, check the price before you stake, and never chase a cut slip.</p>"};
+ if(/least[- ]risk today|today'?s least[- ]risk|least[- ]risk pick|safest pick/.test(q))return safestAnswer();
+ if(/make (2|two) odds/.test(q)&&/(all|every).*bookie|bookie codes/.test(q)){var _mt=makeTwoAnswer();var _ac=allCodesAnswer();return {html:_mt.html+"<p><b>All bookie codes today (labelled):</b></p>"+_ac.html}}
  if(/remove (the )?riskiest|drop (the )?weakest/.test(q))return removeRiskiestAnswer();
  if(/make (it )?(about |around )?2 odds|cut (it )?to 2|reduce.*2 odds/.test(q))return makeTwoAnswer();
  var m=q.match(/\b(1\.5|2|5|10|20|30|50|100)\s*(odds|odd|code|pick|slip)\b/)||q.match(/\bcode\s*(for\s*)?(1\.5|2|5|10|20|30|50|100)\b/);
@@ -257,13 +259,13 @@ function answer(raw){
  return {html:"<p>I did not catch that. I can answer about today's codes (try “10 odds code”), the least-risk pick, a team in today's games, yesterday's results, Builder, Slip Doctor, bookies, notifications and tools.</p>"+acts([act("Today's codes","ask","today's codes"),act("Safest pick","ask","least-risk pick"),act("Yesterday's results","ask","yesterday results")])};
 }
 /* ---------- UI ---------- */
-var QUICK=["Today's codes","Safest pick","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
+var QUICK=["Today's codes","Least-risk today","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
 "#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
 "#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
 "#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
-"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:none;overflow:hidden}"+
+"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:none;overflow:hidden}"+
 "#ovh-panel[hidden]{display:none}"+
 ".ovh-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#22304d)}"+
 ".ovh-head b{flex:1;font-size:16px}.ovh-head span{display:block;font-size:12px;font-weight:400;color:var(--dim,#b9c8e2)}"+

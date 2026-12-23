@@ -360,7 +360,7 @@ html,body{overscroll-behavior-y:auto}
 .nav button.on svg{stroke:#2f7bff}.fxhead h3{display:inline-flex;align-items:center;gap:8px}
 .fxhead h3::before{content:"";width:9px;height:9px;border-radius:50%;background:#0aa2a2;flex:none}
 .todaygrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}
-.todaygrid .stat{text-align:center;align-items:center}.todaygrid .stat b{font-size:19px}
+.todaygrid .stat{text-align:center;align-items:center}button.stat{font:inherit;color:inherit;cursor:pointer;width:100%}button.stat:active{border-color:var(--blue)}button.hchip{border:0;font:inherit;cursor:pointer}button.pilltag{font:inherit;cursor:pointer}.todaygrid .stat b{font-size:19px}
 @media(max-width:480px){.todaygrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sechead{padding:12px}.sechead .ticon{width:42px;height:42px}}
 
 /* Layout fixes: equal header, symmetric chips, compact how card, opaque nav */
@@ -707,7 +707,7 @@ var OV_ICONS={
 function ovIcon(name,color){return '<span class="ticon c-'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(OV_ICONS[name]||OV_ICONS.target)+'</svg></span>'}
 function chipIcon(name){return '<span class="chipic" aria-hidden="true"><svg viewBox="0 0 24 24">'+(OV_ICONS[name]||OV_ICONS.target)+"</svg></span>"}
 function searchWrap(inputHtml){return '<div class="searchwrap"><span class="searchic" aria-hidden="true"><svg viewBox="0 0 24 24">'+OV_ICONS.search+"</svg></span>"+inputHtml+"</div>"}
-function hchip(text,color){return '<span class="hchip c-'+color+'">'+text+'</span>'}
+function hchip(text,color,onclick){return onclick?'<button class="hchip c-'+color+'" onclick="'+onclick+'">'+text+' ›</button>':'<span class="hchip c-'+color+'">'+text+'</span>'}
 function secHead(icon,color,label,title,sub,chips){return '<section class="sechead">'+ovIcon(icon,color)+'<div class="shbody"><div class="label">'+label+'</div><h2 class="screen">'+title+'</h2><p class="sub">'+sub+'</p>'+(chips?'<div class="hchips">'+chips+'</div>':"")+'</div></section>'}
 function cardHead(icon,color,title,sub){return '<div class="cardhead">'+ovIcon(icon,color)+'<div class="grow"><h3>'+title+'</h3>'+(sub?'<div class="chsub">'+sub+'</div>':"")+'</div></div>'}
 function renderShell(){
@@ -855,7 +855,7 @@ function home(){
  var h='<section class="hero"><h1>Research first.<br><span class="ink">Code in one tap.</span></h1>'+
  '<p style="color:var(--panel-dim);font-size:14px;line-height:1.55">Every slip shows its estimated chance of landing — not just the payout. Build yours, then generate a real code for your bookie where supported, copy it, done.</p>'+
  '<div class="row"><button class="btn blue pill" onclick="go(\'builder\')">Build a slip</button><span class="pilltag"><span class="dot"></span>'+top.length+' researched games not yet started — ready for a real code</span><span class="pilltag">Free, no paywall</span></div><div class="hchips">'+hchip("Safest first","green")+hchip("Honest chance on every slip","orange")+hchip("4 real-code bookies","blue")+hchip("Live leg tracking","red")+'</div></section>';
- h+=staleBanner()+onboardingCard()+installCard();h+=quickTiles();h+='<div class="todaygrid">'+'<div class="stat"><b>'+top.length+'</b><span class="dim small">researched games ready</span></div>'+'<div class="stat"><b>'+top.filter(function(l){return prob(l.odds)>=0.75}).length+'</b><span class="dim small">safest picks 75%+</span></div>'+'<div class="stat"><b>1.5–100</b><span class="dim small">daily picks odds</span></div>'+'<div class="stat"><b>4</b><span class="dim small">real-code bookies</span></div></div>';h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
+ h+=staleBanner()+onboardingCard()+installCard();h+=quickTiles();h+='<div class="todaygrid">'+'<button class="stat" onclick="go(\'matches\')" aria-label="Open Matches — researched games"><b>'+top.length+'</b><span class="dim small">researched games ready ›</span></button>'+'<button class="stat" onclick="go(\'bankers\')" aria-label="Open Safest picks"><b>'+top.filter(function(l){return prob(l.odds)>=0.75}).length+'</b><span class="dim small">safest picks 75%+ ›</span></button>'+'<button class="stat" onclick="go(\'picks\')" aria-label="Open Today picks 1.5 to 100 odds"><b>1.5–100</b><span class="dim small">daily picks odds ›</span></button>'+'<button class="stat" onclick="compare4Go(\'ladder\',2)" aria-label="Compare 4 real-code bookies"><b>4</b><span class="dim small">real-code bookies ›</span></button></div>';h+='<section class="card"><h3>New here? Start in 3 steps</h3>'+steps.map(function(s,i){
    return '<div class="step"><div class="stepn">'+(i+1)+'</div><div><strong>'+esc(s[0])+'</strong><p class="dim" style="margin:4px 0 0">'+esc(s[1])+"</p></div></div>"}).join("")+"</section>";
  var safestHome=top.filter(function(l){return prob(l.odds)>=0.75}).slice(0,6);
  h+='<section class="card"><h3>Safest picks first</h3><p class="dim">Start here: only picks with 75%+ estimated chance. Safest does not mean sure. For a ready-made slip, the <strong>1.5 and 2 odds picks</strong> below are our safest choice — 30/50/100 odds are high-risk lottery slips.</p>'+

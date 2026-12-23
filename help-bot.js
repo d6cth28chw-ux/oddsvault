@@ -74,7 +74,7 @@ function removeRiskiestAnswer(){
 function makeTwoAnswer(){
  if(!lastSlip||!lastSlip.legs.length)
   return {html:"<p>Ask me for a slip first — try “20 odds code” — then say <b>make it 2 odds</b> and I will keep only its strongest legs near 2 odds.</p>"+acts([act("Show 20 odds code","ask","20 odds code"),act("Today's codes","ask","today's codes")])};
- var legs=lastSlip.legs.filter(function(l){return !l.kickoff||l.kickoff>Date.now()});
+ var legs=lastSlip.legs.filter(function(l){return (!l.kickoff||l.kickoff>Date.now())&&l.odds<=1.50&&legP(l)>=0.70});
  if(comb(legs)<=2.3){
   return {html:"<p>This slip is already about 2 odds: <b>"+legs.length+" legs · "+comb(legs).toFixed(2)+" odds · estimated chance "+pct(estP(legs))+"</b>. Least risk still means no proven edge.</p>"+slipLines(legs)
    +acts([act("Remove riskiest leg","ask","remove riskiest leg"),act("Open Picks","go","picks")])}}
@@ -82,10 +82,10 @@ function makeTwoAnswer(){
  for(var i=0;i<sorted.length;i++){var l=sorted[i],k=String(l.eventId||l.home+"|"+l.away);
   if(seen[k])continue;seen[k]=1;out.push(l);if(comb(out)>=1.8)break}
  if(!out.length||comb(out)<1.5)
-  return {html:"<p>No honest ~2-odds version can be made from that slip — too many legs have started or lost their price. Nothing was invented.</p>"+acts([act("Open Code Converter","go","convert"),act("Today's codes","ask","today's codes")])};
+  return {html:"<p>No honest ~2-odds version can be made inside the least-risk band (no leg above 1.50 odds, every leg at least 70% estimated chance) — too many legs have started, lost their price, or sit outside the band. Widening is your explicit choice in Builder/Doctor. Nothing was invented.</p>"+acts([act("Open Code Converter","go","convert"),act("Today's codes","ask","today's codes")])};
  var removed=legs.filter(function(x){return out.indexOf(x)<0});
  lastSlip={target:2,code:null,legs:out.slice()};
- var h="<p>Made it about 2 odds from the strongest legs: <b>"+out.length+" legs · "+comb(out).toFixed(2)+" actual odds · estimated chance "+pct(estP(out))+"</b> (break-even "+pct(1/comb(out))+"). Removed "+removed.length+" weaker leg(s).</p>"
+ var h="<p>"+(comb(out)<1.8?"Undershoot, honestly: built "+comb(out).toFixed(2)+" instead of 2.00 rather than breach the least-risk band (no leg above 1.50 odds, every leg at least 70% estimated chance). Widen only in Builder/Doctor if you choose. ":"Made it about 2 odds inside the least-risk band (no leg above 1.50 odds, every leg at least 70% estimated chance): ")+"<b>"+out.length+" legs · "+comb(out).toFixed(2)+" actual odds · estimated chance "+pct(estP(out))+"</b> (break-even "+pct(1/comb(out))+"). Removed "+removed.length+" weaker leg(s).</p>"
   +slipLines(out)
   +"<p>No booking code yet for this changed slip — generate a real one in Slip Doctor or Code Converter. Never a fake code.</p>";
  return {html:h+acts([act("Copy ~2 odds slip","copy",slipCopyText("OddsVault ~2 odds cut",out)),
@@ -224,7 +224,7 @@ function answer(raw){
 var QUICK=["Today's codes","Safest pick","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
-"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
+"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:40px;height:40px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
 "#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
 "#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
 "#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 16px));max-height:min(560px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:none;overflow:hidden}"+
@@ -275,8 +275,8 @@ function init(){
  var lastY=window.scrollY||0,hideT=null;
  window.addEventListener("scroll",function(){var y=window.scrollY||0;
   if(!seenScroll){seenScroll=true;fab.style.visibility="hidden";lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},700);return}
-  if(panel.hidden&&y>lastY+8&&y>240)fab.style.visibility="hidden";
-  else if(y<lastY-8||y<=240)fab.style.visibility="visible";
+  if(panel.hidden&&y>lastY+4&&y>160)fab.style.visibility="hidden";
+  else if(y<lastY-8||y<=160)fab.style.visibility="visible";
   lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},900)},{passive:true});
  panel.querySelector("#ovh-close").addEventListener("click",close);
  panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;greeted=true;

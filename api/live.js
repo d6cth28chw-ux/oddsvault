@@ -42,7 +42,7 @@ const ESPN = {
 };
 const SPORTSCORE_SPORTS = { football: "football", basketball: "basketball", tennis: "tennis" };
 const mem = new Map();
-const VIRTUAL = /virtual|simulated|\bsrl\b|e-?soccer|e-?football|cyber/i;
+const VIRTUAL = /virtual|simulated|\bsrl\b|e-?soccer|e-?football|cyber|unique global|\bteam [a-z0-9]{6,}\b/i;
 
 function parseScore(s) {
   const m = String(s || "").match(/^(\d+)\s*[:\-]\s*(\d+)$/);
@@ -83,7 +83,7 @@ async function sportyLive(sport) {
         homeScore: hs, awayScore: as,
         minuteLabel: clock,
         status: st === 0 ? "Scheduled" : st === 2 ? "Suspended" : (st === 3 || st === 4) ? "Finished" : (e.matchStatus || "Live"),
-        period: e.period || e.matchStatus || null,
+        period: (e.matchStatus === "HT" || /half.?time/i.test(String(e.matchStatus))) ? null : (e.period || e.matchStatus || null),
         live: st === 1 || st === 2, finished: st === 3 || st === 4,
         source: "SportyBet live",
       });

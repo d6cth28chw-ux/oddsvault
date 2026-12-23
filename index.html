@@ -2660,4 +2660,4 @@ function ovRefreshData(){
   if(savedSub&&typeof Notification!=="undefined"&&Notification.permission==="granted")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub,prefs:alertPrefs()})}).then(function(r){return r.json()}).then(function(d){if(d.ok)lsSet("ov-push","on")}).catch(function(){});
  }catch(e){}
 })();
-</script><script src="/help-bot.js?v=20261223a" defer></script></body></html>
+</script><script src="/help-bot.js?v=20261223b" defer></script></body></html>

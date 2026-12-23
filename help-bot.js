@@ -129,9 +129,11 @@ function answer(raw){
 /* ---------- UI ---------- */
 var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Which bookie?","Notifications","Is 100 odds safe?"];
 var CSS=
-"#ovh-fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 18px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
-"#ovh-fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
-"#ovh-panel{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:81;max-width:440px;margin:0 auto;max-height:min(640px,calc(100dvh - 104px));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden}"+
+"html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
+"#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;min-width:52px;min-height:52px;padding:0 18px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}"+
+"#ovh-fab:focus-visible{outline:3px solid var(--amber,#f0b35e);outline-offset:2px}"+
+"#ovh-fab svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
+"#ovh-panel{position:fixed;left:auto;right:max(12px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 12px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:81;width:min(400px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 96px - env(safe-area-inset-bottom)));display:flex;flex-direction:column;background:var(--surface,#101827);color:var(--text,#f7fafd);border:1px solid var(--border,#22304d);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden}"+
 "#ovh-panel[hidden]{display:none}"+
 ".ovh-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#22304d)}"+
 ".ovh-head b{flex:1;font-size:16px}.ovh-head span{display:block;font-size:12px;font-weight:400;color:var(--dim,#b9c8e2)}"+
@@ -147,7 +149,7 @@ var CSS=
 ".ovh-act{min-height:44px;padding:0 14px;border:1px solid var(--border,#22304d);border-radius:999px;background:var(--surface,#101827);color:var(--accent-text,#7fb0ff);font:inherit;font-size:13px;font-weight:700;cursor:pointer}"+
 "#ovh-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px;border-top:1px solid var(--border,#22304d)}"+
 ".ovh-chip{min-height:44px;padding:6px 8px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:13px;font-weight:600;cursor:pointer}"+
-"#ovh-form{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border,#22304d)}"+
+"#ovh-form{display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--border,#22304d)}"+
 "#ovh-input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:16px}"+
 "#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:12px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;cursor:pointer}";
 function init(){

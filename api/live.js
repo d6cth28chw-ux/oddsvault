@@ -110,9 +110,9 @@ async function sportscoreLive(sport) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
         signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return;
+      if (!r.ok) continue;
       data = await r.json();
-    } catch { return; }
+    } catch { continue; }
     for (const m of data.matches || []) {
       if (!m.home || !m.away) continue;
       if (VIRTUAL.test([m.competition, m.country, m.home, m.away].join(" "))) continue;
@@ -144,7 +144,9 @@ async function espnLive(sport) {
   const scores = [];
   const seen = new Set();
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  await Promise.all(ESPN[sport].map(async ([feed, label]) => {
+  // Sequential on purpose: 6 parallel ESPN calls from one Vercel IP got
+  // throttled to zero results in prod (2026-12-23); sequential worked.
+  for (const [feed, label] of ESPN[sport]) {
     let data;
     try {
       // dates= pins soccer/basketball league feeds to today UTC; without
@@ -153,9 +155,9 @@ async function espnLive(sport) {
       const q = (sport === "football" || sport === "basketball") ? "?dates=" + today : "";
       const r = await fetch(feed + q, { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
         signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return;
+      if (!r.ok) continue;
       data = await r.json();
-    } catch { return; }
+    } catch { continue; }
     for (const ev of data.events || []) {
       const comps = ev.competitions || (ev.groupings || []).flatMap((g) => g.competitions || []);
       for (const comp of comps) {
@@ -191,7 +193,7 @@ async function espnLive(sport) {
         scores.push(n);
       }
     }
-  }));
+  }
   return scores;
 }
 

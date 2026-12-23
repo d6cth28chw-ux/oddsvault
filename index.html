@@ -197,6 +197,7 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .matchline>span:not(.vs),.fxcard .row>strong{flex:0 1 auto;min-width:min-content;max-width:100%;word-break:normal;overflow-wrap:break-word;hyphens:none}
 .featteam span{word-break:normal;hyphens:none}
 .trackrow strong,.cmptable td strong{word-break:normal;hyphens:none}
+.intelgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}@media(min-width:640px){.intelgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}.intelstat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:8px 10px}.intelstat b{display:block;font-size:17px}.intelstat span{font-size:12.5px;color:var(--muted);line-height:1.35;display:block}.gradebadge{display:inline-block;border:1px solid var(--accent);color:var(--accent-text);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;vertical-align:middle;margin-left:6px}
 /* Compact live/track rows (2026-12-22): compact live/track rows, no side border, smaller thumb/pills/headings */
 input[type=range]::-webkit-slider-thumb{width:22px;height:22px;border-width:2px;margin-top:-8px}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
@@ -3202,6 +3203,8 @@ function loadIntel(){if(ovIntelState!=="idle")return;ovIntelState="loading";
  .catch(function(){ovIntelState="error";if(S.tab==="intelligence")render(false)})}
 function intelLeagueName(code){if(!ovIntel)return code;var l=ovIntel.leagues.filter(function(x){return x[0]===code})[0];return l?l[1]+" "+l[2]:code}
 function intelPct(v){return v==null?"—":(Math.round(v*10)/10)+"%"}
+function intelGrade(g){return {A:"Grade A · most history",B:"Grade B · good history",C:"Grade C · less history",D:"Grade D · least history"}[g]||("Grade "+g)}
+function intelStat(v,label){return '<div class="intelstat"><b>'+v+'</b><span>'+label+'</span></div>'}
 function renderIntelLeagues(){var el=$("intel-leagues");if(!el||!ovIntel)return;
  var q=normQ((($("intel-q")||{}).value||"").trim()),f=ovIntelFilter;
  var list=ovIntel.leagues.filter(function(l){return !q||normQ(l[1]+" "+l[2]+" "+l[0]).indexOf(q)>=0});
@@ -3212,7 +3215,14 @@ function renderIntelLeagues(){var el=$("intel-leagues");if(!el||!ovIntel)return;
  else list=list.slice().sort(function(a,b){return (a[1]+a[2]).localeCompare(b[1]+b[2])});
  if(f!=="all"&&!q)list=list.slice(0,10);
  el.innerHTML=(list.length?list.map(function(l){
-  return '<div class="trackrow"><div class="grow"><strong>'+esc(l[1])+" "+esc(l[2])+'</strong><div class="dim small">'+l[3].toLocaleString("en-GB")+' matches · latest in history '+esc(l[4])+'</div><div class="small">Goals/match <strong>'+l[5].toFixed(2)+'</strong> · Over 1.5 '+intelPct(l[6])+' · Over 2.5 '+intelPct(l[7])+' · BTTS '+intelPct(l[8])+' · Draw '+intelPct(l[9])+' · Home win '+intelPct(l[10])+' · 0-0 '+intelPct(l[12])+'</div></div></div>'}).join("")
+  return '<div class="trackrow"><div class="grow"><strong>'+esc(l[1])+" "+esc(l[2])+'</strong><span class="gradebadge">'+intelGrade(l[15])+'</span><div class="dim small">'+l[3].toLocaleString("en-GB")+' past matches · latest '+esc(l[4])+'</div><div class="intelgrid">'
+  +intelStat(l[5].toFixed(2),"goals per match, on average")
+  +intelStat(intelPct(l[8]),"both teams scored (BTTS)")
+  +intelStat(intelPct(l[6]),"Over 1.5 — at least 2 goals")
+  +intelStat(intelPct(l[7]),"Over 2.5 — at least 3 goals")
+  +intelStat(intelPct(l[10]),"home team won")
+  +intelStat(intelPct(l[9]),"match ended in a draw")
+  +'</div></div></div>'}).join("")
   :'<p class="dim">No league matches that search. Try a country or league name.</p>')
   +'<p class="dim small">'+(f!=="all"&&!q?"Showing top 10 for this filter. Search to see any of the 45.":"Showing "+list.length+" of 45 leagues.")+' Past scoring rates describe the league, they do not predict the next match.</p>'}
 function setIntelFilter(f){ovIntelFilter=f;document.querySelectorAll("[data-intelf]").forEach(function(b){b.classList.toggle("on",b.dataset.intelf===f);b.setAttribute("aria-pressed",b.dataset.intelf===f)});renderIntelLeagues()}
@@ -3221,7 +3231,16 @@ function renderIntelTeams(){var el=$("intel-teams");if(!el||!ovIntel)return;
  if(q.length<2){el.innerHTML='<p class="dim">Type at least 2 letters. Example: Arsenal, Bayern, Enyimba. Form reads oldest to newest — the rightmost letter is the most recent match.</p>';return}
  var allHits=ovIntel.teams.filter(function(t){return normQ(t[0]).indexOf(q)>=0}).sort(function(a,b){return b[15].localeCompare(a[15])});var hits=allHits.slice(0,12);
  el.innerHTML=(hits.length?'<p class="dim small">Showing '+hits.length+' of '+allHits.length+' team profiles.</p>':"")+(hits.length?hits.map(function(t){
-  return '<div class="trackrow"><div class="grow"><strong>'+esc(t[0])+'</strong> <span class="dim small">'+esc(intelLeagueName(t[1]))+'</span> <div class="small">Form last 5 <strong>'+esc(t[8])+'</strong> · last 10 '+esc(t[9])+' · played '+t[2]+' (W'+t[3]+" D"+t[4]+" L"+t[5]+')</div><div class="dim small">Scores '+t[6].toFixed(2)+'/match · concedes '+t[7].toFixed(2)+' · BTTS '+intelPct(t[10])+' · Over 2.5 '+intelPct(t[11])+' · clean sheet '+intelPct(t[12])+' · home '+t[17].toFixed(2)+"-"+t[18].toFixed(2)+' · away '+t[19].toFixed(2)+"-"+t[20].toFixed(2)+' · last match in data '+esc(t[15])+'</div></div></div>'}).join("")
+  return '<div class="trackrow"><div class="grow"><strong>'+esc(t[0])+'</strong> <span class="dim small">'+esc(intelLeagueName(t[1]))+'</span><span class="gradebadge">'+intelGrade(t[16])+'</span>'
+  +'<div class="small">Last 5: <strong>'+esc(t[8])+'</strong> · Last 10: '+esc(t[9])+' <span class="dim">(W = won, D = draw, L = lost; rightmost is latest)</span></div>'
+  +'<div class="dim small">'+t[2]+' past matches (won '+t[3]+', drew '+t[4]+', lost '+t[5]+') · latest '+esc(t[15])+'</div><div class="intelgrid">'
+  +intelStat(t[6].toFixed(2),"goals scored per match")
+  +intelStat(t[7].toFixed(2),"goals conceded per match")
+  +intelStat(intelPct(t[10]),"both teams scored (BTTS)")
+  +intelStat(intelPct(t[11]),"Over 2.5 — at least 3 goals")
+  +intelStat(intelPct(t[12]),"clean sheet — conceded none")
+  +intelStat(t[17].toFixed(2)+"–"+t[18].toFixed(2),"at home: scored – conceded")
+  +'</div></div></div>'}).join("")
   :'<p class="dim">No team found for “'+esc(q)+'”. '+(function(){var seen={},sg=ovIntel.teams.map(function(t){return t[0]}).filter(function(n){if(seen[n])return false;seen[n]=1;return editDist(q,normQ(n))<=2}).slice(0,3);return sg.length?'Did you mean: <strong>'+sg.map(esc).join(", ")+'</strong>?':"Check the spelling, or try a shorter name."})()+'</p>')}
 function intelligence(){loadIntel();
  var d=ovIntel;
@@ -3229,7 +3248,9 @@ function intelligence(){loadIntel();
   hchip("45 leagues","teal")+hchip("79,406 matches","blue")+hchip("1,282 teams","violet")+hchip("Safest-first research","orange"));
  h+=helpBox("intelligence","Use this page to check a league or team before you trust any pick.",[
   "<strong>League history</strong> = 45 leagues and 79,406 matches behind the research.",
-  "<strong>League scoring</strong> = search, or tap High-scoring / Low-scoring / BTTS / Draws to rank leagues by past rates.",
+  "<strong>League scoring</strong> = search, or tap a filter to rank leagues by past scoring.",
+  "<strong>Grade A/B/C</strong> = how much history sits behind a profile. It is not how good a team is and not a winning chance.",
+  "<strong>BTTS</strong> = Both Teams To Score: both sides scored at least once.",
   "<strong>Team form</strong> = type a team for last 5/10 form and scoring rates, with the latest match date shown.",
   "<strong>How we research + when we skip</strong> = the safest bar every pick must clear. Skipping is a successful outcome."]);
  h+=countDefsHtml();h+='<section class="card">'+cardHead("chart","teal","League history","Sources: football-data.co.uk + OpenFootball CC0 for Africa · matches 17 Jan 2015 to 21 Dec 2026")+
@@ -3240,9 +3261,19 @@ function intelligence(){loadIntel();
   '<p class="dim"><strong>Africa leagues:</strong> Nigeria, Ghana, Egypt, Kenya, Morocco, Algeria and South Africa. A team that moved league has a profile in each league it played in.</p>'+
 
   (ovIntelState==="loading"?'<p class="dim">Loading league and team data…</p>':ovIntelState==="error"?'<p class="red">League and team data could not load right now. <button class="btn small" onclick="ovIntelState=\'idle\';loadIntel()">Retry</button></p>':"")+'</section>';
- h+='<section class="card">'+cardHead("football","green","League scoring profiles","Search a league, or rank by past scoring")+
+ h+='<section class="card">'+cardHead("book","blue","Read this first — plain English","What the grades and short words mean")+
+  '<p class="dim"><strong>Grade A, B, C (and D for some teams)</strong> tells you how much past history sits behind that league or team profile — how many matches we hold, how recent they are, and how complete the record is. <strong>Grade A</strong> = the most history. <strong>Grade B</strong> = good history, a little less. <strong>Grade C</strong> = less history, so read it with more care. <strong>Grade D</strong> (teams only) = the least history. A grade is <strong>not</strong> how good a team is, and it is <strong>not</strong> a chance of winning.</p>'+
+  '<div class="intelgrid">'
+  +intelStat("BTTS","Both Teams To Score — both sides scored at least once. 55% means it happened in about 55 of every 100 past matches.")
+  +intelStat("Over 1.5","At least 2 goals in the match, by either team.")
+  +intelStat("Over 2.5","At least 3 goals in the match, by either team.")
+  +intelStat("Goals per match","Average total goals. 2.80 means most matches finish around 2–3 goals.")
+  +intelStat("Clean sheet","The team conceded no goal in that match.")
+  +intelStat("W · D · L","Won, Drew, Lost. In form, the rightmost letter is the most recent match.")
+  +'</div><p class="dim small">Every percentage on this page describes past matches. It helps you compare leagues and teams — it does not promise the next result.</p></section>';
+ h+='<section class="card">'+cardHead("football","green","League scoring profiles","Each league in the same tidy layout — tap a filter to rank them")+
   searchWrap('<input type="search" id="intel-q" placeholder="Search league or country…" aria-label="Search leagues" oninput="renderIntelLeagues()">')+
-  '<div class="chips">'+[["all","All 45"],["high","High-scoring"],["low","Low-scoring"],["btts","Most BTTS"],["draw","Most draws"]].map(function(x){return '<button class="chip'+(ovIntelFilter===x[0]?" on":"")+'" data-intelf="'+x[0]+'" aria-pressed="'+(ovIntelFilter===x[0])+'" onclick="setIntelFilter(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+'</div>'+
+  '<div class="chips">'+[["all","All 45"],["high","High-scoring"],["low","Low-scoring"],["btts","Both teams score most"],["draw","Most draws"]].map(function(x){return '<button class="chip'+(ovIntelFilter===x[0]?" on":"")+'" data-intelf="'+x[0]+'" aria-pressed="'+(ovIntelFilter===x[0])+'" onclick="setIntelFilter(\''+x[0]+'\')">'+x[1]+"</button>"}).join("")+'</div>'+
   '<div id="intel-leagues">'+(d?"":'<p class="dim">Loading…</p>')+'</div></section>';
  h+='<section class="card">'+cardHead("search","orange","Team form lookup","1,282 teams · last 5 and last 10 league form")+
   searchWrap('<input type="search" id="intel-team" placeholder="Type a team name…" aria-label="Search teams" oninput="renderIntelTeams()">')+

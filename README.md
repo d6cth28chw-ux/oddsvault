@@ -64,7 +64,7 @@ the Home summary and Track Record entries. Each morning, together with the new `
    never pad with weak games). Use live odds at build time, not stale baked odds.
 2. Mint a real SportyBet code and MSport code per slip via `POST /api/code`, verify each
    SportyBet code reads back with the same leg count via `GET /api/read-code`.
-3. Set `result:"pending"` and today's date. Yesterday's picks stay in Track Record history.
+3. Set `result:"pending"` and today's date. Move yesterday's LADDER+SLIPS+rollover into YESTERDAY with full legData (see Daily Record schema) — yesterday stays visible one extra day, never cleared at midnight.
 4. Nightly settlement (02:00-03:00 WAT): settle every pending pick from verified scores,
    set `result:"won"` or `"lost"` plus `resultNote` naming the game that cut it, redeploy.
    Never delete or hide a losing pick — transparency is the product.
@@ -172,11 +172,27 @@ Never fake/inflate estimated chances.
   VAPID_SUBJECT, PUSH_ADMIN_SECRET, redeploy. Until then subscribe returns
   honest setup-needed and client retries saved subscription on load.
   iPhone: Add to Home Screen first, open from icon, tap Notify me.
-- Daily Record: Record page shows current day only (LADDER_DATE label),
-  clears next day for new predictions. Daily routine: archive settled day
-  internally (bet-log/learning ledger), clear display by publishing new
-  LADDER/LADDER_DATE/SLIPS, never display old clutter. Losers stay visible
-  for their day; internal history kept for calibration.
+- Daily Record (REBUILT 2026-12-23, owner rule): Record shows YESTERDAY +
+  TODAY together, yesterday first. Yesterday stays one full extra day so
+  users see results; NEVER clear Record at midnight / today-only (that hid
+  yesterday's codes before results could be seen — owner complaint
+  2026-12-23). Filters All/Yesterday/Today/Won/Lost/Pending with real
+  counts; stats (tracked/settled/pending/won/lost/hit rate) are derived
+  from leg statuses and follow the active filter; hit rate = won/(won+lost),
+  void excluded. Every slip expands to all legs with kickoff (WAT), backing,
+  published odds where verified, score and won/lost/pending/live/void tag;
+  a lost slip names its killing leg. Legs auto-settle in-browser from
+  /api/live final scores (exact eventId first, strict name+sport+kickoff
+  match second; markets the score cannot determine stay 'verifying', never
+  guessed). Nightly schema: YESTERDAY entries {title,code,kind,result,odds,
+  note,killing?,legData} and SLIPS entries carry legData; compact leg =
+  [eventId,home,away,league,market,sel,publishedOdds|null,kickoffMs,sport,
+  marketId,specifier,finalScore|null,settledState|null]. Bake verified
+  settled legs (finalScore+settled) nightly; move today's LADDER+SLIPS+
+  rollover into YESTERDAY with full legData; archive the day before that
+  internally (bet-log/ledger). Tests: node
+  ~/workspace/goals/mayorodds-website/hidden_files/record-test.js
+  (won/lost/pending/running/void/DNB/BTTS/basketball/unverifiable).
 
 ### Push setup status 2026-12-22 20:11 WAT
 VAPID keypair + PUSH_ADMIN_SECRET generated locally, stored only in
@@ -223,7 +239,7 @@ entered/daily-ready with x-push-secret.
 - **My Slips**: localStorage `ov-saved-slips` (max 50), save/delete/copy code/share slip image (Web Share files or PNG download), manual Auto/Entered/Cut/Pending + auto status from live scores.
 - **Compare 4 bookies**: SportyBet/MSport/Paripesa/22Bet per-leg + combined + ₦100 return + real codes for ladder/builder/my slip; partial failures shown per bookie, never substituted prices. Paripesa/22Bet capped at 40 legs, football-only, marketId-whitelisted (corners/cards/handicaps rejected, never mapped to goals).
 - **Install prompt** (beforeinstallprompt + iOS Add to Home Screen, dismiss remembered), **global search** (teams/leagues/markets/pages), **favourite teams/leagues + alerts** (push entered/daily only; price-drop alert local while app open), **first-visit onboarding** (3 steps, dismiss remembered).
-- No animations; logo still; Record today-only; notifications entered-only.
+- No animations; logo still; Record yesterday+today (see Daily Record above); notifications entered-only.
 
 ## Builder expanded markets + daily pool procedure (2026-12-22 late)
 

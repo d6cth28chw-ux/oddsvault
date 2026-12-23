@@ -278,4 +278,4 @@ pre-registered (66 published, 0 settled in ledger), 36 odds snapshots stored,
 engine refit (data to 21 Dec, current-season refresh bug fixed).
 
 ## PRIVACY
-Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples (e.g. what ₦100 returns) are fine. Public slip titles stay generic (e.g. "Long-odds slip").
+Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples use the site-wide default stake of ₦100 (Builder/Doctor/Tools defaults and "₦100 returns" potential-return displays) — a generic user default, never the owner's personal stake. Public slip titles stay generic (e.g. "Long-odds slip").

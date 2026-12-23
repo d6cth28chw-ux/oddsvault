@@ -51,17 +51,29 @@
   window.ovRefLink = function (medium) { return taggedUrl(SITE, medium || "ref"); };
   window.ovSource = function () { try { return JSON.parse(ss("ov-src") || "{}"); } catch (e) { return {}; } };
 
-  // 4) Aggregate event hook — no network unless owner configures an endpoint.
-  var queue = [];
-  window.ovTrack = function (event, props) {
-    var item = { e: String(event).slice(0, 48), p: props || {}, src: window.ovSource(), t: Date.now() };
+  // 4) Aggregate tool-usage counts (owner approved 2026-12-23): sends ONLY an
+  // allowlisted event name to our own /api/usage. No props, codes, search text,
+  // identity, cookies or timestamps leave the device; server stores daily totals.
+  var queue = [], lastSent = {};
+  window.ovTrack = function (event) {
+    var name = String(event).slice(0, 48), now = Date.now();
+    if (lastSent[name] && now - lastSent[name] < 1000) return null; // de-dupe double taps/renders
+    lastSent[name] = now;
+    var item = { e: name };
     queue.push(item); if (queue.length > 50) queue.shift();
-    if (window.OV_ANALYTICS_ENDPOINT && navigator.sendBeacon) {
-      try { navigator.sendBeacon(window.OV_ANALYTICS_ENDPOINT, JSON.stringify(item)); } catch (e) {}
-    }
+    try {
+      var body = JSON.stringify(item);
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/usage", new Blob([body], { type: "application/json" }))) return item;
+      fetch("/api/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) {}
     return item;
   };
   window.ovEvents = function () { return queue.slice(); };
+
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+    if (a) window.ovTrack("load_bookie"); // count only; destination URL never sent/stored
+  }, true);
 
   // 5) Optional free cookieless analytics (Cloudflare Web Analytics).
   if (window.OV_CF_BEACON_TOKEN) {

@@ -330,9 +330,9 @@ function init(){
      else done("<p>Live code reader unreachable right now for <b class=\"ovh-mono\">"+esc(code)+"</b>. Try again shortly, or paste it in Code Converter. Nothing was guessed.</p>"
        +acts([act("Open Code Converter","go","convert")]))})}
   tryBookie("sportybet","msport")}
- function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");var a=answer(q);var node=add(a.html,"bot");
+ function ask(q){try{if(window.ovTrack)ovTrack("help_ask")}catch(e){}hideQuick();add("<p>"+esc(q)+"</p>","user");var a=answer(q);var node=add(a.html,"bot");
   if(a.codeCheck&&typeof fetch==="function")checkCodeLive(a.codeCheck,node)}
- function open(){panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
+ function open(){try{if(window.ovTrack)ovTrack("help_open")}catch(e){}panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
   if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault moderator. Ask for today's codes, paste a code to check or convert, or tap a question below. Nothing here is sure — I will always show the honest chance.</p>","bot")}
   input.focus()}
  function close(){panel.hidden=true;fab.style.visibility="visible";fab.setAttribute("aria-expanded","false");fab.focus()}

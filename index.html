@@ -62,7 +62,7 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .bigodds{font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:800;line-height:1.1}
 .amber{color:var(--amber);font-weight:700}.red{color:var(--red);font-weight:700}
 ul{margin:8px 0;padding-left:20px}li{margin:5px 0}
-.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:12px 0}
+.recordstats{grid-template-columns:repeat(2,1fr)!important}@media(min-width:640px){.recordstats{grid-template-columns:repeat(3,1fr)!important}}.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:12px 0}
 .stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px}.stat b{font-size:17px;display:block;font-family:"Bricolage Grotesque",sans-serif}
 .ctabar{width:100%;background:var(--accent);color:var(--on-accent);border-radius:14px;padding:14px 16px;font-weight:800;font-size:15px;line-height:1.4;text-align:left;margin:0 0 16px}
 .nav{position:fixed;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--nav);border-top:1px solid var(--border);box-shadow:0 -6px 24px rgba(0,0,0,.18);z-index:50}
@@ -722,7 +722,7 @@ function renderShell(){
   mTile("compare","c-green","Compare 4 bookies","SportyBet · MSport<br>Paripesa · 22Bet",null,"compare4Go('ladder',2)")+
   mTile("tools","c-violet","Tools","Calculators — chance, value, returns")+
   mTile("doctor","c-pink","Slip Doctor","Check a slip before you stake")+
-  mTile("record","c-amber","Track record","Today only · wins and losses shown")+
+  mTile("record","c-amber","Track record","Yesterday + today · wins and losses shown")+
   '</div><p class="dim small" style="margin:14px 0 0">Free for friends — no paywall, no locks. Research and probability maths, never a guarantee. 18+, bet only what you can afford to lose.</p></section>':"";}
  $("menubtn").setAttribute("aria-expanded",S.menu?"true":"false");
  var icons={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -1446,7 +1446,7 @@ function picks(){
  h+='<div class="laddergrid">'+LADDER.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+p.target+' odds</b><span>'+riskTier(p.target)[0]+'<br>'+fmtO(legs.length?combined(legs):(p.combined||1))+' combined · '+pct(legs.length?estProb(legs):slipEst(p.legs.length,p.combined||1))+' chance</span></button>'}).join("")+'</div>';
  h+=LADDER.map(ladderCard).join("");
  h+=mySlipBar();
- h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>See our results →</h3><p class="dim" style="margin:0">Today\'s picks, won or cut, stay on Track Record for their day. Judge us there.</p></button>';
+ h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>See our results →</h3><p class="dim" style="margin:0">Yesterday\'s results and today\'s picks, won or cut, stay on Track Record. Judge us there.</p></button>';
  return h}
 function ladderSummary(){
  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">Today\'s picks — 1.5 to 100 odds</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
@@ -1480,7 +1480,7 @@ function bankers(){
  h+='</section>';
  h+=mySlipBar();
  h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'picks\')"><h3>Want it ready-made? →</h3><p class="dim" style="margin:0">Today\'s picks: start with the 1.5 or 2 odds pick, our safest choices. 30, 50 and 100 odds are high-risk lottery slips, not recommended for protecting money.</p></button>';
- h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>Track record →</h3><p class="dim" style="margin:0">Today\'s published picks, won or cut, stay visible for their day — then archived internally. No invented accuracy.</p></button>';
+ h+='<button class="card" style="width:100%;text-align:left" onclick="go(\'record\')"><h3>Track record →</h3><p class="dim" style="margin:0">Yesterday\'s results stay one extra day; today\'s picks stay visible won or cut. No invented accuracy.</p></button>';
  return h}
 function auditCode(raw){
  var code=String(raw||"").trim().toUpperCase();if(!code)return null;
@@ -1765,32 +1765,46 @@ function record(){
  var slipEntries=SLIPS.map(function(s){return{title:s.title,date:LADDER_DATE,legs:s.legs,odds:s.odds,code:s.code,result:s.result||"pending",note:s.resultNote||""}});
  var entries=ladderEntries.concat(slipEntries);
  entries.forEach(function(e){e.est=slipEst(e.legs,e.odds);e.be=e.odds>1?1/e.odds:0});
- var settled=entries.filter(function(e){return e.result==="won"||e.result==="lost"});
- var won=settled.filter(function(e){return e.result==="won"}).length;
- var avgEst=settled.length?settled.reduce(function(a,e){return a+e.est},0)/settled.length:0;
- var avgBe=settled.length?settled.reduce(function(a,e){return a+e.be},0)/settled.length:0;
- var h=staleBanner()+secHead("chart","teal","Track record","Track Record — "+LADDER_DATE,"Today's picks ("+LADDER_DATE+") plus yesterday's results below, settled in the open — entered or cut. Yesterday stays one extra day so you can see the outcome, then it is archived internally for learning.",hchip(entries.length+" picks tracked","teal")+hchip((entries.length-settled.length)+" pending","amber")+hchip(settled.length+" settled","blue")+hchip(won+" won","green"));
- h+=helpBox("record","Track Record shows today\'s published slips and what happened. Losers stay visible for their day; past days are archived internally.",[
-  "<strong>Pending</strong> = games not finished yet. <strong>Won</strong> = every game landed. <strong>Lost (cut)</strong> = at least one game failed.",
+ /* Stats count YESTERDAY + TODAY together, so a settled result never vanishes at midnight. */
+ var ySettled=YESTERDAY.filter(function(e){return e.result==="won"||e.result==="lost"});
+ var tSettled=entries.filter(function(e){return e.result==="won"||e.result==="lost"});
+ var settledCount=ySettled.length+tSettled.length;
+ var won=YESTERDAY.concat(entries).filter(function(e){return e.result==="won"}).length;
+ var lost=YESTERDAY.concat(entries).filter(function(e){return e.result==="lost"}).length;
+ var tracked=YESTERDAY.length+entries.length;
+ var pendingCount=tracked-settledCount;
+ var hitRate=settledCount?Math.round(won/settledCount*100)+"%":"—";
+ var h=staleBanner()+secHead("chart","teal","Track record","Track Record — yesterday + today","Yesterday's results first ("+YESTERDAY_DATE+"), then today's picks ("+LADDER_DATE+"). Settled in the open — entered or cut, nothing hidden.",hchip(tracked+" tracked (yday+today)","teal")+hchip(settledCount+" settled","blue")+hchip(won+" won","green")+hchip(lost+" lost","red")+hchip(hitRate+" hit rate","violet"));
+ /* YESTERDAY AT THE TOP — visible first, not buried at the bottom. */
+ h+='<section class="card">'+cardHead("chart","amber","Yesterday\'s results — "+YESTERDAY_DATE,"Rollover already settled lost (cut). Yesterday\'s ladder slips still say pending because their games kick off 23-28 Dec — no leg had played yet. Owner slips are still running, no leg lost at last check.")+YESTERDAY.map(function(e){return '<div class="legrow compact"><div class="grow"><strong>'+esc(e.title)+'</strong><div class="pickmeta dim">'+esc(e.note)+'</div></div><span class="tag resulttag '+esc(e.result)+'">'+esc(e.result==="lost"?"lost (cut)":e.result)+'</span><strong>'+esc(e.code)+'</strong></div>'}).join("")+"</section>";
+ /* Symmetric 6-tile stats: 2 columns on phone, 3 on wider screens — no orphan tile. */
+ h+='<div class="statgrid recordstats">'
+  +'<div class="stat"><span class="dim small">Tracked (yday + today)</span><b>'+tracked+'</b></div>'
+  +'<div class="stat"><span class="dim small">Settled</span><b>'+settledCount+'</b></div>'
+  +'<div class="stat"><span class="dim small">Pending / running</span><b>'+pendingCount+'</b></div>'
+  +'<div class="stat"><span class="dim small">Won</span><b>'+won+'</b></div>'
+  +'<div class="stat"><span class="dim small">Lost (cut)</span><b>'+lost+'</b></div>'
+  +'<div class="stat"><span class="dim small">Hit rate</span><b>'+hitRate+'</b></div></div>';
+ h+='<p class="dim small" style="margin:2px 0 12px">Hit rate = won ÷ settled ('+won+' ÷ '+settledCount+'). Pending and running slips are not counted until they finish: yesterday\'s ladder games are still in the future (23-28 Dec), the owner slips are still running, and today\'s picks have not played yet. One settled slip is a tiny sample — it proves nothing yet.</p>';
+ h+=helpBox("record","Track Record shows yesterday\'s results first, then today\'s published slips. Losers stay visible — nothing is quietly cleared.",[
+  "<strong>Why yesterday disappeared this morning:</strong> our old rule was <strong>today-only</strong> — at midnight the Record cleared for the new day, so yesterday\'s codes and results vanished before you could see them. That rule is changed: <strong>yesterday now stays one extra day</strong> at the top of this page, then it is archived internally for learning.",
+  "<strong>Pending</strong> = games not finished yet (yesterday\'s ladder legs kick off 23-28 Dec). <strong>Running</strong> = some legs played and won, the rest still to come. <strong>Won</strong> = every game landed. <strong>Lost (cut)</strong> = at least one game failed — yesterday\'s rollover is the settled example above.",
+  "<strong>Stats count yesterday + today together</strong>, so settled, won, lost and hit rate stay real across midnight instead of resetting to zero.",
   "Results are posted after the games finish, from the real scores — never invented.",
-  "<strong>Daily page:</strong> this Record shows today only. Next day it clears for new predictions; settled days are archived in our internal learning ledger (bet-log) for model improvement.",
-  "<strong>How we learn:</strong> when a pick cuts, we check which game killed it, whether our risk score warned us, and whether that league or bet type keeps failing. Then we tighten the next day's picks.",
+  "<strong>How we learn:</strong> when a pick cuts, we check which game killed it, whether our risk score warned us, and whether that league or bet type keeps failing. Then we tighten the next day\'s picks.",
   "Judge us over many days, not by one big win or one bad day."]);
- h+='<section class="card">'+cardHead("shield","green","Transparency — how to judge these numbers","Losers stay visible for their day. Nothing edited after kickoff.")+'<ul>'+
-  '<li><strong>Sample size:</strong> '+settled.length+' settled pick'+(settled.length===1?'':'s')+' so far. Small samples prove nothing — judge over 100+ settled picks, not one win.</li>'+
-  '<li><strong>Estimated vs actual:</strong> '+(settled.length?('our settled picks averaged <b>'+pct(avgEst)+'</b> estimated chance, needed <b>'+pct(avgBe)+'</b> to break even, and actually won <b>'+pct(won/settled.length)+'</b> of the time.'):'no settled picks yet, so there is no estimated-vs-actual to show. We will not invent one.')+'</li>'+
-  '<li><strong>Break-even</strong> on every pick below = the chance its odds needed. We only claim possible value if our estimate beats break-even by a 10% safety margin.</li>'+
-  '<li><strong>Losers stay for the day.</strong> Every pick published today stays here today, won or cut — nothing edited after kickoff. Tomorrow the page clears for the new day and today is archived internally for learning.</li>'+
-  '<li><strong>Learning loop:</strong> each cut names the game that killed it; we track failing leagues/bet types and compare estimated vs actual, then tighten the next day.</li>'+
-  '<li><strong>Selectivity:</strong> sometimes the best pick is no bet. Fewer, stronger picks beat forcing a slip every day.</li></ul></section>';
- h+='<section class="card">'+cardHead("percent","violet","Calibration — are our percents honest?","Estimated chance checked against what really landed.")+(ovCalib?('<p class="dim">Pre-registered ledger: <b>'+(+ovCalib.published||0)+'</b> published picks logged before kickoff, <b>'+(+ovCalib.settled||0)+'</b> settled. Hit rate and Brier use <b>settled picks as the denominator</b> ('+(+ovCalib.settled||0)+'), not published ('+(+ovCalib.published||0)+') — pending picks are excluded until they settle, so early numbers move a lot. '+(ovCalib.claim_allowed?'':'<b>Sample too small for any performance claim</b> (need 1,000+ settled legs) — we show the count, not a boast.')+(ovCalib.settled?(' Brier '+ovCalib.brier+' · hit rate '+Math.round(ovCalib.hit_rate*100)+'% vs avg predicted '+Math.round(ovCalib.avg_model_p*100)+'%'+(ovCalib.clv_mean_log!=null?' · CLV '+ovCalib.clv_mean_log:'')+'.'):' Settlement + calibration buckets + CLV update nightly.')+'</p><p class="dim small">Historical walk-forward backtest (23,707 matches, 12 leagues): closing market beat our statistical model on log-loss in every league, so published chance is a 30% model + 70% market blend. No proven edge claimed.</p>'):'<p class="dim">Loading calibration ledger…</p>')+'</section>';
- h+='<div class="statgrid"><div class="stat"><span class="dim small">Picks tracked</span><b>'+entries.length+'</b></div><div class="stat"><span class="dim small">Settled</span><b>'+settled.length+'</b></div><div class="stat"><span class="dim small">Pending</span><b>'+(entries.length-settled.length)+'</b></div><div class="stat"><span class="dim small">Won</span><b>'+(settled.length?won:"—")+'</b></div><div class="stat"><span class="dim small">Hit rate</span><b>'+(settled.length?Math.round(won/settled.length*100)+"%":"—")+'</b></div></div>';
- if(!settled.length)h+='<section class="card"><div class="emptybox">'+ovIcon("chart","teal")+'<h3>No settled picks yet</h3><p class="dim">Today\'s picks are still to play, so there is no result to post yet. Wins stay blank until results are real — a track record with invented numbers is marketing, not maths.</p></div></section>';
- h+='<section class="card">'+cardHead("book","orange","How we learn from a cut","Every cut teaches the model something for tomorrow.")+'<ul><li>We name the game that killed the slip and check its risk score — did we warn about it?</li><li>We track which leagues and bet types keep cutting, and stop trusting them.</li><li>We compare our estimated chance with what really landed, so the percent gets more honest over time.</li><li>Losing picks stay on this page for their whole day, then are archived internally for learning — never quietly edited away on the day.</li></ul></section>';
  h+='<section class="card">'+cardHead("target","blue","All published picks — "+LADDER_DATE,entries.length+" picks, posted before kickoff.")+entries.map(function(e){
    return '<div class="legrow compact"><div class="grow"><strong>'+esc(e.title)+'</strong><div class="pickmeta dim">'+esc(e.date)+' · '+e.legs+' games · '+fmtO(e.odds)+' odds · est. '+pct(e.est)+' · '+beShort(e.odds,e.est)+(e.note?' · '+esc(e.note):'')+'</div></div><span class="tag resulttag '+esc(e.result)+'">'+esc(e.result==="lost"?"lost (cut)":e.result)+'</span><strong>'+esc(e.code)+'</strong></div>'}).join("")+"</section>";
- h+='<section class="card">'+cardHead("chart","amber","Yesterday\'s results — "+YESTERDAY_DATE,"Why yesterday still says pending: those slips were published 22 Dec but their games kick off 23-28 Dec, so no leg had played yet. Rollover already settled lost. Owner slips still running.")+YESTERDAY.map(function(e){return '<div class="legrow compact"><div class="grow"><strong>'+esc(e.title)+'</strong><div class="pickmeta dim">'+esc(e.note)+'</div></div><span class="tag resulttag '+esc(e.result)+'">'+esc(e.result==="lost"?"lost (cut)":e.result)+'</span><strong>'+esc(e.code)+'</strong></div>'}).join("")+"</section>";
+ h+='<section class="card">'+cardHead("shield","green","Transparency — how to judge these numbers","Losers stay visible. Nothing edited after kickoff.")+'<ul>'
+  +'<li><strong>Sample size:</strong> '+settledCount+' settled slip'+(settledCount===1?'':'s')+' so far ('+won+' won, '+lost+' lost). Small samples prove nothing — judge over 100+ settled picks, not one result.</li>'
+  +'<li><strong>Break-even</strong> on every pick = the chance its odds needed. We only claim possible value if our estimate beats break-even by a 10% safety margin.</li>'
+  +'<li><strong>Yesterday stays one extra day.</strong> The old today-only rule cleared results at midnight; now yesterday\'s results stay at the top of this page for a full extra day, then are archived internally for learning.</li>'
+  +'<li><strong>Learning loop:</strong> each cut names the game that killed it; we track failing leagues/bet types and compare estimated vs actual, then tighten the next day.</li>'
+  +'<li><strong>Selectivity:</strong> sometimes the best pick is no bet. Fewer, stronger picks beat forcing a slip every day.</li></ul></section>';
+ h+='<section class="card">'+cardHead("percent","violet","Calibration — are our percents honest?","Estimated chance checked against what really landed.")+(ovCalib?('<p class="dim">Pre-registered ledger: <b>'+(+ovCalib.published||0)+'</b> published picks logged before kickoff, <b>'+(+ovCalib.settled||0)+'</b> settled in the ledger. Hit rate and Brier use <b>settled picks as the denominator</b>, not published — pending picks are excluded until they settle, so early numbers move a lot. '+(ovCalib.claim_allowed?'':'<b>Sample too small for any performance claim</b> (need 1,000+ settled legs) — we show the count, not a boast.')+(ovCalib.settled?(' Brier '+ovCalib.brier+' · hit rate '+Math.round(ovCalib.hit_rate*100)+'% vs avg predicted '+Math.round(ovCalib.avg_model_p*100)+'%'+(ovCalib.clv_mean_log!=null?' · CLV '+ovCalib.clv_mean_log:'')+'.'):' Settlement + calibration buckets + CLV update nightly.')+'</p><p class="dim small">Historical walk-forward backtest (23,707 matches, 12 leagues): closing market beat our statistical model on log-loss in every league, so published chance is a 30% model + 70% market blend. No proven edge claimed.</p>'):'<p class="dim">Loading calibration ledger…</p>')+'</section>';
+ h+='<section class="card">'+cardHead("book","orange","How we learn from a cut","Every cut teaches the model something for tomorrow.")+'<ul><li>We name the game that killed the slip and check its risk score — did we warn about it?</li><li>We track which leagues and bet types keep cutting, and stop trusting them.</li><li>We compare our estimated chance with what really landed, so the percent gets more honest over time.</li><li>Losing picks stay visible — yesterday\'s results stay at the top of this page one extra day, then are archived internally for learning, never quietly edited away.</li></ul></section>';
  return h}
+
 function guide(){
  var secs=[
  ["start","1. Start here - the simple idea","OddsVault researches games, shows the honest chance of each slip, and gives you a real booking code to copy into your bookie. Free, no sign-up.","See today\'s picks","picks",
@@ -1805,7 +1819,7 @@ function guide(){
    "<strong>Bookmaker margin:</strong> odds are priced so the bookie keeps a cut on every game. That is why our estimate sits below break-even on most slips, and why long accumulators lose so often."]],
  ["pick","3. Today's picks - 1.5 to 100 odds","Today\'s daily researched picks: one slip each for 1.5, 2, 5, 10, 20, 30, 50 and 100 odds. Smaller odds = higher chance. Read chance first, payout second.","See today\'s slips","home",
   ["<strong>1.5 and 2 odds = safest, recommended.</strong> 5 = safe. 10 = balanced. 20 = risky. <strong>30, 50 and 100 = high risk / lottery</strong>, not recommended for protecting money.",
-   "<strong>Results:</strong> after the games we post won or cut on Picks and Track Record. Losers stay visible for their day, then are archived internally for learning.",
+   "<strong>Results:</strong> after the games we post won or cut on Picks and Track Record. Losers stay visible — yesterday stays one extra day, then archived internally for learning.",
    "<strong>Rollover</strong> = one researched ticket a day, winnings roll to the next day.","<strong>Long-odds slips</strong> (35+ games, 10,000+ odds) are lottery tickets: tiny chance, huge payout.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick. Sometimes the best pick is no bet - quality over quantity."]],
  ["code","4. Copy the code, paste in your bookie","SportyBet, MSport, Paripesa and 22Bet carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
   ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Paripesa and 22Bet slips generate a real verified code. Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> with search terms and steps. Never a fake code."]],
@@ -1823,7 +1837,7 @@ function guide(){
  ["tools","10. Tools - calculators","Simple maths tools. Type numbers, answers update at once.","Open tools","tools",
   ["<strong>Fair chance</strong> removes bookmaker margin. <strong>Is this price worth it?</strong> checks value.","<strong>Accumulator chance, Returns, Odds converter</strong> for everyday slip maths.","<strong>Lock in a result, Split stake, How much to stake (Kelly)</strong> for stake sizing.","<strong>Rollover simulator</strong> shows the ladder if every day won - real runs usually stop early."]],
  ["record","11. Track record - our results","Every published slip, settled in the open. Losers visible for their day, archived internally after. No invented accuracy.","See track record","record",
-  ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. All three stay posted for their day; past days are archived internally.",
+  ["Pending = not finished. Won = every game landed. Lost (cut) = a game failed. Yesterday stays posted one extra day; older days are archived internally.",
    "When a pick cuts, we study the game that killed it and tighten the next day.","Wins stay blank until results are real.","Chance check compares our estimated chance with what landed.","Judge over many slips, never one big win."]],
  ["bookie","12. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
   ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>Paripesa, 22Bet:</strong> real booking code generated and verified on the slip. <strong>1xBet, Bet9ja, BetKing, Betway, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip with per-game search terms and steps."]],
@@ -2118,7 +2132,7 @@ function renderSearchResults(){
  var q=normQ((S.searchQ||"").trim());
  if(q.length<2){el.innerHTML='<section class="card">'+cardHead("search","orange","Try a team or league","Tap an example, or type your own above.")+'<p class="dim">Examples: Arsenal, Premier League, Over 2.5, darts, safest, live, my slips.</p><div class="chips">'+
   ["Arsenal","Premier League","Over 2.5","Safest","Live","My Slips"].map(function(x){return '<button class="chip" onclick="S.searchQ='+jsq(x)+';var i=document.getElementById(\'gq\');if(i)i.value='+jsq(x)+';renderSearchResults()">'+x+"</button>"}).join("")+"</div></section>";return}
- var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Safest picks"],["doctor","Slip Doctor"],["tools","Tools — compare bookies and calculators"],["record","Track Record — today only"],["guide","Guide — how to use OddsVault"]];
+ var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Safest picks"],["doctor","Slip Doctor"],["tools","Tools — compare bookies and calculators"],["record","Track Record — yesterday + today"],["guide","Guide — how to use OddsVault"]];
  var pageHits=pages.filter(function(p){return normQ(p[1]).indexOf(q)>=0});
  var poolHits=POOL.filter(function(l){return normQ(l.home+" "+l.away+" "+l.league+" "+l.market+" "+backingText(l)).indexOf(q)>=0}).slice(0,20);
  var fixHits=[];

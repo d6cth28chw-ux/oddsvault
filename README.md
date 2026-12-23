@@ -247,7 +247,7 @@ Clean Sheet, Win Either Half. Same safest-first bars as Matches predictions
 (result 75%+, double chance 85%+, other markets 82%+, DNB unconditional win
 75%+ with refund shown), estimated chance = devigged price, trust/risk from
 that estimate, one pick per match, integer-total (push) lines excluded.
-Corners/cards/handicaps/halves/player/exact markets are never Builder picks.
+Corners/cards/player/exact markets are never Builder picks. Asian handicap (.5), result+goals combos and basketball handicap ARE Builder/ladder families under the mixed-market rule (below).
 
 Code reliability (verified live 2026-12-22): SportyBet + MSport mint every
 market above (goals+BTTS and DNB test codes minted/read back). Paripesa +
@@ -279,3 +279,28 @@ engine refit (data to 21 Dec, current-season refresh bug fixed).
 
 ## PRIVACY
 Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples use the site-wide default stake of ₦100 (Builder/Doctor/Tools defaults and "₦100 returns" potential-return displays) — a generic user default, never the owner's personal stake. Public slip titles stay generic (e.g. "Long-odds slip").
+
+
+## Mixed-market safest slips + Builder (owner 2026-12-23)
+Standing rule (master prompt section 25): every slip combines different
+markets chosen safest per match; scan many SportyBet markets (1X2, Double
+Chance, Over/Under alt lines, BTTS, team totals, clean sheet, Asian handicap
+.5, result+goals combos, winner/totals/handicap other sports; DNB only
+unconditional). Corners/cards/player/correct-score/first-scorer/exact-margin
+never public. Optimize TRUE slip chance (product of Shin-devigged leg
+chances) at target odds: margin compounds per leg, fewer mid-odds legs often
+beat many tiny-odds legs. Leg floors scale with target (1.5/2 ~70%+, 5 ~62%+,
+10 ~58%+, 20 ~55%+, 30 ~53%+, 50 ~52%+, 100 ~50%+). 100 odds can never be
+safe (break-even 1%); 30/50/100 stay lottery-labelled. Builder Safest =
+same mixedOptimize() in index.html. Record settles AH/combo/basketball
+handicap from final scores.
+Rebuilt Wed 23 Dec ladder (SportyBet codes minted+read-back; MSport only
+where it carries the markets, else copy-slip — never fake):
+- 1.5 odds UEFW92 (2 legs, 1.4 combined, est 68.76% vs old 64.3% SDAWEV)
+- 2.0 odds PKVF14 (2 legs, 1.89 combined, est 50.67% vs old 44.5% HFE4B7)
+- 5.0 odds V8LWWR (5 legs, 4.8 combined, est 18.12% vs old 13.3% YEHHDQ)
+- 10.0 odds N7Z3ZT (6 legs, 9.71 combined, est 8.21% vs old 5.2% G9F9RX)
+- 20.0 odds X16L4N (8 legs, 19.29 combined, est 3.76% vs old 2.0% G5SG9E)
+- 30.0 odds X6313Q (9 legs, 29.98 combined, est 2.34% vs old 1.2% ZV8X48)
+- 50.0 odds S12V5V (10 legs, 48.78 combined, est 1.34% vs old 0.63% X62Z7C)
+- 100.0 odds QE0F4P (11 legs, 92.76 combined, est 0.61% vs old 0.25% M26SZK)

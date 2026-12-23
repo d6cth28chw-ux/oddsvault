@@ -6,6 +6,13 @@
 // CDN-cached per URL so visitors do not hammer SportyBet. Honest partial/errors:
 // if some upstream pages fail after retries we say so (partial:true) instead of
 // silently pretending coverage is complete. Never fabricates fixtures/odds.
+// Multi-source coverage fallback (owner 2026-12-23): if SportyBet fails
+// entirely, Matches (not Builder) falls back to SportScore free API +
+// ESPN public scoreboard for match coverage only — markets:[] , no odds
+// invented, coverageOnly:true so UI cannot add them to a slip. Builder
+// (lite) still errors honestly; researched pool is its fallback. MSport
+// has no fixtures route (404 verified 2026-12-23), so it cannot back up
+// odds; SofaScore/Flashscore/LiveScore/Sky have no legal free data route.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet } = require("./_lib/bookie");
 
 const WAT = 60 * 60 * 1000;
@@ -78,7 +85,8 @@ function collectEvents(data) {
   return list;
 }
 
-function mapFixture(e, sport) {
+const BUILDER_MARKETS = new Set(["1","10","11","16","18","19","20","29","31","32","37","50","51","186","189","219","223"]);
+function mapFixture(e, sport, lite) {
   const cat = e.sport && e.sport.category;
   const all = (e.markets || []).filter(
     (m, i, arr) => arr.findIndex((x) => String(x.id) === String(m.id) && (x.specifier ?? null) === (m.specifier ?? null)) === i
@@ -89,7 +97,8 @@ function mapFixture(e, sport) {
   const order = { "1": 0, "219": 0, "186": 0, "10": 1, "11": 2, "18": 3, "189": 3, "29": 4, "19": 5, "20": 6 };
   const perId = {};
   const picked = all
-    .filter((m) => (m.outcomes || []).some((o) => o.isActive !== 0 && Number(o.odds) > 1))
+    .filter((m) => !lite || BUILDER_MARKETS.has(String(m.id)))
+    .filter((m) => (m.outcomes || []).some((o) => o.isActive !== 0 && Number(o.odds) > 1 && (!lite || (Number(o.odds) >= 1.08 && Number(o.odds) <= 2.60))))
     .sort((a, b) => (order[String(a.id)] ?? 50) - (order[String(b.id)] ?? 50) ||
       String(a.desc).localeCompare(String(b.desc)) ||
       String(a.specifier || "").localeCompare(String(b.specifier || ""), undefined, { numeric: true }))
@@ -114,6 +123,94 @@ function mapFixture(e, sport) {
   };
 }
 
+
+// ---- coverage-only fallback: SportScore + ESPN (no odds) -----------------
+const SS_SPORTS = { football: "football", basketball: "basketball", tennis: "tennis" };
+const ESPN_FEEDS = {
+  football: [["soccer/all", "Football"], ["soccer/ksa.1", "Saudi Pro League"],
+    ["soccer/gre.1", "Greek Super League"], ["soccer/tur.1", "Turkish Super Lig"],
+    ["soccer/nga.1", "Nigerian Professional League"]],
+  basketball: [["basketball/nba", "NBA"], ["basketball/mens-college-basketball", "NCAA Men"],
+    ["basketball/wnba", "WNBA"]],
+  tennis: [["tennis/all", "Tennis"]],
+  hockey: [["hockey/nhl", "NHL"]],
+};
+async function coverageFallback(sport, fromKey, toKey, now) {
+  const startKey = fromKey || watDayKey(now);
+  const days = [];
+  for (let i = 0; i < 3; i++) {
+    const k = watDayKey(watDayStartMs(startKey) + i * 864e5);
+    if (toKey && k > toKey) break;
+    days.push(k);
+  }
+  const out = [], used = [];
+  const jobs = [];
+  if (SS_SPORTS[sport]) for (const d of days) jobs.push((async () => {
+    const r = await fetch("https://sportscore.com/api/v1/fixtures/?sport=" + SS_SPORTS[sport] +
+      "&date=" + d + "&status=upcoming&src=oddsvaultng.vercel.app",
+      { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+        signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    const data = await r.json();
+    for (const m of data.matches || []) {
+      if (!m.home || !m.away) continue;
+      out.push({ sport, eventId: "coverage:sportscore:" + (m.url || m.home + "|" + m.away + "|" + m.time),
+        home: m.home, away: m.away, league: m.competition || null, country: m.country || null,
+        kickoff: Date.parse(m.time) || null, markets: [], coverageOnly: true, source: "SportScore" });
+    }
+    if ((data.matches || []).length) used.push("SportScore");
+  })().catch(() => {}));
+  for (const [feed, label] of ESPN_FEEDS[sport] || []) for (const d of days) jobs.push((async () => {
+    const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/" + feed +
+      "/scoreboard?dates=" + d.replace(/-/g, ""),
+      { headers: { "User-Agent": "Mozilla/5.0 OddsVault", Accept: "application/json" },
+        signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    const data = await r.json();
+    let n = 0;
+    for (const ev of data.events || []) {
+      for (const comp of ev.competitions || []) {
+        const cs = comp.competitors || [];
+        const nm = (c) => c && ((c.team && (c.team.displayName || c.team.name)) ||
+          (c.athlete && (c.athlete.displayName || c.athlete.fullName)));
+        const home = nm(cs.find((c) => c.homeAway === "home") || cs[0]);
+        const away = nm(cs.find((c) => c.homeAway === "away") || cs[1]);
+        if (!home || !away) continue;
+        out.push({ sport, eventId: "coverage:espn:" + (comp.id || ev.id),
+          home, away, league: comp.altGameNote || label, country: null,
+          kickoff: Date.parse(comp.date || ev.date) || null,
+          markets: [], coverageOnly: true, source: "ESPN public scoreboard" });
+        n++;
+      }
+    }
+    if (n) used.push("ESPN public scoreboard");
+  })().catch(() => {}));
+  await Promise.all(jobs);
+  const seen = new Set();
+  const fixtures = out.filter((f) => {
+    if (!f.kickoff || f.kickoff <= now - 2 * 60 * 1000) return false;
+    if (/\bSRL\b|simulated|virtual|efootball|e-soccer|esoccer/i.test(
+      (f.country || "") + " " + (f.league || "") + " " + f.home + " " + f.away)) return false;
+    const k = watDayKey(f.kickoff);
+    if (fromKey && toKey && (k < fromKey || k > toKey)) return false;
+    const key = (f.home + "|" + f.away).toLowerCase().replace(/[^a-z0-9|]/g, "") +
+      "|" + Math.round(f.kickoff / 3600000);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  }).sort((a, b) => a.kickoff - b.kickoff).slice(0, 500);
+  return { fixtures, used: [...new Set(used)] };
+}
+function coverageBody(sport, dateParam, fromKey, toKey, cov) {
+  return { ok: true, sport, source: cov.used.join(" + ") + " (coverage only)",
+    sources: cov.used, coverageOnly: true, fetchedAt: new Date().toISOString(),
+    date: dateParam || null, from: fromKey, to: toKey,
+    count: cov.fixtures.length, totalNum: null, pagesFetched: 0, partial: true,
+    note: "SportyBet odds are unavailable right now. Matches below are coverage only from " +
+      cov.used.join(" + ") + " — no odds shown and they cannot be added to a slip. " +
+      "Researched picks still work. Powered by SportScore.",
+    fixtures: cov.fixtures };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET only" });
   if (rateLimited("fixtures:" + clientKey(req), 60)) {
@@ -124,6 +221,7 @@ module.exports = async (req, res) => {
   if (!Object.hasOwn(SPORTS, sportParam)) {
     return send(res, 400, { ok: false, error: "sport must be one of: " + Object.keys(SPORTS).join(", ") + "." });
   }
+  const lite = url.searchParams.get("lite") === "builder";
   const dateParam = url.searchParams.get("date");
   const daysParam = url.searchParams.get("days");
   const now = Date.now();
@@ -161,7 +259,7 @@ module.exports = async (req, res) => {
     }
   }
 
-  const cacheKey = sportParam + "|" + (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
+  const cacheKey = sportParam + "|" + (lite ? "lite|" : "") + (dateParam || (daysParam ? "days" + daysParam : "all")) + "|" + todayKey;
   const hit = memCache.get(cacheKey);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
     return send(res, 200, hit.body, "public, s-maxage=900, stale-while-revalidate=3600");
@@ -170,6 +268,12 @@ module.exports = async (req, res) => {
   try {
     const first = await fetchPage(sportParam, timeline, 1, deadline);
     if (!first) {
+      if (!lite) {
+        const cov = await coverageFallback(sportParam, fromKey, toKey, now);
+        if (cov.fixtures.length) return send(res, 200,
+          coverageBody(sportParam, dateParam, fromKey, toKey, cov),
+          "public, s-maxage=60, stale-while-revalidate=120");
+      }
       return send(res, 429, {
         ok: false,
         error: "SportyBet is rate-limiting fixture requests right now. Showing researched pool; try again shortly.",
@@ -194,7 +298,7 @@ module.exports = async (req, res) => {
 
     const byId = new Map();
     for (const e of events) {
-      const f = mapFixture(e, sportParam);
+      const f = mapFixture(e, sportParam, lite);
       if (f.eventId && f.home && f.away && f.kickoff && !byId.has(f.eventId)) byId.set(f.eventId, f);
     }
     // Exclude simulated/virtual (SRL = Simulated Reality League, eFootball,
@@ -208,6 +312,7 @@ module.exports = async (req, res) => {
         return k >= fromKey && k <= toKey;
       });
     }
+    if (lite) fixtures = fixtures.filter((f) => f.markets.length);
     fixtures.sort((a, b) => a.kickoff - b.kickoff);
     const partial = pagesFailed > 0 || (!toKey && totalNum && totalNum > events.length);
 
@@ -225,13 +330,23 @@ module.exports = async (req, res) => {
       note: partial
         ? "SportyBet rate-limited some pages — this list may be missing some matches. Odds shown are live at fetch time."
         : "Odds live at fetch time; they move. Kickoff times WAT.",
-      fixtures: fixtures.slice(0, 1000),
+      lite: lite ? "builder" : undefined,
+      fixtures: fixtures.slice(0, lite ? 500 : 1000),
     };
     if (!partial) cacheSet(memCache, cacheKey, { at: Date.now(), body }, 50);
     return send(res, 200, body, partial
       ? "public, s-maxage=60, stale-while-revalidate=120"
       : "public, s-maxage=900, stale-while-revalidate=3600");
   } catch (err) {
+    if (!lite) {
+      const cov = await coverageFallback(sportParam, fromKey, toKey, now).catch(() => null);
+      if (cov && cov.fixtures.length) return send(res, 200,
+        coverageBody(sportParam, dateParam, fromKey, toKey, cov),
+        "public, s-maxage=60, stale-while-revalidate=120");
+    }
     return send(res, 502, { ok: false, error: "Could not reach SportyBet fixtures. Showing researched pool instead." });
   }
 };
+
+// Exported for local tests only.
+module.exports._coverageFallback = coverageFallback;

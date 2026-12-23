@@ -1,8 +1,11 @@
-/* OddsVault Help — free on-site assistant. No AI API, no cost.
-   Answers are grounded only in data already published on this page
-   (LADDER, POOL, YESTERDAY, BOOKIES). It never invents a prediction,
-   a code, a result, or a stake amount. Nightly: keep this file; the
-   answers update themselves from the daily data. */
+/* OddsVault Moderator — free on-site chat moderator. No AI API, no cost.
+   Grounded rules-based agent: answers only from data already published on
+   this page (LADDER, POOL, YESTERDAY, BOOKIES), guides users, checks pasted
+   codes via Converter/Doctor, and enforces site rules in conversation
+   (no sure-odds/fixed-match selling, no passwords/OTPs, 18+ responsible
+   gambling). It never invents a prediction, code, result or stake, never
+   places bets or handles money, and is not a human. Nightly: keep this
+   file; answers update themselves from the daily data. */
 (function(){
 "use strict";
 var GLOBALS={pct:1,LADDER:1,LADDER_DATE:1,YESTERDAY:1,YESTERDAY_DATE:1,POOL:1,BOOKIES:1,copyText:1,go:1};
@@ -130,11 +133,46 @@ function teamAnswer(q){var P=pool(),best=null;
   "<p>That is research, not a guarantee. Check team news and the current price in your bookie.</p>";
  h+=acts([act("Open Matches","go","matches"),act("Open Least-risk picks","go","bankers")]);
  return {html:h}}
+function moderatorRulesAnswer(){
+ return {html:"<p><b>OddsVault rules, kept by the moderator:</b></p>"+
+ "<p>1. Nothing here is sure or guaranteed — every slip shows its estimated chance and break-even.<br>"+
+ "2. No selling “fixed”, “sure” or VIP games, and no scam links. Anyone promising that is not OddsVault.<br>"+
+ "3. Never share your password, OTP or bank details — OddsVault will never ask for them.<br>"+
+ "4. 18+ only. Stake only what you can afford to lose; never chase a cut slip.<br>"+
+ "5. Real codes only for SportyBet, MSport, Paripesa and 22Bet; copy-slip elsewhere, never a fake code.</p>"+
+ acts([act("Today's codes","ask","today's codes"),act("Report a problem","ask","report a problem"),act("Open Guide","go","guide")])}}
+function reportAnswer(){
+ var tpl="OddsVault problem report\nDate: "+ladderDate()+"\nSection: (Home/Picks/Builder/Converter/Record…)\nWhat happened: \nCode involved (if any): \nPhone/browser: ";
+ return {html:"<p>Tell me what broke and I will format a clean report you can copy and send to the owner. Include the section, what you tapped, and any booking code involved — <b>never</b> your password, OTP or bank details.</p>"+
+ "<p>Tap below to copy the report template, fill it in, and send it through the owner's usual channel. Serious site problems are also picked up by the background moderator checks.</p>"+
+ acts([act("Copy report template","copy",tpl),act("Today's codes","ask","today's codes")])}}
 function answer(raw){
- var q=String(raw||"").toLowerCase().trim();
+ var rawStr=String(raw||"").trim(),q=rawStr.toLowerCase();
  if(!q)return {html:"<p>Ask me about today's codes, the least-risk pick, yesterday's results, Builder, Slip Doctor, bookies or notifications.</p>"};
+ /* --- Moderator enforcement first --- */
+ if(/password|otp|one[- ]time code|pin code|bank details|card number/.test(q)&&/(share|send|give|tell|enter|type|my)/.test(q))
+  return {html:"<p><b>Stop — never share that.</b> OddsVault and its moderator will never ask for your password, OTP, PIN or bank details, in chat or anywhere else. Anyone asking is trying to scam you. Close that chat and change your password if you already sent it.</p>"+acts([act("Site rules","ask","site rules")])};
+ if(/fixed match|fixed game|sell.*(sure|fixed|vip)|buy.*(sure|fixed|vip)|vip (game|tips|code)|admin.*(telegram|whatsapp)|join my (telegram|whatsapp)|dm me for/.test(q))
+  return {html:"<p>That is not allowed here. OddsVault does not sell fixed, sure or VIP games, and nobody can honestly guarantee a result. Sellers of “fixed” games take money and disappear. Our picks are free, with honest chances shown — start with the least-risk 1.5 or 2 odds.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Site rules","ask","site rules")])};
+ if((rawStr.match(/https?:\/\//g)||[]).length>=2||/(telegram\.me|wa\.me|bit\.ly)/.test(q))
+  return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter, Doctor and Track Record.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
+ if(/\b(i am|i'm|im|age)\s*(1[0-7]|[0-9])\b/.test(q)||/under ?18|not yet 18/.test(q))
+  return {html:"<p>OddsVault is <b>18+ only</b>. If you are under 18, please do not bet or use booking codes here. Come back when you are of legal age — the record and guide will still be here.</p>"};
+ if(/fuck|bastard|idiot|stupid (site|bot)|scam site|thief|fraud/.test(q))
+  return {html:"<p>I hear you are frustrated. I will keep it straight with you: losses are shown on Track Record, chances are never inflated, and no slip is sure. Tell me the exact problem — a dead code, a wrong result, a broken page — and I will help you check it or format a report for the owner.</p>"+acts([act("Report a problem","ask","report a problem"),act("Open Track Record","go","record")])};
+ if(/site rules|the rules|moderator|who are you|are you (a )?(human|ai|robot|bot)/.test(q))
+  return {html:"<p>I am the <b>OddsVault moderator</b> — a rules-based chat agent built into this site, not a human. I answer from today's published picks and record, guide you to the right section, check pasted codes, and enforce the site rules. A background moderator also watches the site's health, codes and record and alerts the owner when something breaks.</p>"+moderatorRulesAnswer().html};
+ if(/report (a )?(problem|issue|bug)|something (is )?broken|page (is )?not working|site (is )?down|error on/.test(q))
+  return reportAnswer();
+ var shareMatch=rawStr.match(/shareCode=([A-Za-z0-9]{5,8})/i);
+ var bareCode=/^[A-Za-z0-9]{5,8}$/.test(rawStr)&&/[A-Za-z]/.test(rawStr)&&/[0-9]/.test(rawStr)?rawStr.toUpperCase():null;
+ var codeMatch=shareMatch?[shareMatch[0],shareMatch[1].toUpperCase()]:(bareCode?[bareCode,bareCode]:rawStr.match(/\b([A-Z0-9]{5,8})\b/));
+ if(codeMatch&&(bareCode||shareMatch||/(code|check|convert|cut|load|paste|sportybet|msport|paripesa|22bet)/.test(q))&&!/\b(1\.5|2|5|10|20|30|50|100)\b/.test(q)){
+  var pasted=codeMatch[1].toUpperCase();
+  return {html:"<p>Got code <b class=\"ovh-mono\">"+esc(pasted)+"</b>. I will not guess its legs here — open <b>Code Converter</b> and paste it there to read the real legs, convert it to SportyBet/MSport/Paripesa/22Bet, and cut the safest about 5, 20, 50 or 60 odds versions. <b>Slip Doctor</b> checks its weakest legs. If the first game has kicked off, the code may already be dead.</p>"+
+   acts([act("Copy code "+pasted,"copy",pasted),act("Open Code Converter","go","convert"),act("Open Slip Doctor","go","doctor")])}}
  if(/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q))
-  return {html:"<p>Hello. I can show today's codes, the least-risk pick, yesterday's results, and help with Builder, Slip Doctor, bookies and notifications. What do you need?</p>"};
+  return {html:"<p>Hello, I am the OddsVault moderator. I can show today's codes, the least-risk pick, yesterday's results, check a pasted code, and help with Builder, Slip Doctor, bookies and notifications. What do you need?</p>"};
  if(/thank/.test(q))return {html:"<p>You are welcome. Bet small, check the price before you stake, and never chase a cut slip.</p>"};
  if(/remove (the )?riskiest|drop (the )?weakest/.test(q))return removeRiskiestAnswer();
  if(/make (it )?(about |around )?2 odds|cut (it )?to 2|reduce.*2 odds/.test(q))return makeTwoAnswer();
@@ -150,7 +188,7 @@ function answer(raw){
  if(/builder|build|make my own|create.*slip|target odds/.test(q))
   return {html:"<p><b>Builder</b> makes a slip at the odds size you choose. It mixes different markets — double chance, goals, team goals, handicaps and more — and picks the safest market in each game, so the slip has the highest true chance we can build at that size. Fewer, stronger legs beat many tiny ones.</p><p>Honest warning: a big target like 100 odds is still a lottery slip, however carefully it is built.</p>"+acts([act("Open Builder","go","builder")])};
  if(/convert|conversion|change.*code|code.*(sportybet|msport|paripesa|22bet)|safest cut/.test(q))
-  return {html:"<p><b>Code Converter</b> takes a SportyBet or MSport booking code, reads its real legs, and mints the same slip on SportyBet, MSport, Paripesa and 22Bet where every leg matches — real codes only, copy-slip where a bookie cannot match. It also cuts the safest about 5, 20, 50 and 60 odds versions from the same slip, with honest chances.</p>"+acts([act("Open Code Converter","go","convert")])};
+  return {html:"<p><b>Code Converter</b> takes a SportyBet or MSport booking code, reads its real legs, and mints the same slip on SportyBet, MSport, Paripesa and 22Bet where every leg matches — real codes only, copy-slip where a bookie cannot match. It also cuts the least-risk about 5, 20, 50 and 60 odds versions from the same slip, with honest chances.</p>"+acts([act("Open Code Converter","go","convert")])};
  if(/doctor|check my slip|audit|weak/.test(q))
   return {html:"<p><b>Slip Doctor</b> checks a slip before you stake. Paste a booking code or add the legs, and it shows the true chance, the weakest legs most likely to cut it, and safer swaps.</p>"+acts([act("Open Slip Doctor","go","doctor")])};
  if(/bookie|sportybet|msport|paripesa|22bet|bet9ja|1xbet|betking|copy slip/.test(q)){
@@ -183,7 +221,7 @@ function answer(raw){
  return {html:"<p>I did not catch that. I can answer about today's codes (try “10 odds code”), the least-risk pick, a team in today's games, yesterday's results, Builder, Slip Doctor, bookies, notifications and tools.</p>"+acts([act("Today's codes","ask","today's codes"),act("Safest pick","ask","least-risk pick"),act("Yesterday's results","ask","yesterday results")])};
 }
 /* ---------- UI ---------- */
-var QUICK=["Today's codes","Safest pick","Yesterday's results","Build my slip","Check my slip","Remove riskiest leg","Make it 2 odds","Is 100 odds safe?"];
+var QUICK=["Today's codes","Safest pick","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
 "#ovh-fab{position:fixed;right:max(14px,env(safe-area-inset-right),calc((100vw - 768px)/2 + 14px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
@@ -193,12 +231,13 @@ var CSS=
 "#ovh-panel[hidden]{display:none}"+
 ".ovh-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#22304d)}"+
 ".ovh-head b{flex:1;font-size:16px}.ovh-head span{display:block;font-size:12px;font-weight:400;color:var(--dim,#b9c8e2)}"+
-"#ovh-close{min-width:44px;min-height:44px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:18px;cursor:pointer}"+
+"#ovh-close,#ovh-clear{min-width:44px;min-height:44px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:18px;cursor:pointer}"+
+"#ovh-clear{font-size:13px;font-weight:700;padding:0 10px}"+
 "#ovh-msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}"+
 ".ovh-msg{max-width:92%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}"+
 ".ovh-msg p{margin:0 0 8px}.ovh-msg p:last-child{margin-bottom:0}"+
 ".ovh-bot{align-self:flex-start;background:var(--surface2,#16223a);border:1px solid var(--border,#22304d)}"+
-".ovh-user{align-self:flex-end;background:var(--accent,#2f7bff);color:#fff}"+
+".ovh-user{align-self:flex-end;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font-weight:600}"+
 ".ovh-code{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border,#22304d)}"+
 ".ovh-mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;white-space:nowrap}"+
 ".ovh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}"+
@@ -207,7 +246,8 @@ var CSS=
 ".ovh-chip{min-height:44px;padding:6px 8px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:13px;font-weight:600;cursor:pointer}"+
 "#ovh-form{display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--border,#22304d)}"+
 "#ovh-input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:16px}"+
-"#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:12px;background:var(--accent,#2f7bff);color:#fff;font:inherit;font-weight:700;cursor:pointer}";
+"#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:12px;background:var(--accent,#2f7bff);color:var(--on-accent,#05070d);font:inherit;font-weight:700;cursor:pointer}"+
+"#ovh-input::placeholder{color:var(--dim,#b9c8e2);opacity:1}";
 function init(){
  if(typeof document==="undefined"||!document.body||document.getElementById("ovh-fab"))return;
  var style=document.createElement("style");style.textContent=CSS;document.head.appendChild(style);
@@ -216,18 +256,19 @@ function init(){
  fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>';
  var panel=document.createElement("section");panel.id="ovh-panel";panel.hidden=true;
  panel.setAttribute("role","dialog");panel.setAttribute("aria-label","OddsVault help chat");
- panel.innerHTML='<div class="ovh-head"><b>OddsVault Help<span>Free answers from today\'s published picks — no fake predictions</span></b>'+
-  '<button type="button" id="ovh-close" aria-label="Close help chat">×</button></div>'+
+ panel.innerHTML='<div class="ovh-head"><b>OddsVault Moderator<span>Chat agent for codes, checks and site rules — 18+, nothing sure</span></b>'+
+  '<button type="button" id="ovh-clear" aria-label="Clear chat">Clear</button>'+
+  '<button type="button" id="ovh-close" aria-label="Close moderator chat">×</button></div>'+
   '<div id="ovh-msgs" aria-live="polite"></div>'+
   '<div id="ovh-quick">'+QUICK.map(function(q){return '<button type="button" class="ovh-chip" data-ovh-ask="'+esc(q)+'">'+esc(q)+'</button>'}).join("")+'</div>'+
-  '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask about codes, least-risk pick…" aria-label="Ask OddsVault Help"><button type="submit" id="ovh-send">Send</button></form>';
+  '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask, or paste a booking code…" aria-label="Ask OddsVault Moderator"><button type="submit" id="ovh-send">Send</button></form>';
  fab.style.visibility="hidden";document.body.appendChild(fab);document.body.appendChild(panel);
  var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false,seenScroll=false;
  var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
  function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
  function ask(q){hideQuick();add("<p>"+esc(q)+"</p>","user");add(answer(q).html,"bot")}
  function open(){panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
-  if(!greeted){greeted=true;add("<p>Hello, I am OddsVault Help. Ask me for today's codes, the least-risk pick, yesterday's results, or tap a question below.</p>","bot")}
+  if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault moderator. Ask for today's codes, paste a code to check or convert, or tap a question below. Nothing here is sure — I will always show the honest chance.</p>","bot")}
   input.focus()}
  function close(){panel.hidden=true;fab.style.visibility=seenScroll?"visible":"hidden";fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
@@ -238,6 +279,9 @@ function init(){
   else if(y<lastY-8||y<=240)fab.style.visibility="visible";
   lastY=y;clearTimeout(hideT);hideT=setTimeout(function(){if(panel.hidden)fab.style.visibility="visible"},900)},{passive:true});
  panel.querySelector("#ovh-close").addEventListener("click",close);
+ panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;greeted=true;
+  if(quickEl)quickEl.style.display="";
+  add("<p>Chat cleared. Ask for today's codes, paste a code to check, or tap a question below.</p>","bot")});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close()});
  panel.addEventListener("click",function(e){
   var chip=e.target.closest("[data-ovh-ask]");if(chip){ask(chip.getAttribute("data-ovh-ask"));return}

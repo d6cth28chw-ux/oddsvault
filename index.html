@@ -588,6 +588,9 @@ function backingText(l){var m=String(l.market||""),sel=String(l.sel||""),spec=St
  var tot0=(spec.match(/total=([0-9.]+)/)||sel.match(/([0-9]+(?:\.[0-9]+)?)/)||[])[1];
  if(/draw no bet|\bdnb\b/i.test(m)){var dnbTeam=sel==="Home"||sel==="1"?l.home:sel==="Away"||sel==="2"?l.away:sel;return dnbTeam+" to win — draw refunds stake (win / refund / lose)"}
  if(/clean sheet/i.test(m)){var csT=m.replace(/clean sheet/i,"").trim();var csTeam=(csT===l.home||csT===l.away)?csT:selName(l);var csOpp=csTeam===l.home?l.away:l.home;return /^(no|ng)$/i.test(sel.trim())?(csOpp+" to score at least 1 goal ("+csTeam+" no clean sheet)"):(csTeam+" to keep a clean sheet ("+csOpp+" score 0)")}
+ if(/asian handicap/i.test(m)){var ahT=/^Home\b/.test(sel)||sel==="1"?l.home:/^Away\b/.test(sel)||sel==="2"?l.away:selName(l);return ahT+" "+sel.replace(/^(Home|Away)\s*/,"")+" — Asian handicap cover"}
+ if(/1x2 & over\/under/i.test(m)){return sel+" — result + goals combo ("+m+")"}
+ if(/handicap/i.test(m)&&l.sport==="basketball"){var bhT=/^Home\b/.test(sel)||sel==="1"?l.home:/^Away\b/.test(sel)||sel==="2"?l.away:selName(l);return bhT+" "+sel.replace(/^(Home|Away)\s*/,"")+" — points handicap cover"}
  if(/corner|card|foul|offside|throw|player|scorer|assist|handicap|spread|half|quarter|period|\bset\b|exact|correct|first|winning margin/i.test(m)){
   var unit=/corner/i.test(m)?"corners":/card/i.test(m)?"cards":/foul/i.test(m)?"fouls":/offside/i.test(m)?"offsides":/throw/i.test(m)?"throws":/\bset/i.test(m)?"sets":/half|quarter|period/i.test(m)?"in that period":"";
   if(/^(over|under)/i.test(sel)&&tot0)return totalWords(sel,tot0,unit||"in total")+" ("+m+")";
@@ -990,7 +993,7 @@ function predCandidates(f){
  var cands=[];
  function push(family,mi,oi,est,why,extra){var mk=f.markets[mi],o=mk.outcomes[oi];if(!o||!(o.odds>=1.08))return;
   var leg={eventId:f.eventId,marketId:String(mk.id),specifier:mk.specifier||null,outcomeId:String(o.id),home:f.home,away:f.away,league:f.league,sport:f.sport,market:liveMarketName(f,mk),sel:o.desc,odds:o.odds,kickoff:f.kickoff,source:"live"};
-  if(/corner|card|player|scorer|assist|handicap|spread|half|quarter|period|\bset\b|exact|correct|first|winning margin/i.test(leg.market+" "+(mk.desc||"")))return;
+  if(["ah","combo","handicap"].indexOf(family)<0&&/corner|card|player|scorer|assist|handicap|spread|half|quarter|period|\bset\b|exact|correct|first|winning margin/i.test(leg.market+" "+(mk.desc||"")))return;
   var cand={family:family,mi:mi,oi:oi,est:est,odds:o.odds,leg:leg,label:backingText(leg),why:why};
   if(extra)Object.assign(cand,extra);
   cands.push(cand)}
@@ -1022,6 +1025,14 @@ function predCandidates(f){
    else if(id==="50"||id==="51"){if(/yes/i.test(sel)){var eh=id==="50"?f.home:f.away;
     push("eitherhalf",mi,oi,est,eh+" are priced to win at least one of the two halves.")}}
   })});
+ // Asian handicap (.5 lines only, no push) + result & goals combos: mixed-market scan.
+ if(!f.sport||f.sport==="football"){f.markets.forEach(function(mk,mi){var id=String(mk.id);
+  if(id==="16"&&mk.outcomes.length===2){var hcp=parseFloat(String(mk.desc||"").replace(/Asian Handicap/i,"").trim());
+   if(isFinite(hcp)&&Math.abs(Math.abs(hcp)%1-0.5)<0.01){var q=devigProbs(mk);
+    mk.outcomes.forEach(function(o,oi){push("ah",mi,oi,q[oi],"Asian handicap cover line — priced about "+Math.round(q[oi]*100)+"% after margin. Half-goal line, no refund.")})}}
+  else if(id==="37"&&mk.outcomes.length>=4){var q2=devigProbs(mk);
+   mk.outcomes.forEach(function(o,oi){push("combo",mi,oi,q2[oi],"Result + goals combo in one leg — priced about "+Math.round(q2[oi]*100)+"% after margin.")})}
+ })}
  // Other sports: winner (219 basketball/hockey, 186 tennis/darts) + totals (18).
  if(f.sport&&f.sport!=="football"){
   f.markets.forEach(function(mk,mi){var id=String(mk.id);if(mk.outcomes.length!==2)return;
@@ -1030,6 +1041,8 @@ function predCandidates(f){
     push("result",mi,fav,q[fav],"Prices make "+favName+" favourites to beat "+oppName+": about "+Math.round(q[fav]*100)+"% on prices. Price-based only — no form research on this sport yet.")}
    else if((id==="18"||id==="189")&&f.sport!=="hockey"){mk.outcomes.forEach(function(o,oi){
     push("totals",mi,oi,q[oi],/over/i.test(o.desc)?"The totals market is priced for a high-scoring match.":"The totals market is priced for a low-scoring match.")})}
+   else if(id==="223"&&f.sport==="basketball"){mk.outcomes.forEach(function(o,oi){
+    push("handicap",mi,oi,q[oi],"Points handicap cover — priced about "+Math.round(q[oi]*100)+"% after margin.")})}
   })}
  // Whitelist only: corners/cards/player/handicap/half/quarter/set/exact/
  // correct/first/winning-margin markets are shown in More markets but are
@@ -1232,7 +1245,45 @@ function customTarget(el){var v=parseOddsValue(el.value);if(!(v>1)){toast("Custo
    Code reliability: SportyBet/MSport mint every marketId/specifier here;
    Paripesa/22Bet (1x-family) whitelist 1X2/DC/goals/team-goals/BTTS only,
    so DNB/clean-sheet/win-either-half honestly fall back to copy-slip there. */
-var BUILDER_FAMILIES=[["result","1X2"],["dc","Double Chance"],["goals","Goals Over/Under"],["btts","Both Teams Score"],["dnb","Draw No Bet"],["teamgoals","Team Goals"],["cleansheet","Clean Sheet"],["eitherhalf","Win Either Half"]];
+var BUILDER_FAMILIES=[["result","1X2"],["dc","Double Chance"],["goals","Goals Over/Under"],["btts","Both Teams Score"],["dnb","Draw No Bet"],["teamgoals","Team Goals"],["cleansheet","Clean Sheet"],["eitherhalf","Win Either Half"],["ah","Asian Handicap"],["combo","Result + Goals"],["handicap","Handicap"]];
+/* Mixed-market safest rule (2026-12-23): Builder + ladder scan many
+   markets and OPTIMIZE TRUE SLIP CHANCE (product of devigged leg chances) at
+   the target odds. Margin compounds per leg, so fewer mid-odds legs can beat
+   many tiny-odds legs. Leg floor scales with target; 100 odds is never safe. */
+function mixedFloor(target){return target<=2?0.70:target<=5?0.62:target<=10?0.58:target<=20?0.55:target<=30?0.53:target<=50?0.52:0.50}
+function mixedOptimize(pool,target,maxLegs){
+ var lo=target*0.92,hi=target*1.12,best=null;
+ var cand=pool.filter(function(l){return legProb(l)>=mixedFloor(target)&&l.odds>=1.08&&l.odds<=2.60});
+ if(!cand.length)cand=pool.slice();
+ // keep best-efficiency options per match (low margin first) + diversity
+ var byEv={};cand.forEach(function(l){(byEv[l.eventId]=byEv[l.eventId]||[]).push(l)});
+ cand=[];Object.keys(byEv).forEach(function(k){byEv[k].sort(function(a,b){return b.odds*legProb(b)-a.odds*legProb(a)});cand=cand.concat(byEv[k].slice(0,6))});
+ function score(legs){return estProb(legs)}
+ for(var trial=0;trial<4000;trial++){
+  var legs=[],used={},cur=1;
+  while(cur<lo&&legs.length<maxLegs){
+   var sample=cand.length>140?cand.slice().sort(function(){return Math.random()-0.5}).slice(0,140):cand;
+   var weights=sample.map(function(l){
+    if(used[l.eventId])return 0;
+    var eff=Math.pow(l.odds*legProb(l),18);
+    var remain=Math.log(target/cur),fit=Math.exp(-Math.abs(Math.log(l.odds)-remain/Math.max(1,Math.round(remain/0.22)))*1.2);
+    return eff*fit});
+   var tot=weights.reduce(function(a,b){return a+b},0);if(tot<=0)break;
+   var r=Math.random()*tot,i=0;while(r>weights[i]){r-=weights[i];i++}
+   var c=sample[i];if(used[c.eventId])break;
+   legs.push(c);used[c.eventId]=1;cur*=c.odds;
+   if(cur>=lo)break}
+  if(cur<lo||cur>hi||!legs.length)continue;
+  // local swaps
+  for(var round=0;round<2;round++){var base=score(legs),improved=false;
+   for(var idx=0;idx<legs.length;idx++){
+    for(var j=0;j<80;j++){var c2=cand[Math.floor(Math.random()*cand.length)];
+     if(used[c2.eventId]&&c2.eventId!==legs[idx].eventId)continue;
+     var nl=legs.slice();nl[idx]=c2;var nc=combined(nl);
+     if(nc>=lo&&nc<=hi&&score(nl)>base*1.001){delete used[legs[idx].eventId];legs=nl;used[c2.eventId]=1;base=score(legs);improved=true;break}}}
+   if(!improved)break}
+  if(!best||score(legs)>score(best))best=legs.slice()}
+ return best}
 var ovBuilderPool=null,ovBuilderPoolAt=0,ovBuilderPoolState="",ovBuilderPoolSport="";
 function builderFamilyOf(l){if(l.family)return l.family;return l.market==="Double Chance"?"dc":"result"}
 function builderCandidates(fixtures){
@@ -1240,24 +1291,24 @@ function builderCandidates(fixtures){
  (fixtures||[]).forEach(function(f){
   if(!f||!f.kickoff||f.kickoff<=Date.now()+6e4)return;
   predCandidates(f).forEach(function(c){
-   var bar=c.family==="result"?0.75:c.family==="dc"?0.85:c.family==="dnb"?0.75:0.82;if(c.family==="totals")c.family="goals";
+   if(c.family==="totals")c.family="goals";
    var est=c.family==="dnb"?(c.win!=null?c.win:c.est):c.est;
-   if(est<bar||c.odds<1.08)return;
+   if(est<0.50||c.odds<1.08||c.odds>2.60)return;
    if((c.family==="goals"||c.family==="teamgoals")){var tt=parseFloat(String(c.leg.specifier||"").replace("total=",""));if(isFinite(tt)&&Math.abs(tt%1)<0.01)return}
    var dir=/^over/i.test(c.leg.sel)?"over":/^under/i.test(c.leg.sel)?"under":/^(yes|gg)$/i.test(c.leg.sel)?"yes":/^(no|ng)$/i.test(c.leg.sel)?"no":c.leg.sel;
    var key=f.eventId+"|"+c.family+"|"+dir+"|"+(c.family==="teamgoals"||c.family==="cleansheet"||c.family==="eitherhalf"?c.leg.market:"");
    if(seen[key]&&seen[key].est>=est)return;
    var leg=Object.assign({},c.leg,{family:c.family,familyLabel:(BUILDER_FAMILIES.filter(function(x){return x[0]===c.family})[0]||[])[1]||c.family,est:est,source:"builder-live",
-    codeNote:["dnb","cleansheet","eitherhalf"].indexOf(c.family)>=0?"real code on SportyBet/MSport; Paripesa/22Bet copy-slip for this market":"real code on SportyBet/MSport/Paripesa/22Bet"});
+    codeNote:["dnb","cleansheet","eitherhalf","ah","combo","handicap"].indexOf(c.family)>=0?"real code on SportyBet/MSport; Paripesa/22Bet copy-slip for this market":"real code on SportyBet/MSport/Paripesa/22Bet"});
    if(c.family==="dnb"){leg.refund=c.refund;leg.lose=c.lose}
    seen[key]={est:est,leg:leg};
   })});
  Object.keys(seen).forEach(function(k){out.push(seen[k].leg)});
  out.sort(function(a,b){return b.est-a.est});
- return out.slice(0,500)}
+ return out.slice(0,900)}
 function builderPoolAll(){
  var sport=S.b.sport||"football";
- var researched=sport==="football"?POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:prob(l.odds),source:l.source||"researched"})}):[];
+ var researched=sport==="football"?POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).map(function(l){return Object.assign({},l,{family:builderFamilyOf(l),familyLabel:l.market,est:(l.est>0&&l.est<1?l.est:prob(l.odds)),source:l.source||"researched"})}):[];
  var live=(ovBuilderPool&&ovBuilderPoolSport===sport?ovBuilderPool:[]).filter(function(l){return !researched.some(function(r){return sameLeg(r,l)})});
  return researched.concat(live)}
 function fetchBuilderPool(){
@@ -1274,18 +1325,18 @@ function builder(){
  fetchBuilderPool();
  var b=S.b;
  var h=secHead("sliders","violet","Bet slip generator","Build your slip","Safest-first by default: <strong>3 odds, max 5 games, Safest strategy</strong>. Fewer games = higher chance. Estimated chance is shown before any code.",hchip("Target "+fmtTarget(b.target)+" odds","violet")+hchip("Max "+b.maxLegs+" games","blue")+hchip("Trust "+b.minTrust+"/10+","green")+hchip("Real code at the end","orange"));
- h+=helpBox("builder","Builder makes a slip from researched games plus safest-gated live markets (goals, BTTS, DNB, team goals, clean sheet, win either half).",[
+ h+=helpBox("builder","Builder makes a slip from researched games plus mixed markets (1X2, double chance, goals, BTTS, team goals, clean sheet, Asian handicap, result+goals combos).",[
  "<strong>Easy way:</strong> type what you want, like \"3 odds safe, max 5 legs\", and tap Build it. The safest zone is <strong>2 to 5 odds</strong>.",
  "<strong>Or set it yourself:</strong> target odds, strategy, max games, league and bet types, then tap Build.",
  "<strong>Target odds:</strong> 2 to 5 is the safest zone. Above 10 the chance drops fast. <strong>100, 1,000 and 10,000 are lottery</strong> — not recommended for protecting money.",
- "<strong>Strategy:</strong> Safest = shortest odds, best chance. Balanced = mix. Value Hunter = longer odds. Banker Led = strongest favourites only.",
+ "<strong>Strategy:</strong> Safest = mixed markets optimized for highest true slip chance at your target (fewer legs can beat many tiny odds). Balanced = mix. Value Hunter = longer odds. Banker Led = strongest favourites only.",
  "<strong>Trust</strong> 1-10: higher = stronger pick. Raising minimum trust removes weaker games.",
  "We stop rather than add weak games just to reach your target. Fewer good games beats many weak ones.",
  "When built: tap <strong>Generate code</strong>, copy the code, paste it in your bookie and check the games."]);
 h+='<section class="card">'+cardHead("search","orange","Ask in plain English","Type it like you would say it — we set the slip up for you.")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 3 odds safe football acca, max 5 legs" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips">'+["3 odds safe, max 5 legs","2 odds safe, max 4 legs","5 odds bankers only","10 odds balanced acca"].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x+'\';chatBuild()">'+x+"</button>"}).join("")+"</div></section>";
- h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).length+' still to play (checked '+LADDER_DATE+'). <strong>Plus safest-gated live markets:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" picks (goals, BTTS, DNB, team goals, clean sheet, win either half) clearing our bar":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
+ h+='<section class="card"><h3>Slip settings</h3><div class="infonote"><strong>Researched games:</strong> '+POOL.filter(function(l){return !l.kickoff||l.kickoff>Date.now()-12e4}).length+' still to play (checked '+LADDER_DATE+'). <strong>Plus mixed-market scan:</strong> '+(ovBuilderPoolState==="ready"?ovBuilderPool.length+" mixed-market picks scanned for highest true slip chance":ovBuilderPoolState==="error"?"live markets could not load — researched games still work":"loading live markets…")+'. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there — never a fake code).</div>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,100,1000,10000].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, for example 10k or 1m" placeholder="Optional custom e.g. 10k" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small">Custom target accepts commas and short forms: 10k = 10,000 · 1m = 1,000,000. Maximum target is 1,000,000 odds.</p>'+
@@ -1294,7 +1345,7 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
   '<div class="grid2"><div><label class="f">Risk</label><div class="chips">'+[["safe","Safe"],["balanced","Balanced"],["bold","Bold"]].map(function(r){return '<button class="chip'+(b.risk===r[0]?" on":"")+'" aria-pressed="'+(b.risk===r[0])+'" onclick="setB(\'risk\',\''+r[0]+'\')">'+r[1]+'</button>'}).join("")+'</div></div>'+
   '<div><label class="f">Max games (legs)</label><div class="stepper"><button class="stepbtn" aria-label="Fewer games" onclick="stepLegs(-1)">−</button><span class="stepval" id="bmaxlegs">'+b.maxLegs+'</span><button class="stepbtn" aria-label="More games" onclick="stepLegs(1)">+</button></div><div class="quickchips">'+[3,5,8,10,20].map(function(n){return '<button class="chip'+(b.maxLegs===n?" on":"")+'" onclick="setLegs('+n+')">'+n+'</button>'}).join("")+'</div></div>'+
   '</div><div><label class="f" for="bleague">League filter</label><select id="bleague" onchange="setB(\'league\',this.value)"><option value="all">All leagues</option>'+leagues().map(function(l){return '<option'+(b.league===l?" selected":"")+">"+esc(l)+"</option>"}).join("")+"</select></div>"+
-  '<label class="f">Strategy</label><p class="dim small">Strategy decides pick order and wins if it disagrees with Risk. Risk only caps single-leg odds (Safe ≤1.60, Balanced ≤2.50, Bold no cap); Safest/Banker already pick shortest-first. Safest also tries every leg count up to your max and keeps the highest-chance build that reaches at least 85% of target.</p><div class="grid2">'+
+  '<label class="f">Strategy</label><p class="dim small">Strategy decides pick order and wins if it disagrees with Risk. Risk only caps single-leg odds (Safe ≤1.60, Balanced ≤2.50, Bold no cap); Safest/Banker already pick shortest-first. Safest scans many markets per match and keeps the highest estimated-chance build near your target. 100 odds is still lottery — never safe.</p><div class="grid2">'+
   [["safest","Safest (default)","Highest estimated-chance games first, fewest legs. Smallest payout, highest chance."],
    ["balanced","Balanced","Mix of bankers and value. More risk than Safest."],
    ["value","Value Hunter","Longer prices, lower chance. No model edge is claimed for these."],
@@ -1303,7 +1354,7 @@ h+='<section class="card">'+cardHead("search","orange","Ask in plain English","T
   '<div class="grid2"><div><label class="f" for="bwindow">Kickoff window</label><select id="bwindow" onchange="setB(\'window\',this.value)">'+[["all","All dates"],["3","Next 3 days"],["7","Next 7 days"]].map(function(w){return '<option value="'+w[0]+'"'+(b.window===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div>'+
   '<div><label class="f" for="bkickoff">Kickoff time</label><select id="bkickoff" onchange="setB(\'kickoff\',this.value)">'+[["any","Any time"],["day","Daytime"],["evening","Evening"]].map(function(w){return '<option value="'+w[0]+'"'+(b.kickoff===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+'</select></div></div>'+
   '<div><label class="f" for="bperpick">Odds per pick</label><select id="bperpick" onchange="setB(\'perPick\',this.value)">'+[["any","Any"],["short","Short (≤1.30)"],["mid","Mid (1.30–1.60)"],["long","Long (>1.60)"]].map(function(w){return '<option value="'+w[0]+'"'+(b.perPick===w[0]?" selected":"")+">"+w[1]+"</option>"}).join("")+"</select></div>"+
-  '<label class="f">Bet types</label><p class="dim small">All safest-gated markets. Tap to limit Builder to those types; none tapped = all types. Corners/cards/handicaps are never Builder picks.</p><div class="chips">'+BUILDER_FAMILIES.map(function(fam){var n=builderPoolAll().filter(function(l){return builderFamilyOf(l)===fam[0]}).length;
+  '<label class="f">Bet types</label><p class="dim small">All safest-gated markets. Tap to limit Builder to those types; none tapped = all types. Corners/cards/player/correct-score are never Builder picks. Safest mixes markets to maximize true slip chance.</p><div class="chips">'+BUILDER_FAMILIES.map(function(fam){var n=builderPoolAll().filter(function(l){return builderFamilyOf(l)===fam[0]}).length;
    var famLabel=fam[0]==="goals"&&b.sport!=="football"?(b.sport==="basketball"?"Points Over/Under":b.sport==="tennis"?"Games Over/Under":"Total Over/Under"):fam[1];return '<button class="chip'+(b.types.indexOf(fam[0])>=0?" on":"")+'" aria-pressed="'+(b.types.indexOf(fam[0])>=0)+'" onclick="toggleType('+jsq(fam[0])+')">'+famLabel+" ("+n+")</button>"}).join("")+"</div>"+
   '<label class="f" for="bmintrust">Minimum trust: <span id="mtv">'+b.minTrust+'</span>/10 (safest default 7/10)</label><p class="dim small">Higher trust = stronger games only. Lower it only if you want more, weaker games.</p><input type="range" id="bmintrust" aria-label="Minimum trust" min="1" max="9" value="'+b.minTrust+'" oninput="S.b.minTrust=+this.value;document.getElementById(\'mtv\').textContent=this.value" onchange="saveState()">'+
   '<label class="check"><input type="checkbox" '+(b.fewest?"checked":"")+' onchange="S.b.fewest=this.checked"> Fewest legs possible</label>'+
@@ -1341,7 +1392,8 @@ function buildSlip(){S.b.important=false;clearLivePanels();
   if(l.kickoff&&l.kickoff<=Date.now()-12e4)return false;
   if(b.league!=="all"&&l.league!==b.league)return false;
   if(b.types.length&&b.types.indexOf(builderFamilyOf(l))<0)return false;
-  if(legTrust(l)<b.minTrust)return false;
+  if(b.strategy!=="safest"&&legTrust(l)<b.minTrust)return false;
+  if(b.strategy==="safest"&&legProb(l)<mixedFloor(b.target))return false;
   if(b.window!=="all"&&l.kickoff>base+ +b.window*864e5)return false;
   if(b.perPick==="short"&&l.odds>1.30)return false;
   if(b.perPick==="mid"&&(l.odds<1.30||l.odds>1.60))return false;
@@ -1380,8 +1432,8 @@ function buildSlip(){S.b.important=false;clearLivePanels();
    seen[l.eventId]=1;legs.push(l);
   }
   return legs}
- var legs=greedy(sortPool(pool));
- if(b.strategy==="safest"&&!b.fewest&&pool.length){
+ var legs=(b.strategy==="safest"&&!b.fewest)?(mixedOptimize(pool,b.target,b.maxLegs)||greedy(sortPool(pool))):greedy(sortPool(pool));
+ if(b.strategy==="safest"&&!b.fewest&&pool.length&&!(combined(legs)>=b.target*0.92&&combined(legs)<=b.target*1.12)){
   // Safest: evaluate every leg cap, keep highest estimated chance among
   // builds reaching >=85% of target (fewer legs wins ties). This stops a
   // long shortest-first chain beating a shorter, higher-chance build.
@@ -1704,9 +1756,9 @@ h+='<div class="grid2"><button class="card" style="text-align:left" onclick="go(
  h+=toolCard("ret","Returns calculator","Type your stake and odds. See total return and profit if it wins.",
    num("rt-stake","Stake (₦)",S.doc.stake||100)+num("rt-odds","Odds (auto)",autoOdds));
  h+=toolCard("hedge","Lock in a result (hedge)","Already bet and want to lock in profit either way? This shows the lay stake that balances win and lose.",
-   num("hg-stake","Back stake (₦)",1000)+num("hg-back","Back odds",3.00)+num("hg-lay","Lay odds",2.80)+num("hg-comm","Exchange commission %",5));
+   num("hg-stake","Back stake (₦)",100)+num("hg-back","Back odds",3.00)+num("hg-lay","Lay odds",2.80)+num("hg-comm","Exchange commission %",5));
  h+=toolCard("dutch","Split stake across outcomes","Split one stake across outcomes so the return is the same whichever wins. Also spots true arbitrage (guaranteed profit). ",
-   txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",10000));
+   txt("du-odds","Outcome odds, comma-separated","2.10, 3.40, 3.80")+num("du-stake","Total stake (₦)",100));
  h+=toolCard("kelly","How much to stake (Kelly)","Suggests a stake size from your chance estimate. Full Kelly is aggressive — use a small fraction like 0.25.",
    num("ke-bank","Bankroll (₦)",10000)+num("ke-odds","Odds (auto)",autoOdds)+num("ke-prob","Estimated chance % (auto)",autoProb)+num("ke-frac","Kelly fraction (0–1)",0.25));
  h+=compareCard();
@@ -2157,6 +2209,27 @@ function legLiveStatus(l){
    if(h===a)return{state:fin?"void":"pending",label:fin?"Void — stake back (refund)":"Level now — refund if it stays drawn",score:sc};
    return done(dnbAway?a>h:h>a);
  }
+ if(/asian handicap/.test(market)){
+   var hcpM=sel.match(/\(([+-]?\d+(?:\.\d+)?)\)/);var hcp=hcpM?parseFloat(hcpM[1]):null;
+   if(hcp==null||Math.abs(Math.abs(hcp)%1-0.5)>0.01)return unknown();
+   var ahHome=/^home\b/.test(sel)||sel==="1"||sel===String(l.home).toLowerCase();
+   var ahAway=/^away\b/.test(sel)||sel==="2"||sel===String(l.away).toLowerCase();
+   if(!ahHome&&!ahAway)return unknown();
+   return done(ahHome?(h+hcp)>a:(a+hcp)>h)}
+ if(/1x2 & over\/under|result \+ goals/.test(market)){
+   var totM=market.match(/(\d+(?:\.5)?)\s*$/);var line2=totM?parseFloat(totM[1]):null;
+   if(line2==null)return unknown();
+   var resOk=/^home/i.test(sel)?h>a:/^away/i.test(sel)?a>h:/^draw/i.test(sel)?h===a:null;
+   var goalsOk=/over/i.test(sel)?total>line2:/under/i.test(sel)?total<line2:null;
+   if(resOk==null||goalsOk==null)return unknown();
+   return done(resOk&&goalsOk)}
+ if(/handicap/.test(market)&&l.sport==="basketball"){
+   var bhM=sel.match(/\(([+-]?\d+(?:\.\d+)?)\)/);var bh=bhM?parseFloat(bhM[1]):null;
+   if(bh==null)return unknown();
+   var bhHome=/^home\b/.test(sel)||sel==="1"||sel===String(l.home).toLowerCase();
+   var bhAway=/^away\b/.test(sel)||sel==="2"||sel===String(l.away).toLowerCase();
+   if(!bhHome&&!bhAway)return unknown();
+   return done(bhHome?(h+bh)>a:(a+bh)>h)}
  if(market==="1x2"||/winner|full time result|match result/.test(market)||["home","away","draw","x","1","2","3"].indexOf(sel)>=0){
    if(sel==="draw"||sel==="x")return done(h===a);
    if(sel==="away"||sel==="2"||sel===String(l.away).toLowerCase())return done(a>h);
@@ -2547,4 +2620,4 @@ function ovRefreshData(){
   if(savedSub&&typeof Notification!=="undefined"&&Notification.permission==="granted")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub,prefs:alertPrefs()})}).then(function(r){return r.json()}).then(function(d){if(d.ok)lsSet("ov-push","on")}).catch(function(){});
  }catch(e){}
 })();
-</script></body></html>
+</script><script src="/help-bot.js?v=20261223a" defer></script></body></html>

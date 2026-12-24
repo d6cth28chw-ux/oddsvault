@@ -319,7 +319,7 @@ async function answerOne(q, ctx, base, extraDocs, memory) {
 async function answer(message, context, base, extraDocs) {
   const ctx = context || {};
   const memory = memoryFromContext(ctx, message);
-  const parts = String(message || "").split(/\?\s+|\band also\b|\balso\b(?=\s+(?:what|where|how|can|is|do))/i)
+  const parts = String(message || "").split(/\?\s+|\band also\b|\balso\b(?=\s+(?:what|where|how|can|is|do))|\band\b(?=\s+(?:what|where|how|can|is|do|give|show)\b)/i)
     .map((p) => p.trim()).filter((p) => p.length > 2).slice(0, 3);
   const qs = parts.length ? parts : [String(message || "")];
   const out = [];

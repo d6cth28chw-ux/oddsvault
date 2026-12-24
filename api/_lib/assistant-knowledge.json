@@ -1,13 +1,13 @@
 {
- "version": "20261226l",
- "generatedAt": "2026-12-24T01:48:01.584Z",
+ "version": "20261226m",
+ "generatedAt": "2026-12-24T09:19:23.399Z",
  "syncType": "deployment",
  "docs": [
   {
    "id": "index:summary",
    "title": "OddsVault — Research first. Code in one tap.",
-   "keys": "OddsVault — Research first. Code in one tap. Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and track record. 18+.",
-   "text": "Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and track record. 18+.",
+   "keys": "OddsVault — Research first. Code in one tap. Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and published slips. 18+.",
+   "text": "Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and published slips. 18+.",
    "route": "home",
    "source": "index"
   },
@@ -175,7 +175,7 @@
    "id": "safest-accumulator-nigeria#s3",
    "title": "How to use the daily slips",
    "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault How to use the daily slips",
-   "text": "How to use the daily slips. Start at 1.5 or 2 odds. Ignore the lottery slips unless losing is fine. Read every leg and kickoff time before copying a code. Check the track record, including yesterday's losing slip and the leg that killed it. Stake small, fixed amounts you can afford to lose. Never chase.",
+   "text": "How to use the daily slips. Start at 1.5 or 2 odds. Ignore the lottery slips unless losing is fine. Read every leg and kickoff time before copying a code. Check published slips from yesterday and today Stake small, fixed amounts you can afford to lose. Never chase.",
    "route": "picks",
    "source": "safest-accumulator-nigeria"
   },
@@ -253,5 +253,5 @@
   }
  ],
  "errors": [],
- "hash": "56c69e8d7ebddf9b"
+ "hash": "5c4bac29265cb2a9"
 }

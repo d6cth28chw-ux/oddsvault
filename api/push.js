@@ -140,8 +140,8 @@ async function handler(req, res) {
       vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null,
       storage: storageKind(),
       ready: !!(process.env.VAPID_PUBLIC_KEY && storageKind()),
-      types: ["daily-ready", "entered"],
-      note: "Only daily picks ready + entered (won) alerts. Never cut/lost alerts.",
+      types: ["daily-ready"],
+      note: "Only daily picks ready alerts.",
     });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
@@ -167,7 +167,7 @@ async function handler(req, res) {
         const sub = sanitizeSub(body.subscription);
         if (!sub) return send(res, 400, { ok: false, error: "Invalid subscription." });
         await saveSub(sub);
-        return send(res, 200, { ok: true, subscribed: true, types: ["daily-ready", "entered"] });
+        return send(res, 200, { ok: true, subscribed: true, types: ["daily-ready"] });
       }
       // Delete is hash-only (no fetch), so a plain https/length check is
       // enough and legacy endpoints can still unsubscribe.
@@ -189,8 +189,8 @@ async function handler(req, res) {
       return send(res, 401, { ok: false, error: "Unauthorized." });
     }
     const type = body.type || "";
-    if (type !== "daily-ready" && type !== "entered") {
-      return send(res, 400, { ok: false, error: "Only daily-ready and entered (won) notifications are allowed. Cut/lost alerts are never sent." });
+    if (type !== "daily-ready") {
+      return send(res, 400, { ok: false, error: "Only daily-ready notifications are allowed." });
     }
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
       return send(res, 503, { ok: false, setupNeeded: true, error: "VAPID keys not set in Vercel env." });
@@ -204,7 +204,7 @@ async function handler(req, res) {
       process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     const payload = JSON.stringify({
       type,
-      title: String(body.title || (type === "entered" ? "OddsVault — pick entered ✅" : "OddsVault — today's picks ready")).slice(0, 80),
+      title: String(body.title || "OddsVault — today's picks ready").slice(0, 80),
       body: String(body.body || "").slice(0, 180),
       url: safePushUrl(body.url),
       tag: "oddsvault-" + type + "-" + new Date().toISOString().slice(0, 10),

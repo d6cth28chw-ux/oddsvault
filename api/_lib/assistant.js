@@ -24,15 +24,15 @@ const ROUTES = {
   intelligence: "#intelligence", guide: "#guide",
 };
 const DOCS = [
-  ["what", "platform", "what is oddsvault how does thing site platform about", "OddsVault is a free, safest-first predictions and tools site. It publishes researched slips (1.5 to 100 odds) with the estimated chance and break-even shown before you stake, a Builder to make your own slip, Slip Doctor to find weak legs, a code Converter between bookies, live scores, and a Track Record where losses stay up too. Nothing is sure and there is no proven edge — 18+.", "picks"],
-  ["trust", "platform", "trust reliable accurate honest believe proof edge prediction", "Judge it by the Track Record: every published slip is kept, wins and losses, with the leg that cut it named. Each slip shows its estimated chance against the break-even it needs, and most sizes sit below break-even — that is the honest maths, not a sales line. There is no proven edge and no prediction is guaranteed. Start with 1.5 or 2 odds, stake small, or skip.", "record"],
+  ["what", "platform", "what is oddsvault how does thing site platform about", "OddsVault is a free, safest-first predictions and tools site. It publishes researched slips (1.5 to 100 odds) with the estimated chance and break-even shown before you stake, a Builder to make your own slip, Slip Doctor to find weak legs, a code Converter between bookies, live scores, and published slips listed exactly as published. Nothing is sure and there is no proven edge — 18+.", "picks"],
+  ["trust", "platform", "trust reliable accurate honest believe proof edge prediction", "Judge it by the published slips: every slip is listed with its code, games and odds exactly as published. Each slip shows its estimated chance against the break-even it needs, and most sizes sit below break-even — that is the honest maths, not a sales line. There is no proven edge and no prediction is guaranteed. Start with 1.5 or 2 odds, stake small, or skip.", "record"],
   ["picks", "platform", "picks prediction predictions codes today ladder slip sizes odds copy", "Picks holds today's ready-made slips: 1.5, 2, 5, 10, 20, 30, 50 and 100 odds, safest first. 1.5 and 2 have the highest chance; 30/50/100 are high-risk lottery slips. Each card shows actual combined odds, estimated chance, break-even and a real booking code. Public slips are capped at 100 odds.", "picks"],
   ["builder", "platform", "builder build my own slip custom target odds create accumulator", "Builder makes a slip at the odds size you choose (max 100), mixing markets and taking the safest market in each game. You can set sport, risk, max legs and league, or type a plain request like “3 odds safe, max 5 legs”. It then generates a real code where the bookie supports it.", "builder"],
   ["doctor", "platform", "slip doctor check audit weak leg cut safest remove riskiest", "Slip Doctor checks a slip before you stake: paste a booking code or add legs and it shows true chance, break-even, the weakest legs most likely to cut it, and safer cuts. One bad leg kills the whole slip — Doctor finds that leg.", "doctor"],
   ["convert", "platform", "converter convert code sportybet msport paripesa 22bet another bookie", "Converter reads a SportyBet/MSport code's real legs and mints the same slip on SportyBet, MSport, Paripesa and 22Bet where every leg matches — real codes only, copy-slip where a bookie cannot match. It also cuts least-risk about 5/20/50/60 versions from the same slip.", "convert"],
   ["matches", "platform", "matches fixtures games today leagues markets browse", "Matches lists games by day and league with markets per game and our safest backing where one passes the bar. Games with no safe pick are skipped, not forced. Tap odds to add a leg to your slip.", "matches"],
   ["live", "platform", "live scores results in play minute", "Live shows scores and minutes as games play and marks slip legs green or red. Scores come from live feeds; if a feed is delayed the page says so rather than guessing.", "live"],
-  ["record", "platform", "track record results yesterday settled history proof", "Track Record keeps every published slip — today and yesterday, wins and losses, with the killing leg named. Nothing is cleared to hide a loss. Pending means games have not finished, not hidden.", "record"],
+  ["record", "platform", "published slips yesterday history", "Published slips lists every slip from today and yesterday exactly as published — code, games, odds, estimated chance and break-even.", "record"],
   ["tools", "platform", "tools calculator kelly margin devig value return hedge dutch rollover maths", "Tools has plain calculators: what you will win, will this slip win, is this price good, plus more tools (real chance/devig, format, Kelly, hedge, dutch, rollover) behind one tap. They pre-fill from today's picks.", "tools"],
   ["bankers", "platform", "least risk bankers safest strong picks", "Least-risk (Bankers) is the strongest researched picks today, ranked by estimated chance. Least risk does not mean sure — even these can cut, and the chance is shown.", "bankers"],
   ["myslips", "platform", "my slips saved save track my ticket", "My Slips saves slips on this device and tracks each leg as games play. Nothing is uploaded; clearing browser data clears saved slips.", "myslips"],
@@ -40,7 +40,7 @@ const DOCS = [
   ["intelligence", "platform", "intelligence stats history leagues data grades", "Intelligence is a lookup of league/team history (45 leagues). Grades A–D mean how much history we hold, not quality or chance. Past percentages are not promises.", "intelligence"],
   ["guide", "platform", "guide learn explain start new beginner", "The Guide explains every section in plain English: how picks work, chance vs break-even, bookies, notifications and responsible play. Short version: Picks → 1.5 or 2 odds → copy code → check price → stake small.", "guide"],
   ["bookies", "platform", "bookie sportybet msport paripesa 22bet bet9ja 1xbet copy slip load code", "Real booking codes: SportyBet, MSport, Paripesa and 22Bet where every leg matches. Other bookies get a one-tap Copy slip with the games to add — never a fake code. Set My bookie at the top and slips switch automatically. Odds can move after a code is made, so check the price before staking.", "picks"],
-  ["notifications", "platform", "notifications alerts notify push entered daily ready", "Notifications send only two things: daily picks ready and games that entered. Cut/lost results are not pushed, but never hidden — they stay on Track Record. On iPhone, add OddsVault to your Home Screen first, open it from the icon, then tap Notify me.", "home"],
+  ["notifications", "platform", "notifications alerts notify push entered daily ready", "Notifications send daily picks ready alerts. On iPhone, add OddsVault to your Home Screen first, open it from the icon, then tap Notify me.", "home"],
   ["price", "platform", "price subscription premium pay cost free account signup login", "OddsVault is free. There is no account, no login and no paid tier today. If that ever changes it will be announced on the site — I will not invent a price or a plan.", "guide"],
   ["stake", "platform", "stake how much amount deposit withdraw money bankroll", "Your stake is your decision — OddsVault never sets an amount and never handles deposits or withdrawals. Stake only what you can afford to lose, keep big-odds slips tiny or skip them, and never chase a loss. 18+.", "guide"],
   ["btts", "sports", "btts both teams to score gg", "BTTS means Both Teams To Score: you are predicting each team scores at least one goal. If only one team scores — or it ends 0-0 — the BTTS pick loses.", "matches"],
@@ -220,21 +220,14 @@ async function liveAnswer(intent, base, q, memory) {
     const data = d && d.data;
     if (!data) return null;
     if (intent === "record") {
-      const y = data.yesterday || [], counts = {};
-      y.forEach((x) => { counts[x.result] = (counts[x.result] || 0) + 1; });
-      const parts = Object.keys(counts).map((k) => counts[k] + " " + k).join(", ") || "no settled slips loaded";
-      const killers = y.filter((x) => x.killing).slice(0, 3).map((x) => "• " + x.code + ": " + x.killing).join("\n");
-      return { text: (data.yesterdayDate || "Yesterday") + " on Track Record: " + parts + ". Wins and losses both stay up, killing leg named." +
-        (killers ? "\nExamples:\n" + killers : "") + "\n" + checkedLabel(), route: "record",
-        sources: ["live:/api/daily"], actions: [{ label: "Open Track Record", go: "record" }] };
+      const y = data.yesterday || [];
+      return { text: (data.yesterdayDate || "Yesterday") + ": " + y.length + " published slip(s), listed exactly as published in Published slips.\n" + checkedLabel(), route: "record",
+        sources: ["live:/api/daily"], actions: [{ label: "Open Published slips", go: "record" }] };
     }
     if (intent === "record-today") {
       const slips = (data.slips || []).concat(data.ladder || []);
-      const counts = {};
-      slips.forEach((x) => { const r = x.result || "pending"; counts[r] = (counts[r] || 0) + 1; });
-      const parts = Object.keys(counts).map((k) => counts[k] + " " + k).join(", ") || "no slips loaded";
-      return { text: "Today's Track Record so far: " + parts + ". Pending means games have not finished. " + checkedLabel(),
-        route: "record", sources: ["live:/api/daily"], actions: [{ label: "Open Track Record", go: "record" }] };
+      return { text: "Today: " + slips.length + " published slip(s) listed in Published slips. " + checkedLabel(),
+        route: "record", sources: ["live:/api/daily"], actions: [{ label: "Open Published slips", go: "record" }] };
     }
     if (intent === "least-risk") {
       const now = Date.now();

@@ -151,16 +151,9 @@ function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(
  h+=acts((pickExpired(main)?[]:[act("Copy SportyBet code "+main.code,"copy",main.code)]).concat([act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]));
  return {html:h}}
 function yesterdayAnswer(){var Y=yesterday();
- if(!Y.length)return {html:"<p>No yesterday results are loaded on this page yet. Open Track Record to see what is tracked.</p>"+acts([act("Open Track Record","go","record")])};
- var counts={};Y.forEach(function(y){counts[y.result]=(counts[y.result]||0)+1});
- var parts=Object.keys(counts).map(function(k){return counts[k]+" "+k}).join(", ");
- var h="<p><b>"+esc(yesterdayDate())+"</b> on Track Record: "+esc(parts)+".</p>";
- var roll=Y.filter(function(y){return y.kind==="rollover"})[0];
- if(roll)h+="<p>Rollover <b class=\"ovh-mono\">"+esc(roll.code)+"</b>: <b>"+esc(roll.result)+"</b>"+(roll.killing?" — cut by "+esc(roll.killing):"")+"</p>";
- var pend=Y.filter(function(y){return y.result==="pending"});
- if(pend.length)h+="<p>"+pend.length+" slip(s) still say pending because their games have not all played yet — pending means waiting for games, not hidden. Each slip on Track Record shows its legs and scores.</p>";
- h+="<p>Wins and losses are both shown. Nothing is cleared at midnight; yesterday stays one extra day.</p>";
- h+=acts([act("Open Track Record","go","record")]);
+ if(!Y.length)return {html:"<p>No yesterday slips are loaded on this page yet. Open Published slips to see yesterday + today.</p>"+acts([act("Open Published slips","go","record")])};
+ var h="<p><b>"+esc(yesterdayDate())+"</b>: "+Y.length+" published slip(s), listed exactly as published in Published slips.</p>";
+ h+=acts([act("Open Published slips","go","record")]);
  return {html:h}}
 function teamAnswer(q){var P=pool(),best=null;
  for(var i=0;i<P.length;i++){var x=P[i];
@@ -194,11 +187,11 @@ function answer(raw){
  if(/fixed match|fixed game|sell.*(sure|fixed|vip)|buy.*(sure|fixed|vip)|vip (game|tips|code)|admin.*(telegram|whatsapp)|join my (telegram|whatsapp)|dm me for/.test(q))
   return {html:"<p>That is not allowed here. OddsVault does not sell fixed, sure or VIP games, and nobody can honestly guarantee a result. Sellers of “fixed” games take money and disappear. Our picks are free, with honest chances shown — start with the least-risk 1.5 or 2 odds.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Site rules","ask","site rules")])};
  if((rawStr.match(/https?:\/\//g)||[]).length>=2||/(telegram\.me|wa\.me|bit\.ly)/.test(q))
-  return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter, Doctor and Track Record.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
+  return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter, Doctor and Published slips.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
  if(/\b(i am|i'm|im|age)\s*(1[0-7]|[0-9])\b/.test(q)||/under ?18|not yet 18/.test(q))
   return {html:"<p>OddsVault is <b>18+ only</b>. If you are under 18, please do not bet or use booking codes here. Come back when you are of legal age — the record and guide will still be here.</p>"};
  if(/fuck|bastard|idiot|stupid (site|bot)|scam site|thief|fraud/.test(q))
-  return {html:"<p>I hear you are frustrated. I will keep it straight with you: losses are shown on Track Record, chances are never inflated, and no slip is sure. Tell me the exact problem — a dead code, a wrong result, a broken page — and I will help you check it or format a report for the owner.</p>"+acts([act("Report a problem","ask","report a problem"),act("Open Track Record","go","record")])};
+  return {html:"<p>I hear you are frustrated. I will keep it straight with you: chances are never inflated, and no slip is sure. Tell me the exact problem — a dead code, a wrong result, a broken page — and I will help you check it or format a report for the owner.</p>"+acts([act("Report a problem","ask","report a problem"),act("Open Published slips","go","record")])};
  if(/site rules|the rules|moderator|who are you|are you (a )?(human|ai|robot|bot)/.test(q))
   return {html:"<p>I am the <b>OddsVault moderator</b> — a rules-based chat agent built into this site, not a human. I answer from today's published picks and record, guide you to the right section, check pasted codes, and enforce the site rules. A background moderator also watches the site's health, codes and record and alerts the owner when something breaks.</p>"+moderatorRulesAnswer().html};
  if(/report (a )?(problem|issue|bug)|something (is )?broken|page (is )?not working|site (is )?down|error on/.test(q))
@@ -241,7 +234,7 @@ function answer(raw){
   h+="<p>Set <b>My bookie</b> at the top of the page and slips switch to your bookie automatically.</p>";
   return {html:h+acts([act("Open Picks","go","picks")])}}
  if(/notif|notify|alerts/.test(q))
-  return {html:"<p>Notifications send only two things: <b>daily picks ready</b> and games that <b>entered</b>. Alerts are good-news only by design — cut/lost results are not pushed, but they are never hidden; every loss stays on Track Record.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home. On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
+  return {html:"<p>Notifications send <b>daily picks ready</b> alerts.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home. On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
  if(/live|score/.test(q))
   return {html:"<p><b>Live scores</b> shows scores and minutes, and marks your slip legs green or red as games play.</p>"+acts([act("Open Live scores","go","live")])};
  if(/match|fixture|game.*today|all markets/.test(q))
@@ -251,7 +244,7 @@ function answer(raw){
  if(/tool|calculat|kelly|margin|value|return/.test(q))
   return {html:"<p><b>Tools</b> has plain calculators: chance, break-even, margin, value, returns and rollover. They pre-fill from today's picks, so you mostly tap, not type.</p>"+acts([act("Open Tools","go","tools")])};
  if(/rollover/.test(q))
-  return {html:"<p>The <b>rollover</b> is one researched ticket a day. If it cuts, the next run restarts small the next day — no chasing, no bigger stake to win it back. Yesterday's rollover result is on Track Record, and today's ticket appears on Picks when it is published.</p>"+acts([act("Open Picks","go","picks"),act("Open Track Record","go","record")])};
+  return {html:"<p>The <b>rollover</b> is one researched ticket a day. If it cuts, the next run restarts small the next day — no chasing, no bigger stake to win it back. Today's ticket appears on Picks when it is published.</p>"+acts([act("Open Picks","go","picks"),act("Open Published slips","go","record")])};
  if(/market|double chance|btts|over|under|handicap/.test(q))
   return {html:"<p>Each slip mixes different markets to stay safe: double chance covers the draw, goals and team-goals lines avoid picking a winner, handicaps and alt lines soften a favourite. We scan the markets in each game and take the safest one that still adds real odds. Corners, cards, correct score and first scorer are never predicted here — too volatile.</p>"+acts([act("Open Builder","go","builder"),act("Open Matches","go","matches")])};
  if(/chance|why.*low|probability|break even/.test(q))

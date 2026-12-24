@@ -379,9 +379,51 @@ async function assistantHandler(req, res, mode) {
   } catch (_) {}
   return send(res, 200, out);
 }
+// Owner 2026-12-24: won/lost outcomes are PRIVATE (admin only).
+// Public payload strips every outcome field; full record stays in the
+// private Blob and is served only by the authenticated admin endpoint.
+const OUTCOME_KEYS = new Set(["result","resultNote","killing","settled","score","finalScore","homeScore","awayScore"]);
+function stripOutcomes(v) {
+  if (Array.isArray(v)) return v.map(stripOutcomes);
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const [k, val] of Object.entries(v)) if (!OUTCOME_KEYS.has(k)) out[k] = stripOutcomes(val);
+    return out;
+  }
+  return v;
+}
+function publicDaily(cur) {
+  const d = stripOutcomes(cur);
+  // Yesterday notes describe outcomes in words; never public.
+  if (Array.isArray(d.yesterday)) d.yesterday = d.yesterday.map((e) => { const x = { ...e }; delete x.note; return x; });
+  return d;
+}
+function adminCounts(cur) {
+  const count = (arr) => { const c = { total: (arr || []).length, won: 0, lost: 0, void: 0, pending: 0 };
+    for (const e of arr || []) { const r = e && e.result;
+      if (r === "won") c.won++; else if (r === "lost") c.lost++;
+      else if (r === "void") c.void++; else c.pending++; }
+    const denom = c.won + c.lost;
+    c.settled = c.won + c.lost + c.void;
+    c.hitRate = denom ? Math.round(c.won / denom * 100) + "%" : null;
+    return c; };
+  return { yesterday: count(cur.yesterday), slips: count(cur.slips), ladder: count(cur.ladder) };
+}
+async function adminRecordHandler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
+  if (rateLimited("admin-record:" + clientKey(req), 30))
+    return send(res, 429, { ok: false, error: "Too many requests" });
+  const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
+  if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
+    return send(res, 401, { ok: false, error: "Unauthorized" });
+  const cur = await blobGet(CUR);
+  if (!cur) return send(res, 200, { ok: true, found: false });
+  return send(res, 200, { ok: true, found: true, counts: adminCounts(cur), data: cur });
+}
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("admin") === "record") return adminRecordHandler(req, res); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {
@@ -393,7 +435,7 @@ async function handler(req, res) {
     const cur = await singleflight("daily-get", () => blobGet(CUR));
     if (cur === null) return send(res, 200, { ok: true, configured: false, found: false });
     if (!cur) return send(res, 200, { ok: true, configured: true, found: false });
-    const body = { ok: true, configured: true, found: true, data: cur };
+    const body = { ok: true, configured: true, found: true, data: publicDaily(cur) };
     dailyMem = { at: Date.now(), body };
     return send(res, 200, body, sharedCache(60, 300, 86400));
   }
@@ -441,3 +483,5 @@ module.exports = handler;
 module.exports.validate = validate;
 module.exports.appendOnlyError = appendOnlyError;
 module.exports.clean = clean;
+module.exports.publicDaily = publicDaily;
+module.exports.adminCounts = adminCounts;

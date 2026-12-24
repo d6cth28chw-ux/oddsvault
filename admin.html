@@ -87,7 +87,7 @@ details.slip[open]>summary .more{display:none}
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
 <p>Your private room — Track Record, visits and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261226t</span></div>
+<span class="chip">Owner only · build 20261226u</span></div>
 </header>
 
 <section class="card" id="setup" hidden>
@@ -358,10 +358,7 @@ function cfBars(title,rows,fmt,cls){
 function renderCloudflare(cf,uq){
  var el=document.getElementById("cfBody");
  if(!cf||!cf.connected){
-  el.innerHTML='<p class="dim note"><strong>Not connected yet.</strong> The Cloudflare beacon is live and counting, but this room needs a token to read the numbers. No numbers are guessed.</p>'
-   +'<div class="steps"><div class="step"><b>1 · Cloudflare</b>Dashboard → My Profile → API Tokens → Create Token.</div>'
-   +'<div class="step"><b>2 · Permission</b>Account → Account Analytics → Read. Nothing else.</div>'
-   +'<div class="step"><b>3 · Send safely</b>Give Muse the token + Account ID + Site Tag via the secure card in chat. Muse wires it, numbers appear here.</div></div>'
+  el.innerHTML='<p class="dim note"><strong>Waiting for first Cloudflare snapshot.</strong> Muse refreshes these numbers hourly. No numbers are guessed.</p>'
    +(cf&&cf.error?'<p class="err">'+esc(cf.error)+'</p>':"");
   return;
  }
@@ -383,7 +380,7 @@ function renderCloudflare(cf,uq){
   +cfBars("Top pages",cf.pages,function(pg){return pg||"/"})
   +'</div></div>'
   +cfBars("Browsers",cf.browsers,function(b){return b||"Unknown"},"gold")
-  +'<p class="dim">Checked '+esc(cf.checkedAt||"")+' · Cloudflare Web Analytics, bots excluded.</p>';
+  +'<p class="dim">Checked '+esc(cf.checkedAt||"")+' · Cloudflare Web Analytics, bots excluded · refreshed hourly by Muse.</p>';
 }
 function loadUsage(){
  fetch("/api/daily?usage=1",{cache:"no-store",credentials:"same-origin"})

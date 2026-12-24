@@ -246,9 +246,17 @@ function scheduleUsageFlush() {
 // CF has no true "visitors" field: visits = sessions, count = page views.
 // People approx = our anonymous unique-users count (shown alongside).
 let cfCache = { at: 0, data: null };
+const CF_SNAPSHOT_PATH = "oddsvault-cloudflare-snapshot.json";
 async function cloudflareReport() {
   const token = process.env.CF_API_TOKEN, acct = process.env.CF_ACCOUNT_ID, tag = process.env.CF_SITE_TAG;
-  if (!token || !acct || !tag) return null;
+  if (!token || !acct || !tag) {
+    // Snapshot mode (owner 2026-12-24): CF token lives in Muse Secure
+    // Vault, never in Vercel. Hourly Muse cron fetches aggregates via
+    // connector and POSTs snapshot here (admin secret). Admin shows it.
+    const snap = await blobGet(CF_SNAPSHOT_PATH).catch(() => null);
+    if (snap && snap.connected && snap.today && snap.last7) return snap;
+    return null;
+  }
   if (cfCache.data && Date.now() - cfCache.at < 5 * 60 * 1000) return cfCache.data;
   const today = lagosDay();
   const weekAgo = lagosDay(new Date(Date.now() - 6 * 864e5));
@@ -666,6 +674,25 @@ async function adminAuthHandler(req, res, mode) {
   return send(res, 404, { ok: false, error: "Unknown admin action" });
 }
 
+async function cloudflareSnapshotHandler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+  if (!secretHeaderOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge || Buffer.byteLength(raw || "") > 65536) return send(res, 413, { ok: false, error: "Too large" });
+  let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  const snap = clean(j, 0);
+  if (!snap || snap.connected !== true || !snap.today || !snap.last7
+      || typeof snap.today.visits !== "number" || typeof snap.last7.visits !== "number")
+    return send(res, 400, { ok: false, error: "Snapshot needs connected/today/last7" });
+  snap.source = "cloudflare-snapshot";
+  snap.checkedAt = typeof snap.checkedAt === "string" ? snap.checkedAt : new Date().toISOString();
+  await blobPut(CF_SNAPSHOT_PATH, snap);
+  cfCache = { at: 0, data: null };
+  return send(res, 200, { ok: true, checkedAt: snap.checkedAt,
+    today: snap.today, last7: snap.last7 });
+}
 async function adminRecordHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
@@ -679,7 +706,7 @@ async function adminRecordHandler(req, res) {
 }
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "cloudflare-snapshot") return cloudflareSnapshotHandler(req, res); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {

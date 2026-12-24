@@ -275,7 +275,7 @@ async function fixturesHandler(req, res) {
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) {
     return send(res, 200, hit.body, FIX_CACHE);
   }
-  const deadline = Date.now() + 45000; // stay inside the 60s function limit
+  const deadline = Date.now() + 25000; // return partial before client timeout; CDN caches it
   try {
     const first = await fetchPage(sportParam, timeline, 1, deadline);
     if (!first) {

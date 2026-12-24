@@ -369,3 +369,27 @@ Admin: `GET /api/daily?assistant=status` and `POST /api/daily?assistant=sync`
 only (never message text/identity), live-page re-sync into private Blob.
 No LLM API key exists; optional `OV_LLM_API_KEY` hook is documented in
 `api/_lib/assistant.js` and stays off until owner adds a key server-side.
+
+### Assistant five upgrades (2026-12-24, build 20261225t)
+1. **RAG:** curated platform/sports docs + chunked website docs, hybrid
+   BM25 + deterministic 256-dimension hashed-vector cosine retrieval.
+   Free/local; not a paid embedding service and not an open LLM.
+2. **Auto-sync:** Vercel `buildCommand` runs
+   `node scripts/sync-assistant-knowledge.js` on deployment; Vercel Cron
+   daily 03:15 UTC calls `GET /api/daily?assistant=cron-sync`; admin can
+   sync manually. Cron requires `CRON_SECRET` in Vercel (or it is rejected);
+   runtime sync stores chunks/history/errors in private Blob and answers
+   actually read those Blob chunks.
+3. **Admin intelligence dashboard:** `/admin-assistant.html` (noindex,
+   secret entered per tab, never stored) shows knowledge/sync status,
+   intents/topics, unanswered rate, redacted unanswered samples, feedback
+   and daily activity from protected `?assistant=status`.
+4. **Conversation memory:** topic/entities/history persist in browser
+   `sessionStorage` for the tab session, restore after reload, follow-ups
+   resolve server-side, Clear deletes memory. No server user profile.
+5. **Live data:** codes/chance/break-even, least-risk pool, today/yesterday
+   record, fixtures and live scores from OddsVault APIs with WAT checked
+   time; failures admit unavailable instead of inventing data.
+Feedback buttons store aggregate helpful/not-helpful only. Unanswered
+samples are redacted (codes/links/emails/long numbers removed) for admin
+review; chat never auto-trains the assistant.

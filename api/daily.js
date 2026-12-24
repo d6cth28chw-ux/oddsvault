@@ -205,45 +205,121 @@ async function usageHandler(req, res) {
   return send(res, 200, { ok: true });
 }
 
-// --- OddsVault Assistant (grounded retrieval, no LLM key required) ---
-// POST /api/daily?assistant=1 {message, context:{section,topic,history}}
-// GET  /api/daily?assistant=status   (admin) knowledge/usage status
+// --- OddsVault Assistant: RAG + auto-sync + admin intelligence + memory ---
+// POST /api/daily?assistant=1 {message, context:{section,topic,history,memory}}
+// POST /api/daily?assistant=feedback {helpful,intent,topic} (aggregate only)
+// GET  /api/daily?assistant=status   (admin) dashboard data
 // POST /api/daily?assistant=sync     (admin) re-read live pages -> Blob
-// Aggregate stats only: intent + unanswered counts. Never message text,
-// IP, identity, codes or legs.
+// GET  /api/daily?assistant=cron-sync (Vercel Cron, CRON_SECRET/admin auth)
+// Privacy: aggregate intents/topics/feedback + redacted unanswered samples
+// for admin review. Never IP, identity, passwords, OTPs or booking codes.
 const ASSIST_STATS = "oddsvault-assistant-stats.json";
 const ASSIST_KNOWLEDGE = "oddsvault-assistant-knowledge.json";
+let assistKnowledgeMem = { at: 0, docs: null, meta: null };
+function assistantAdminOk(req) {
+  const secrets = [process.env.DATA_ADMIN_SECRET, process.env.PUSH_ADMIN_SECRET, process.env.CRON_SECRET].filter(Boolean);
+  if (!secrets.length) return false;
+  const supplied = [req.headers["x-ov-admin"],
+    String(req.headers.authorization || "").replace(/^Bearer\s+/i, "")].filter(Boolean);
+  return supplied.some((v) => secrets.some((secret) => secretEqual(v, secret)));
+}
+function redactSample(text) {
+  return String(text || "")
+    .replace(/https?:\/\/\S+/gi, "[link]")
+    .replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, "[email]")
+    .replace(/\b(?:password|otp|pin|code)\s*[:=]?\s*\S+/gi, "$1 [redacted]")
+    .replace(/\b[A-Za-z0-9]{5,8}\b/g, (m) => /[A-Za-z]/.test(m) && /[0-9]/.test(m) ? "[code]" : m)
+    .replace(/\b\d{7,}\b/g, "[number]")
+    .replace(/\s+/g, " ").trim().slice(0, 120);
+}
+function emptyAssistStats() {
+  return { intents: {}, topics: {}, days: {}, unanswered: 0, total: 0,
+    feedback: { helpful: 0, notHelpful: 0 }, unansweredSamples: [], syncHistory: [] };
+}
+async function loadAssistStats() {
+  const raw = await blobGet(ASSIST_STATS).catch(() => null);
+  return { ...emptyAssistStats(), ...(raw && typeof raw === "object" ? raw : {}) };
+}
+async function saveAssistStats(stats) {
+  stats.updatedAt = new Date().toISOString();
+  if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_STATS, stats);
+}
+async function loadSyncedDocs(force) {
+  if (!force && assistKnowledgeMem.docs && Date.now() - assistKnowledgeMem.at < 5 * 60 * 1000)
+    return assistKnowledgeMem;
+  const synced = await blobGet(ASSIST_KNOWLEDGE).catch(() => null);
+  if (synced && Array.isArray(synced.docs) && synced.docs.length) {
+    assistKnowledgeMem = { at: Date.now(), docs: synced.docs,
+      meta: { version: synced.version, generatedAt: synced.generatedAt, docs: synced.docs.length,
+        hash: synced.hash || null, syncType: synced.syncType || "runtime", errors: synced.errors || [] } };
+  } else {
+    assistKnowledgeMem = { at: Date.now(), docs: null, meta: null };
+  }
+  return assistKnowledgeMem;
+}
+async function syncAssistantKnowledge(syncType) {
+  const assistant = require("./_lib/assistant");
+  const started = Date.now();
+  const base = "https://oddsvaultng.vercel.app";
+  const pages = [["/", "home"], ["/sportybet-code-converter", "convert"],
+    ["/slip-doctor", "doctor"], ["/safest-accumulator-nigeria", "picks"],
+    ["/odds-to-chance-calculator", "tools"]];
+  const docs = [], errors = [];
+  for (const [page, route] of pages) {
+    try {
+      const r = await fetch(base + page, { signal: AbortSignal.timeout(10000),
+        headers: { accept: "text/html" } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const html = await r.text();
+      docs.push(...assistant.extractDocsFromHtml(html, page === "/" ? "index" : page.slice(1), route));
+    } catch (e) { errors.push(page + ": " + e.message); }
+  }
+  const hash = crypto.createHash("sha256").update(JSON.stringify(docs)).digest("hex").slice(0, 16);
+  const payload = { version: "live-sync-" + hash, generatedAt: new Date().toISOString(),
+    syncType, docs, errors, hash, durationMs: Date.now() - started };
+  if (!docs.length) throw new Error("No knowledge docs extracted: " + errors.join("; "));
+  if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_KNOWLEDGE, payload);
+  assistKnowledgeMem = { at: Date.now(), docs,
+    meta: { version: payload.version, generatedAt: payload.generatedAt, docs: docs.length,
+      hash, syncType, errors } };
+  const stats = await loadAssistStats();
+  stats.syncHistory = [{ at: payload.generatedAt, type: syncType, docs: docs.length,
+    errors: errors.length, hash, durationMs: payload.durationMs }]
+    .concat(stats.syncHistory || []).slice(0, 20);
+  await saveAssistStats(stats).catch(() => {});
+  return payload;
+}
 async function assistantHandler(req, res, mode) {
   res.setHeader("Cache-Control", "no-store");
   const assistant = require("./_lib/assistant");
-  if (mode === "status" || mode === "sync") {
-    const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
-    if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
-      return send(res, 401, { ok: false, error: "Unauthorized" });
+  if (mode === "status" || mode === "sync" || mode === "cron-sync") {
+    if (!assistantAdminOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
     if (mode === "status") {
-      const stats = await blobGet(ASSIST_STATS).catch(() => null);
-      const synced = await blobGet(ASSIST_KNOWLEDGE).catch(() => null);
-      return send(res, 200, { ok: true, knowledge: assistant.knowledgeStatus(),
-        blobSync: synced ? { version: synced.version, generatedAt: synced.generatedAt, docs: (synced.docs || []).length } : null,
-        stats: stats || { intents: {}, unanswered: 0, total: 0 } });
+      const [stats, synced] = await Promise.all([loadAssistStats(), loadSyncedDocs(true)]);
+      const total = stats.total || 0;
+      return send(res, 200, { ok: true,
+        knowledge: assistant.knowledgeStatus(synced.docs),
+        blobSync: synced.meta,
+        sync: { deployment: "Vercel buildCommand: node scripts/sync-assistant-knowledge.js",
+          scheduled: "Vercel Cron daily 03:15 UTC (04:15 WAT) -> ?assistant=cron-sync",
+          cronSecretConfigured: !!process.env.CRON_SECRET,
+          history: stats.syncHistory || [] },
+        liveData: { codesRecordPool: "/api/daily", fixtures: "/api/fixtures", scores: "/api/live" },
+        stats: { ...stats,
+          unansweredRate: total ? Number(((stats.unanswered || 0) / total).toFixed(4)) : 0,
+          helpfulRate: (stats.feedback.helpful + stats.feedback.notHelpful)
+            ? Number((stats.feedback.helpful / (stats.feedback.helpful + stats.feedback.notHelpful)).toFixed(4)) : null } });
     }
-    if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
-    const base = "https://oddsvaultng.vercel.app";
-    const pages = ["/", "/sportybet-code-converter", "/slip-doctor", "/safest-accumulator-nigeria", "/odds-to-chance-calculator"];
-    const docs = [], errors = [];
-    for (const page of pages) {
-      try {
-        const r = await fetch(base + page, { signal: AbortSignal.timeout(10000) });
-        const html = await r.text();
-        const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || page;
-        const desc = (html.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || "";
-        docs.push({ id: page, title: title.replace(/<[^>]+>/g, "").slice(0, 120),
-          keys: title.slice(0, 300), text: desc.slice(0, 600), route: "guide" });
-      } catch (e) { errors.push(page + ": " + e.message); }
+    if (mode === "sync" && req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+    if (mode === "cron-sync" && req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
+    try {
+      const payload = await syncAssistantKnowledge(mode === "cron-sync" ? "scheduled" : "admin");
+      return send(res, 200, { ok: true, synced: payload.docs.length, errors: payload.errors,
+        generatedAt: payload.generatedAt, version: payload.version, hash: payload.hash,
+        durationMs: payload.durationMs });
+    } catch (e) {
+      return send(res, 502, { ok: false, error: "Knowledge sync failed", detail: String(e.message || e).slice(0, 300) });
     }
-    const payload = { version: "live-sync", generatedAt: new Date().toISOString(), docs, errors };
-    if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_KNOWLEDGE, payload);
-    return send(res, 200, { ok: true, synced: docs.length, errors, generatedAt: payload.generatedAt });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
@@ -251,27 +327,56 @@ async function assistantHandler(req, res, mode) {
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
   if (tooLarge || Buffer.byteLength(raw || "") > 16384) return send(res, 413, { ok: false, error: "Message too large." });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  if (mode === "feedback") {
+    if (typeof j.helpful !== "boolean") return send(res, 400, { ok: false, error: "helpful boolean required" });
+    try {
+      const stats = await loadAssistStats();
+      stats.feedback[j.helpful ? "helpful" : "notHelpful"]++;
+      const day = lagosDay();
+      stats.days[day] = stats.days[day] || { total: 0, unanswered: 0, helpful: 0, notHelpful: 0 };
+      stats.days[day][j.helpful ? "helpful" : "notHelpful"]++;
+      await saveAssistStats(stats);
+    } catch (_) {}
+    return send(res, 200, { ok: true });
+  }
   const message = typeof j.message === "string" ? j.message.slice(0, 1000).trim() : "";
   if (!message) return send(res, 400, { ok: false, error: "message required" });
-  const ctx = (j.context && typeof j.context === "object") ? {
-    section: String(j.context.section || "").slice(0, 30),
-    topic: String(j.context.topic || "").slice(0, 60) || null,
-  } : {};
+  const rawCtx = (j.context && typeof j.context === "object") ? j.context : {};
+  const ctx = {
+    section: String(rawCtx.section || "").slice(0, 30),
+    topic: String(rawCtx.topic || (rawCtx.memory && rawCtx.memory.topic) || "").slice(0, 60) || null,
+    history: Array.isArray(rawCtx.history) ? rawCtx.history.slice(-8) : [],
+  };
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "oddsvaultng.vercel.app").split(",")[0].trim();
   const base = "https://" + host;
-  const out = await assistant.answer(message, ctx, base);
-  // Aggregate-only learning signal (admin-reviewed; never auto-trains).
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    (async () => { try {
-      const stats = (await blobGet(ASSIST_STATS)) || { intents: {}, unanswered: 0, total: 0 };
-      stats.total = (stats.total || 0) + 1;
-      const k = String(out.intent || "question").slice(0, 40);
+  const synced = await loadSyncedDocs(false).catch(() => ({ docs: null }));
+  const out = await assistant.answer(message, ctx, base, synced.docs);
+  out.knowledge.blobSync = synced.meta || null;
+  // Admin-reviewed learning signal only; never auto-trains or changes rules.
+  try {
+    const stats = await loadAssistStats();
+    const day = lagosDay();
+    stats.days[day] = stats.days[day] || { total: 0, unanswered: 0, helpful: 0, notHelpful: 0 };
+    stats.total = (stats.total || 0) + 1;
+    stats.days[day].total++;
+    for (const intent of String(out.intent || "question").split("+").slice(0, 3)) {
+      const k = intent.slice(0, 40);
       stats.intents[k] = (stats.intents[k] || 0) + 1;
-      if (out.unanswered) stats.unanswered = (stats.unanswered || 0) + 1;
-      stats.updatedAt = new Date().toISOString();
-      await blobPut(ASSIST_STATS, stats);
-    } catch (_) {} })();
-  }
+    }
+    if (out.topic) stats.topics[String(out.topic).slice(0, 60)] = (stats.topics[String(out.topic).slice(0, 60)] || 0) + 1;
+    if (out.unanswered) {
+      stats.unanswered = (stats.unanswered || 0) + 1;
+      stats.days[day].unanswered++;
+      const sample = redactSample(message);
+      if (sample && !stats.unansweredSamples.some((x) => x.text === sample)) {
+        stats.unansweredSamples = [{ text: sample, at: new Date().toISOString(), section: ctx.section || null }]
+          .concat(stats.unansweredSamples || []).slice(0, 50);
+      }
+    }
+    const dayKeys = Object.keys(stats.days).sort();
+    while (dayKeys.length > 90) delete stats.days[dayKeys.shift()];
+    await saveAssistStats(stats);
+  } catch (_) {}
   return send(res, 200, out);
 }
 let dailyMem = { at: 0, body: null };

@@ -291,7 +291,10 @@ var CSS=
 "#ovh-form{display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--border,#22304d)}"+
 "#ovh-input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface2,#16223a);color:var(--text,#f7fafd);font:inherit;font-size:16px}"+
 "#ovh-send{flex:0 0 76px;min-height:48px;border:0;border-radius:10px;background:#c8f73c;color:#0a0f1f;font:inherit;font-weight:700;cursor:pointer}"+
-"#ovh-input::placeholder{color:var(--dim,#b9c8e2);opacity:1}";
+"#ovh-input::placeholder{color:var(--dim,#b9c8e2);opacity:1}"+
+".ovh-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--dim,#b9c8e2)}"+
+".ovh-copy,.ovh-feedback{min-height:32px;border:1px solid var(--border,#22304d);border-radius:8px;background:transparent;color:var(--accent-text,#7fb0ff);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0 9px}"+
+".ovh-typing{display:inline-flex;gap:4px}.ovh-typing i{width:7px;height:7px;border-radius:50%;background:var(--dim,#b9c8e2);display:block}";
 function init(){
  if(typeof document==="undefined"||!document.body||document.getElementById("ovh-fab"))return;
  var style=document.createElement("style");style.textContent=CSS;document.head.appendChild(style);
@@ -308,10 +311,26 @@ function init(){
   '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask, or paste a booking code…" aria-label="Ask OddsVault Assistant"><button type="submit" id="ovh-send">Send</button></form>';
  fab.style.visibility="hidden";document.body.appendChild(fab);document.body.appendChild(panel);
  var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false,seenScroll=false;
+ var MEMORY_KEY="ov-assistant-memory-v1",savedMessages=[];
+ function persistMemory(){
+  try{sessionStorage.setItem(MEMORY_KEY,JSON.stringify({topic:ovTopic,history:ovHistory,messages:savedMessages.slice(-12)}))}catch(e){}}
+ function restoreMemory(){
+  try{var raw=sessionStorage.getItem(MEMORY_KEY);if(!raw)return;
+   var data=JSON.parse(raw);ovTopic=data.topic||null;ovHistory=Array.isArray(data.history)?data.history.slice(-8):[];
+   savedMessages=Array.isArray(data.messages)?data.messages.slice(-12):[];
+   savedMessages.forEach(function(m){var d=document.createElement("div");
+    d.className="ovh-msg ovh-"+(m.who==="user"?"user":"bot");d.innerHTML=m.html||"";msgs.appendChild(d)});
+   if(savedMessages.length)greeted=true;
+  }catch(e){}}
  var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
- function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+ function add(html,who){var d=document.createElement("div");d.className="ovh-msg ovh-"+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+  if(who==="user"||who==="bot"){savedMessages.push({who:who,html:html});savedMessages=savedMessages.slice(-12);persistMemory()}
+  return d}
+ function updateSaved(node){if(!node)return;var all=msgs.querySelectorAll(".ovh-msg");
+  savedMessages=Array.prototype.slice.call(all).slice(-12).map(function(d){
+   return{who:d.classList.contains("ovh-user")?"user":"bot",html:d.innerHTML}});persistMemory()}
  function checkCodeLive(code,node){
-  function done(html){node.innerHTML=html;msgs.scrollTop=msgs.scrollHeight}
+  function done(html){node.innerHTML=html;msgs.scrollTop=msgs.scrollHeight;updateSaved(node)}
   function tryBookie(bk,next){
    fetch("/api/read-code?bookmaker="+bk+"&code="+encodeURIComponent(code))
     .then(function(r){return r.json()}).then(function(d){
@@ -332,40 +351,48 @@ function init(){
      else done("<p>Live code reader unreachable right now for <b class=\"ovh-mono\">"+esc(code)+"</b>. Try again shortly, or paste it in Code Converter. Nothing was guessed.</p>"
        +acts([act("Open Code Converter","go","convert")]))})}
   tryBookie("sportybet","msport")}
- var ovTopic=null,ovHistory=[];
+ var ovTopic=null,ovHistory=[];restoreMemory();
  function stamp(){try{return new Intl.DateTimeFormat("en-GB",{hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Africa/Lagos"}).format(new Date())}catch(e){return ""}}
- function addMeta(node,text){var m=document.createElement("div");m.className="ovh-meta";
+ function addMeta(node,text,intent,topic){var m=document.createElement("div");m.className="ovh-meta";
   m.innerHTML="<span>"+esc(stamp())+" WAT</span>";
   var c=document.createElement("button");c.type="button";c.className="ovh-copy";c.textContent="Copy";
   c.addEventListener("click",function(){var ct=g("copyText",null);
    if(typeof ct==="function")ct(text,"Answer copied");else if(navigator.clipboard)navigator.clipboard.writeText(text);
-   c.textContent="Copied"});m.appendChild(c);node.appendChild(m)}
+   c.textContent="Copied"});m.appendChild(c);
+  [["Helpful","1"],["Not helpful","0"]].forEach(function(pair){
+   var b=document.createElement("button");b.type="button";b.className="ovh-feedback";
+   b.textContent=pair[0];b.setAttribute("data-ovh-feedback",pair[1]);
+   b.setAttribute("data-ovh-intent",intent||"question");b.setAttribute("data-ovh-topic",topic||ovTopic||"");
+   m.appendChild(b)});
+  node.appendChild(m);updateSaved(node)}
  function renderServer(node,d){
   var html=esc(d.text||"").replace(/\n\n/g,"</p><p>").replace(/\n/g,"<br>");
   var actsHtml=(d.actions||[]).map(function(a){
    if(a.go)return act(a.label,"go",a.go);if(a.ask)return act(a.label,"ask",a.ask);return ""}).join("");
   node.innerHTML="<p>"+html+"</p>"+(actsHtml?'<div class="ovh-acts">'+actsHtml+"</div>":"");
-  if(d.topic)ovTopic=d.topic;addMeta(node,d.text||"");msgs.scrollTop=msgs.scrollHeight}
+  if(d.topic)ovTopic=d.topic;
+  if(d.memory&&Array.isArray(d.memory.history))ovHistory=d.memory.history.slice(-8);
+  addMeta(node,d.text||"",d.intent,d.topic);persistMemory();msgs.scrollTop=msgs.scrollHeight}
  function ask(q){try{if(window.ovTrack)ovTrack("help_ask")}catch(e){}hideQuick();add("<p>"+esc(q)+"</p>","user");
-  ovHistory.push(q);if(ovHistory.length>6)ovHistory.shift();
+  ovHistory.push({role:"user",text:q});if(ovHistory.length>8)ovHistory=ovHistory.slice(-8);persistMemory();
   var local=answer(q);
   if(local.codeCheck){var n0=add(local.html,"bot");if(typeof fetch==="function")checkCodeLive(local.codeCheck,n0);return}
   /* Safety/moderator answers stay instant and local; everything else goes
      to the grounded server assistant (live data + synced knowledge),
      falling back to the local engine offline. */
   if(/password|otp|fixed|vip|under ?18|site rules|report a problem|remove riskiest|make it 2 odds/i.test(q)){
-   var n1=add(local.html,"bot");addMeta(n1,n1.textContent);return}
+   var n1=add(local.html,"bot");addMeta(n1,n1.textContent,"local",ovTopic);return}
   var node=add('<span class="ovh-typing" aria-label="Assistant is typing"><i></i><i></i><i></i></span>',"bot");
-  if(typeof fetch!=="function"){node.innerHTML=local.html;addMeta(node,node.textContent);return}
+  if(typeof fetch!=="function"){node.innerHTML=local.html;addMeta(node,node.textContent,"local",ovTopic);return}
   var section="";try{section=(location.hash||"").replace("#","")}catch(e){}
   fetch("/api/daily?assistant=1",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({message:q,context:{section:section,topic:ovTopic,history:ovHistory}})})
+   body:JSON.stringify({message:q,context:{section:section,topic:ovTopic,history:ovHistory,memory:{topic:ovTopic,history:ovHistory}}})})
    .then(function(r){if(!r.ok)throw new Error("assistant "+r.status);return r.json()})
    .then(function(d){if(!d||!d.text)throw new Error("empty");renderServer(node,d)})
    .catch(function(){node.innerHTML=local.html+
      acts([act("Retry","ask",q)]);addMeta(node,node.textContent);msgs.scrollTop=msgs.scrollHeight})}
  function open(){try{if(window.ovTrack)ovTrack("help_open")}catch(e){}if(quickEl&&quickEl.style.display!=="none")quickEl.innerHTML=quickForSection().map(function(q){return '<button type="button" class="ovh-chip" data-ovh-ask="'+esc(q)+'>'+esc(q)+"</button>"}).join("");panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
-  if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault Assistant. Ask about today's codes, markets, Builder, Doctor or Converter — or paste a booking code and I will check it live. Nothing here is sure; I will always show the honest chance.</p>","bot")}
+  if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault Assistant. Ask about today's codes, markets, Builder, Doctor or Converter — or paste a booking code and I will check it live. I remember this chat session for follow-ups; tap Clear to forget it. Nothing here is sure; I will always show the honest chance.</p>","bot")}
   input.focus()}
  function close(){panel.hidden=true;fab.style.visibility="visible";fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
@@ -380,11 +407,20 @@ function init(){
   lastY=y},{passive:true});
  fab.style.visibility=(window.scrollY||0)<=140?"visible":"hidden";seenScroll=true;
  panel.querySelector("#ovh-close").addEventListener("click",close);
- panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;ovTopic=null;ovHistory=[];greeted=true;
+ panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;ovTopic=null;ovHistory=[];savedMessages=[];greeted=true;
+  try{sessionStorage.removeItem(MEMORY_KEY)}catch(e){}
   if(quickEl)quickEl.style.display="";
   add("<p>Chat cleared. Ask for today's codes, paste a code to check, or tap a question below.</p>","bot")});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close()});
  panel.addEventListener("click",function(e){
+  var fb=e.target.closest("[data-ovh-feedback]");
+  if(fb){var helpful=fb.getAttribute("data-ovh-feedback")==="1";
+   fb.textContent=helpful?"Thanks":"Noted";fb.disabled=true;
+   if(typeof fetch==="function")fetch("/api/daily?assistant=feedback",{method:"POST",
+    headers:{"content-type":"application/json"},
+    body:JSON.stringify({helpful:helpful,intent:fb.getAttribute("data-ovh-intent")||"question",
+     topic:fb.getAttribute("data-ovh-topic")||ovTopic||null})}).catch(function(){});
+   return}
   var chip=e.target.closest("[data-ovh-ask]");if(chip){ask(chip.getAttribute("data-ovh-ask"));return}
   var b=e.target.closest("[data-ovh-act]");if(!b)return;
   var kind=b.getAttribute("data-ovh-act"),val=b.getAttribute("data-ovh-val");

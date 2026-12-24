@@ -148,6 +148,19 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/admin-assistant.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -170,6 +183,13 @@
     {
       "source": "/logo-full.webp",
       "destination": "/api/asset?name=logo-full.webp"
+    }
+  ],
+  "buildCommand": "node scripts/sync-assistant-knowledge.js",
+  "crons": [
+    {
+      "path": "/api/daily?assistant=cron-sync",
+      "schedule": "15 3 * * *"
     }
   ]
 }

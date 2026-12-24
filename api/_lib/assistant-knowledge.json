@@ -1,231 +1,257 @@
 {
- "version": "20261225s",
- "generatedAt": "2026-12-24T00:30:04.280Z",
+ "version": "20261225t",
+ "generatedAt": "2026-12-24T00:33:34.379Z",
+ "syncType": "deployment",
  "docs": [
   {
-   "id": "index",
+   "id": "index:summary",
    "title": "OddsVault — Research first. Code in one tap.",
-   "keys": "OddsVault — Research first. Code in one tap. '+title+' One bad leg kills the whole slip. How to use OddsVault",
+   "keys": "OddsVault — Research first. Code in one tap. Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and track record. 18+.",
    "text": "Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and track record. 18+.",
-   "route": "guide"
+   "route": "home",
+   "source": "index"
   },
   {
-   "id": "index.html#h0",
-   "title": "'+title+'",
-   "keys": "'+title+'",
-   "text": "'+title+' — see OddsVault — Research first. Code in one tap. on OddsVault.",
-   "route": "guide"
-  },
-  {
-   "id": "index.html#h1",
-   "title": "One bad leg kills the whole slip.",
-   "keys": "One bad leg kills the whole slip.",
-   "text": "One bad leg kills the whole slip. — see OddsVault — Research first. Code in one tap. on OddsVault.",
-   "route": "guide"
-  },
-  {
-   "id": "index.html#h2",
-   "title": "How to use OddsVault",
-   "keys": "How to use OddsVault",
-   "text": "How to use OddsVault — see OddsVault — Research first. Code in one tap. on OddsVault.",
-   "route": "guide"
-  },
-  {
-   "id": "sportybet-code-converter",
+   "id": "sportybet-code-converter:summary",
    "title": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault",
-   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault SportyBet code converter How to convert a SportyBet code What you also get Before you stake a converted code Common questions More free tools",
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault Free SportyBet booking code converter. Paste a code, see every leg, convert to MSport, Paripesa or 22Bet where supported, and get least-risk 5/20/50/60 odds cuts. 18+.",
    "text": "Free SportyBet booking code converter. Paste a code, see every leg, convert to MSport, Paripesa or 22Bet where supported, and get least-risk 5/20/50/60 odds cuts. 18+.",
-   "route": "guide"
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h0",
+   "id": "sportybet-code-converter#s0",
    "title": "SportyBet code converter",
-   "keys": "SportyBet code converter",
-   "text": "SportyBet code converter — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault SportyBet code converter",
+   "text": "SportyBet code converter. Paste a SportyBet booking code and OddsVault reads the legs back, shows the real combined odds, and tries to rebuild the same slip on MSport, Paripesa and 22Bet. Where every leg matches, you get a real code. Where it does not, you get honest copy-slip steps — never a fake code. Convert a code free",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h1",
+   "id": "sportybet-code-converter#s1",
    "title": "How to convert a SportyBet code",
-   "keys": "How to convert a SportyBet code",
-   "text": "How to convert a SportyBet code — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault How to convert a SportyBet code",
+   "text": "How to convert a SportyBet code. Copy the booking code or share link from SportyBet. Open the converter and paste it in. Check every leg, the combined odds and the first kickoff time. Pick the bookmaker you want. Generate the code only if all legs matched. Re-check the odds on the bookmaker before staking. Odds move.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h2",
+   "id": "sportybet-code-converter#s2",
    "title": "What you also get",
-   "keys": "What you also get",
-   "text": "What you also get — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault What you also get",
+   "text": "What you also get. Long codes hide their weakest legs. The converter also extracts least-risk cuts around 5, 20, 50 and 60 odds from the same slip, with estimated chance and break-even shown side by side. A 100-odds slip needs to win more than 1 time in 100 just to break even; most do not. Cutting the weakest legs usually raises the chance far more than it lowers the payout. Reading codes: SportyBet and MSport codes can be read today. Paripesa and 22Bet are conversion targets. If a market is missing on the target bookmaker, OddsVault says so instead of quietly swapping your pick.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h3",
+   "id": "sportybet-code-converter#s3",
    "title": "Before you stake a converted code",
-   "keys": "Before you stake a converted code",
-   "text": "Before you stake a converted code — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault Before you stake a converted code",
+   "text": "Before you stake a converted code. Confirm no game has already kicked off. Confirm the market is the same — Over 2.5 is not Over 2. Compare the combined odds with the original. A much lower price means you are paying for the conversion. Read the estimated chance. If it is under the break-even chance, the maths is against you.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h4",
-   "title": "Common questions",
-   "keys": "Common questions",
-   "text": "Common questions — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "sportybet-code-converter#s5",
+   "title": "Is the SportyBet code converter free?",
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault Is the SportyBet code converter free?",
+   "text": "Is the SportyBet code converter free?. Yes. Converting and checking codes on OddsVault is free, with no signup.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "sportybet-code-converter.html#h5",
-   "title": "More free tools",
-   "keys": "More free tools",
-   "text": "More free tools — see SportyBet Code Converter — Convert Booking Codes Free | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "sportybet-code-converter#s6",
+   "title": "Can every SportyBet code be converted?",
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault Can every SportyBet code be converted?",
+   "text": "Can every SportyBet code be converted?. No. Every leg and market must exist on the target bookmaker. If one is missing, OddsVault shows copy-slip steps instead of a fake code.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
   },
   {
-   "id": "slip-doctor",
+   "id": "sportybet-code-converter#s7",
+   "title": "Does converting a code make it safer?",
+   "keys": "SportyBet Code Converter — Convert Booking Codes Free | OddsVault Does converting a code make it safer?",
+   "text": "Does converting a code make it safer?. No. Conversion keeps the same picks. The least-risk cuts are what raise the estimated chance, by removing the weakest legs.",
+   "route": "convert",
+   "source": "sportybet-code-converter"
+  },
+  {
+   "id": "slip-doctor:summary",
    "title": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault",
-   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Slip Doctor: check the slip before the slip checks you What the Doctor checks How to check a slip What the Doctor cannot do Common questions More free tools",
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Free slip checker: paste a booking code, find the weakest legs, see estimated chance vs break-even, and extract least-risk 5/20/50/60 odds cuts. 18+.",
    "text": "Free slip checker: paste a booking code, find the weakest legs, see estimated chance vs break-even, and extract least-risk 5/20/50/60 odds cuts. 18+.",
-   "route": "guide"
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h0",
+   "id": "slip-doctor#s0",
    "title": "Slip Doctor: check the slip before the slip checks you",
-   "keys": "Slip Doctor: check the slip before the slip checks you",
-   "text": "Slip Doctor: check the slip before the slip checks you — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Slip Doctor: check the slip before the slip checks you",
+   "text": "Slip Doctor: check the slip before the slip checks you. Most losing slips are killed by one or two legs the punter never questioned. Slip Doctor reads your booking code, grades every leg, names the weakest ones, and shows whether the combined odds pay enough for the real chance of winning. Check my slip free",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h1",
+   "id": "slip-doctor#s1",
    "title": "What the Doctor checks",
-   "keys": "What the Doctor checks",
-   "text": "What the Doctor checks — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault What the Doctor checks",
+   "text": "What the Doctor checks. Every leg's estimated chance, weakest first. Combined odds against break-even chance — are you being paid fairly? Legs that already kicked off or are about to. Volatile markets hiding inside the slip. Least-risk cuts around 5, 20, 50 and 60 odds built from your strongest legs.",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h2",
+   "id": "slip-doctor#s2",
    "title": "How to check a slip",
-   "keys": "How to check a slip",
-   "text": "How to check a slip — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault How to check a slip",
+   "text": "How to check a slip. Copy the booking code from SportyBet or MSport. Paste it into Slip Doctor, or enter legs by hand. Read the verdict before the odds. If estimated chance is below break-even, the slip is priced against you. Take a least-risk cut, remove the weakest leg, or skip the slip entirely. Skipping is free. The one-leg rule: if removing one leg raises your chance a lot and barely lowers the odds, that leg was never worth it. The Doctor shows this maths for every cut.",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h3",
+   "id": "slip-doctor#s3",
    "title": "What the Doctor cannot do",
-   "keys": "What the Doctor cannot do",
-   "text": "What the Doctor cannot do — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault What the Doctor cannot do",
+   "text": "What the Doctor cannot do. It cannot turn a bad slip into a winning one, predict injuries or red cards, or beat the bookmaker's margin for you. It makes the risk visible so you decide with open eyes.",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h4",
-   "title": "Common questions",
-   "keys": "Common questions",
-   "text": "Common questions — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "slip-doctor#s5",
+   "title": "Is Slip Doctor free?",
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Is Slip Doctor free?",
+   "text": "Is Slip Doctor free?. Yes, checking slips and extracting least-risk cuts is free with no signup.",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "slip-doctor.html#h5",
-   "title": "More free tools",
-   "keys": "More free tools",
-   "text": "More free tools — see Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "slip-doctor#s6",
+   "title": "Which codes can Slip Doctor read?",
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Which codes can Slip Doctor read?",
+   "text": "Which codes can Slip Doctor read?. SportyBet and MSport booking codes can be read. Other slips can be entered leg by leg.",
+   "route": "doctor",
+   "source": "slip-doctor"
   },
   {
-   "id": "safest-accumulator-nigeria",
+   "id": "slip-doctor#s7",
+   "title": "Will the Doctor guarantee a win?",
+   "keys": "Slip Doctor — Check Your Betting Slip Before You Stake | OddsVault Will the Doctor guarantee a win?",
+   "text": "Will the Doctor guarantee a win?. No. Nothing is sure. It shows estimated chance and break-even so you can judge the risk yourself.",
+   "route": "doctor",
+   "source": "slip-doctor"
+  },
+  {
+   "id": "safest-accumulator-nigeria:summary",
    "title": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault",
-   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault Safest accumulator in Nigeria, without the lies What least-risk actually means Why most accumulators lose How to use the daily slips Common questions More free tools",
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault Least-risk accumulator slips for Nigeria with estimated chance and break-even on every code. Daily 1.5 to 100 odds, safest first. No sure odds. 18+.",
    "text": "Least-risk accumulator slips for Nigeria with estimated chance and break-even on every code. Daily 1.5 to 100 odds, safest first. No sure odds. 18+.",
-   "route": "guide"
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h0",
+   "id": "safest-accumulator-nigeria#s0",
    "title": "Safest accumulator in Nigeria, without the lies",
-   "keys": "Safest accumulator in Nigeria, without the lies",
-   "text": "Safest accumulator in Nigeria, without the lies — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault Safest accumulator in Nigeria, without the lies",
+   "text": "Safest accumulator in Nigeria, without the lies. There is no safe accumulator. There are only slips that lose less often. OddsVault ranks daily slips least-risk first — 1.5, 2, 5 and 10 odds before the 30, 50 and 100 odds lottery slips — and prints the estimated chance next to the break-even chance on every code. See today's least-risk slips",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h1",
+   "id": "safest-accumulator-nigeria#s1",
    "title": "What least-risk actually means",
-   "keys": "What least-risk actually means",
-   "text": "What least-risk actually means — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault What least-risk actually means",
+   "text": "What least-risk actually means. Each leg is researched and must clear a high estimated-chance bar before it can enter a slip. Safer markets are preferred: double chance over straight win where the price is fair, higher goal lines under, lower goal lines over. One selection per match. Corners, cards, correct score and player props are never used in public slips because they are too volatile to price honestly. Slip Break-even chance Honest label 1.5 odds 66.7% Least risk, still loses often 2 odds 50% Lower risk, coin-flip territory 5 odds 20% Medium risk 10 odds 10% High risk 100 odds 1% Lottery. Expect to lose.",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h2",
+   "id": "safest-accumulator-nigeria#s2",
    "title": "Why most accumulators lose",
-   "keys": "Why most accumulators lose",
-   "text": "Why most accumulators lose — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault Why most accumulators lose",
+   "text": "Why most accumulators lose. Chances multiply down. Ten legs at 80% each sound safe, but together they win about 11% of the time — roughly 9 odds of true chance. If the bookmaker pays 7 odds for that slip, you lose money over time even when you pick well. That is why OddsVault shows estimated chance against break-even instead of shouting about big odds.",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h3",
+   "id": "safest-accumulator-nigeria#s3",
    "title": "How to use the daily slips",
-   "keys": "How to use the daily slips",
-   "text": "How to use the daily slips — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault How to use the daily slips",
+   "text": "How to use the daily slips. Start at 1.5 or 2 odds. Ignore the lottery slips unless losing is fine. Read every leg and kickoff time before copying a code. Check the track record, including yesterday's losing slip and the leg that killed it. Stake small, fixed amounts you can afford to lose. Never chase.",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h4",
-   "title": "Common questions",
-   "keys": "Common questions",
-   "text": "Common questions — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "safest-accumulator-nigeria#s5",
+   "title": "What is the safest accumulator?",
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault What is the safest accumulator?",
+   "text": "What is the safest accumulator?. None is safe. A 1.5-odds slip with researched legs loses less often than longer slips, but it still loses regularly. Anyone promising sure odds is lying.",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "safest-accumulator-nigeria.html#h5",
-   "title": "More free tools",
-   "keys": "More free tools",
-   "text": "More free tools — see Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "safest-accumulator-nigeria#s6",
+   "title": "Are 100 odds slips worth it?",
+   "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault Are 100 odds slips worth it?",
+   "text": "Are 100 odds slips worth it?. Treat them as lottery entertainment with money you expect to lose. They need to win more than 1 in 100 to break even.",
+   "route": "picks",
+   "source": "safest-accumulator-nigeria"
   },
   {
-   "id": "odds-to-chance-calculator",
+   "id": "odds-to-chance-calculator:summary",
    "title": "Odds to Chance Calculator — Break-Even Probability | OddsVault",
-   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Odds to chance calculator Quick table Why break-even is not the true chance Use it on your next slip Common questions More free tools",
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Free odds to probability calculator. Convert decimal odds to break-even chance, see fair payout on a ₦100 example, and check if a slip is priced fairly. 18+.",
    "text": "Free odds to probability calculator. Convert decimal odds to break-even chance, see fair payout on a ₦100 example, and check if a slip is priced fairly. 18+.",
-   "route": "guide"
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h0",
+   "id": "odds-to-chance-calculator#s0",
    "title": "Odds to chance calculator",
-   "keys": "Odds to chance calculator",
-   "text": "Odds to chance calculator — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Odds to chance calculator",
+   "text": "Odds to chance calculator. Decimal odds hide the real question: how often must this win to break even? Type the odds below. The answer is simple maths — 1 divided by the odds — and it changes how every slip looks. Open all free tools Combined odds",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h1",
+   "id": "odds-to-chance-calculator#s1",
    "title": "Quick table",
-   "keys": "Quick table",
-   "text": "Quick table — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Quick table",
+   "text": "Quick table. Odds Break-even chance Plain meaning 1.50 66.7% Must win 2 of 3 2.00 50% Coin flip 5.00 20% 1 win in 5 10.00 10% 1 win in 10 50.00 2% 1 win in 50 100.00 1% 1 win in 100",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h2",
+   "id": "odds-to-chance-calculator#s2",
    "title": "Why break-even is not the true chance",
-   "keys": "Why break-even is not the true chance",
-   "text": "Why break-even is not the true chance — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Why break-even is not the true chance",
+   "text": "Why break-even is not the true chance. Bookmakers build a margin into every price, so break-even chance is higher than the true chance of the event. If your honest estimate of winning is below the break-even number, the bet loses money over time — no matter how confident it feels. Accumulators stack this margin on every leg, which is why long slips are so profitable for bookmakers.",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h3",
+   "id": "odds-to-chance-calculator#s3",
    "title": "Use it on your next slip",
-   "keys": "Use it on your next slip",
-   "text": "Use it on your next slip — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault Use it on your next slip",
+   "text": "Use it on your next slip. Convert the combined odds, then ask one question: would this exact slip win that often if replayed 100 times? If the honest answer is no, cut legs with Slip Doctor or skip it.",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h4",
-   "title": "Common questions",
-   "keys": "Common questions",
-   "text": "Common questions — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "odds-to-chance-calculator#s5",
+   "title": "How do I convert odds to probability?",
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault How do I convert odds to probability?",
+   "text": "How do I convert odds to probability?. Divide 1 by the decimal odds. 2.00 odds is 1/2 = 50% break-even chance. 5.00 odds is 20%.",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   },
   {
-   "id": "odds-to-chance-calculator.html#h5",
-   "title": "More free tools",
-   "keys": "More free tools",
-   "text": "More free tools — see Odds to Chance Calculator — Break-Even Probability | OddsVault on OddsVault.",
-   "route": "guide"
+   "id": "odds-to-chance-calculator#s6",
+   "title": "What odds have a 50% chance?",
+   "keys": "Odds to Chance Calculator — Break-Even Probability | OddsVault What odds have a 50% chance?",
+   "text": "What odds have a 50% chance?. 2.00 odds break even at exactly 50%. Because of bookmaker margin, the true chance is usually a little lower.",
+   "route": "tools",
+   "source": "odds-to-chance-calculator"
   }
  ],
- "hash": "08c581705712f6b2"
+ "errors": [],
+ "hash": "56c69e8d7ebddf9b"
 }

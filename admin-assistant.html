@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>OddsVault Assistant Admin</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f9;--card:#fff;--ink:#0a0f1f;--dim:#52617a;--blue:#2340e8;--lime:#c8f73c;--line:#d7deea;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0f1f;--card:#121a2e;--ink:#f4f6f9;--dim:#b9c8e2;--line:#2a3854}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 16px 48px}header{background:var(--ink);color:#fff;border-bottom:5px solid var(--lime);border-radius:16px;padding:20px}
+@media(prefers-color-scheme:dark){header{background:#121a2e;border:1px solid var(--line);border-bottom:5px solid var(--lime)}}
+h1{margin:0;font-size:28px;line-height:1.15}h2{margin:0 0 12px;font-size:19px}.sub{color:#d7deea;margin:6px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.metric{border:1px solid var(--line);border-radius:12px;padding:14px}
+.metric b{display:block;font-size:26px;line-height:1.1}.metric span{color:var(--dim);font-size:13px}
+label{font-weight:700;display:block;margin-bottom:6px}input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit}
+button{min-height:48px;border:2px solid var(--ink);border-radius:10px;padding:0 16px;background:var(--lime);color:#0a0f1f;font:inherit;font-weight:800;cursor:pointer}
+button.secondary{background:var(--blue);color:#fff;border-color:var(--blue)}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row button{flex:1 1 180px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--dim);font-size:13px}
+.muted{color:var(--dim)}.error{color:var(--bad);font-weight:700}.ok{font-weight:800}code{overflow-wrap:anywhere}
+ul{margin:0;padding-left:20px}li{margin:6px 0;overflow-wrap:anywhere}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Assistant intelligence</h1>
+<p class="sub">Owner only. Knowledge sync, questions, unanswered gaps and feedback.</p>
+</header>
+
+<section class="card" aria-labelledby="login-title">
+<h2 id="login-title">Admin access</h2>
+<label for="secret">Admin secret</label>
+<input id="secret" type="password" autocomplete="current-password" placeholder="Paste admin secret">
+<p class="muted">Kept only in this tab's memory. Never saved in the page or sent anywhere except OddsVault's protected status/sync endpoints.</p>
+<div class="row">
+<button id="load" type="button">Load dashboard</button>
+<button id="sync" class="secondary" type="button">Sync knowledge now</button>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+
+<div id="dashboard" hidden>
+<section class="card"><h2>Overview</h2><div class="grid" id="metrics"></div></section>
+<section class="card"><h2>Knowledge and sync</h2><div id="knowledge"></div><h2 style="margin-top:20px">Sync history</h2><div id="sync-history"></div></section>
+<section class="card"><h2>Top intents</h2><div id="intents"></div></section>
+<section class="card"><h2>Top topics</h2><div id="topics"></div></section>
+<section class="card"><h2>Unanswered questions to review</h2>
+<p class="muted">Redacted samples only: codes, links, emails and long numbers are removed before storage. Review these, improve the Guide/knowledge, then sync. The assistant never auto-trains from chat.</p>
+<div id="unanswered"></div></section>
+<section class="card"><h2>Daily activity</h2><div id="days"></div></section>
+</div>
+</main>
+<script>
+(function(){
+"use strict";
+var secret="";
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function setStatus(text,cls){var el=$("status");el.textContent=text||"";el.className=cls||""}
+function headers(){return{"x-ov-admin":secret,"accept":"application/json"}}
+function metric(value,label){return '<div class="metric"><b>'+esc(value)+'</b><span>'+esc(label)+'</span></div>'}
+function table(rows,heads){
+ if(!rows.length)return '<p class="muted">Nothing recorded yet.</p>';
+ return '<table><thead><tr>'+heads.map(function(h){return '<th>'+esc(h)+'</th>'}).join("")+'</tr></thead><tbody>'+
+  rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table>';
+}
+function topRows(obj){return Object.entries(obj||{}).sort(function(a,b){return b[1]-a[1]}).slice(0,15)}
+function render(d){
+ var k=d.knowledge||{},b=d.blobSync||{},s=d.stats||{},f=s.feedback||{};
+ $("metrics").innerHTML=[
+  metric(s.total||0,"questions"),metric(s.unanswered||0,"unanswered"),
+  metric(Math.round((s.unansweredRate||0)*100)+"%","unanswered rate"),
+  metric((f.helpful||0)+" / "+(f.notHelpful||0),"helpful / not helpful"),
+  metric(k.totalDocs||0,"knowledge docs"),metric(k.retrieval||"—","retrieval")
+ ].join("");
+ $("knowledge").innerHTML=table([
+  ["Bundled version",k.version||"—"],["Bundled generated",k.generatedAt||"—"],
+  ["Curated docs",k.curatedDocs||0],["Synced docs",k.syncedDocs||0],
+  ["Blob sync version",b.version||"Not synced yet"],["Blob sync generated",b.generatedAt||"—"],
+  ["Blob sync type",b.syncType||"—"],["Sync errors",(b.errors||[]).join("; ")||"None"],
+  ["Deployment sync",(d.sync&&d.sync.deployment)||"—"],
+  ["Scheduled sync",(d.sync&&d.sync.scheduled)||"—"],
+  ["CRON_SECRET configured",d.sync&&d.sync.cronSecretConfigured?"Yes":"No — scheduled sync will be rejected until set in Vercel"],
+  ["Live data",Object.entries(d.liveData||{}).map(function(x){return x[0]+": "+x[1]}).join(" · ")]
+ ],["Item","Value"]);
+ $("sync-history").innerHTML=table(((d.sync&&d.sync.history)||[]).map(function(x){
+  return[x.at,x.type,x.docs,x.errors,x.hash,x.durationMs+" ms"]}),
+  ["When","Type","Docs","Errors","Hash","Duration"]);
+ $("intents").innerHTML=table(topRows(s.intents),["Intent","Count"]);
+ $("topics").innerHTML=table(topRows(s.topics),["Topic","Count"]);
+ var samples=s.unansweredSamples||[];
+ $("unanswered").innerHTML=samples.length?'<ul>'+samples.map(function(x){
+  return '<li><b>'+esc(x.text)+'</b> <span class="muted">'+esc(x.at||"")+(x.section?" · "+esc(x.section):"")+'</span></li>'}).join("")+'</ul>'
+  :'<p class="muted">No unanswered samples recorded yet.</p>';
+ $("days").innerHTML=table(Object.entries(s.days||{}).sort().reverse().slice(0,31).map(function(x){
+  var v=x[1]||{};return[x[0],v.total||0,v.unanswered||0,v.helpful||0,v.notHelpful||0]}),
+  ["Day (WAT)","Questions","Unanswered","Helpful","Not helpful"]);
+ $("dashboard").hidden=false;
+}
+function requireSecret(){
+ secret=$("secret").value.trim();
+ if(!secret){setStatus("Paste the admin secret first.","error");return false}
+ return true;
+}
+function load(){
+ if(!requireSecret())return;
+ $("load").disabled=true;setStatus("Loading protected dashboard…");
+ fetch("/api/daily?assistant=status",{headers:headers(),cache:"no-store"})
+  .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d})})
+  .then(function(d){render(d);setStatus("Dashboard loaded.","ok")})
+  .catch(function(e){setStatus("Could not load: "+e.message,"error")})
+  .finally(function(){$("load").disabled=false});
+}
+function sync(){
+ if(!requireSecret())return;
+ $("sync").disabled=true;setStatus("Syncing live website knowledge…");
+ fetch("/api/daily?assistant=sync",{method:"POST",headers:headers(),cache:"no-store"})
+  .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||d.error||("HTTP "+r.status));return d})})
+  .then(function(d){setStatus("Synced "+d.synced+" docs. Reloading dashboard…","ok");load()})
+  .catch(function(e){setStatus("Sync failed: "+e.message,"error")})
+  .finally(function(){$("sync").disabled=false});
+}
+$("load").addEventListener("click",load);
+$("sync").addEventListener("click",sync);
+$("secret").addEventListener("keydown",function(e){if(e.key==="Enter")load()});
+})();
+</script>
+</body>
+</html>

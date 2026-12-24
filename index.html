@@ -1271,6 +1271,25 @@ header .circle{background:#c8f73c;color:#0a0f1f;border:0;border-radius:14px;box-
 .ovp-card>.row:has(.bigodds) .dim.small{color:#162a9e;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
 .ovp-card .bigodds{color:#2340e8}
 .ovp-card>.row:has(.bigodds) .amber{color:#162a9e;font-family:var(--ov-font-display);font-weight:800}
+
+/* Footer calm blend 2026-12-24 (owner, last tonight): blue panel removed,
+   colours flying everywhere. Soft page-blend tint, white chips, ink text,
+   lime only as small accent. Follow button completes the 3x2 grid as the
+   sixth cell. Contrast: ink on #edf0f6 15.9:1, #47536b on tint 6.9:1,
+   ink on lime 15.28:1. Flat colour, no gradients. */
+footer{background:#edf0f6;border:1.5px solid #d8deea;border-top:3px solid #c8f73c;border-radius:18px;padding:18px 14px 16px;margin:14px 0 10px;color:#47536b;box-shadow:0 4px 14px rgba(10,15,31,.07)}
+footer .brand{color:#0a0f1f}footer .brand span{color:#5c7a00}
+footer .logo{box-shadow:0 0 0 2px #d9b45b}
+footer p{color:#47536b}footer p strong{color:#0a0f1f}
+footer .dim,footer .tiny.dim,footer .buildstamp{color:#5b6a84!important}
+.footnav .chip{background:#fff;color:#0a0f1f;border:1.5px solid #d8deea;box-shadow:0 2px 0 #d8deea}
+.footnav .chip:active{box-shadow:0 1px 0 #d8deea}
+.footnav .chip .chipic{background:#eef3fb;color:#2340e8;box-shadow:inset 0 0 0 1.5px #d9b45b}
+.footnav .chip:nth-child(2) .chipic{background:#f2f9d8;color:#0a0f1f}
+footer .footnav .xfollow{flex-direction:column;justify-content:center;gap:6px;min-height:68px;margin:0;padding:10px 6px;background:#c8f73c;color:#0a0f1f;border:1.5px solid #a8cc2e;border-radius:16px;font-size:13.5px;font-weight:900;line-height:1.2;text-align:center;box-shadow:0 2px 0 #a8cc2e}
+footer .footnav .xfollow .chipic{width:32px;height:32px;border-radius:10px;background:#0a0f1f;color:#fff;box-shadow:inset 0 0 0 1.5px #d9b45b}
+footer .footnav .xfollow:active{transform:scale(.97);box-shadow:0 1px 0 #a8cc2e}
+@media(max-width:380px){footer .footnav .xfollow{font-size:12.5px;min-height:64px}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1672,8 +1691,8 @@ var navParent=S.tab; /* exact section only: Record/Doctor/etc show no false acti
   return '<button class="'+(navParent===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')" aria-current="'+(S.tab===x[0]?"page":"false")+'"><svg viewBox="0 0 24 24">'+icons[x[0]]+"</svg>"+x[1]+"</button>"}).join("");}
  if(!shellKeys.footer){shellKeys.footer=1;$("footer").innerHTML='<footer>'+
  '<div class="row"><div class="logo"><img src="/logo.webp?v=1" alt="OddsVault logo" width="66" height="44"></div><div class="brand">Odds<span>Vault</span></div></div>'+
- '<div class="footnav"><button class="chip" onclick="go(\'picks\')">Picks</button><button class="chip" onclick="go(\'convert\')">I have a code</button><button class="chip" onclick="go(\'record\')">Track Record</button><button class="chip" onclick="go(\'search\')">Search</button><button class="chip" onclick="go(\'guide\')">Help &amp; guide</button></div>'+
- xFollowHtml()+'<p class="buildstamp">Picks dated '+esc(LADDER_DATE)+' WAT · Free, no sign-up</p><p><strong>18+. Bet responsibly.</strong> Nothing here is sure; no proven edge. Bet only what you can afford to lose, never chase losses. Odds may have moved — check the loaded slip. Not affiliated with any bookmaker; never a fake code.</p><p class="tiny dim">Club crests and player photos: TheSportsDB / ESPN. Flags: Flagpedia (public domain). Competition marks are OddsVault typographic labels, not official logos. Team names and crests belong to their owners; shown only to identify the game. No verified image, no fake one — initials show instead.</p></footer>';}
+ '<div class="footnav"><button class="chip" onclick="go(\'picks\')">Picks</button><button class="chip" onclick="go(\'convert\')">I have a code</button><button class="chip" onclick="go(\'record\')">Track Record</button><button class="chip" onclick="go(\'search\')">Search</button><button class="chip" onclick="go(\'guide\')">Help &amp; guide</button>'+xFollowHtml()+'</div>'+
+ '<p class="buildstamp">Picks dated '+esc(LADDER_DATE)+' WAT · Free, no sign-up</p><p><strong>18+. Bet responsibly.</strong> Nothing here is sure; no proven edge. Bet only what you can afford to lose, never chase losses. Odds may have moved — check the loaded slip. Not affiliated with any bookmaker; never a fake code.</p><p class="tiny dim">Club crests and player photos: TheSportsDB / ESPN. Flags: Flagpedia (public domain). Competition marks are OddsVault typographic labels, not official logos. Team names and crests belong to their owners; shown only to identify the game. No verified image, no fake one — initials show instead.</p></footer>';}
 }
 function setBookie(v){ovUse("bookie_switch");S.bookie=v;lsSet("ov-bookie",v);delete S.livePanels.livecode;delete S.livePanels.doclive;render(false);toast("Bookie set to "+v)}
 function ovOpenChat(){var f=document.getElementById("ovh-fab");if(f)f.click();else toast("Chat loading — try again in a second")}function toggleMenu(){ovUse("menu_open");S.menu=!S.menu;renderShell()}

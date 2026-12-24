@@ -61,7 +61,18 @@ function validate(j) {
   if (j.slips !== undefined && (!Array.isArray(j.slips) || j.slips.length > 1000)) return "slips[] max 1000";
   for (const s of j.ladder) {
     if (!s || typeof s !== "object" || !Array.isArray(s.legs) || !s.legs.length || s.legs.length > 60) return "each ladder slip needs legs[]";
-    if (typeof s.target !== "number" || s.target < 1 || s.target > 10000) return "ladder target invalid";
+    if (typeof s.target !== "number" || s.target < 1 || s.target > 100) return "ladder target invalid: public cap is 100 odds";
+    if (s.combined > 100 || s.odds > 100) return "public cap 100 odds: ladder combined/odds above 100";
+  }
+  // Owner 2026-12-24: thousand-odds slips scrapped from public site.
+  // Public slips/yesterday/ladder max 100 odds; personal thousand-odds
+  // slips stay private and must never be published here.
+  for (const arr of [j.slips || [], j.yesterday]) {
+    for (const s of arr) {
+      if (!s || typeof s !== "object") continue;
+      if (s.kind === "longodds") return "public cap 100 odds: longodds slips scrapped";
+      if (s.odds > 1000 || s.combined > 1000) return "public cap 100 odds: thousand-odds slip rejected";
+    }
   }
   const raw = JSON.stringify(j);
   if (BANNED.test(raw)) return "privacy scan failed";

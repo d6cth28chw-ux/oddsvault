@@ -65,7 +65,7 @@ next-day-dated picks or the Builder CTA; Record still shows expired/
 settled. Odds drift/news/weak-leg before kickoff: replace only if the
 code is dead/unloadable or SEV1 wrong/fake/privacy-corrupt (rollback/
 correct + escalate); otherwise let it run and learn.
-Daily display shows two long-odds researched slips + rollover; the picks
+PUBLIC CAP 100 ODDS (owner 2026-12-24): thousand-odds slips scrapped from website/X/Builder; every public slip/ladder/Builder target/X reply max 100 odds (mint combined <=100), 30/50/100 lottery. Owner personal thousand-odds slips continue evolving PRIVATE only, never published. Daily display shows rollover; the picks
 ladder 1.5/2/5/10/20/30/50/100 is built in the evening for the next date
 and replaced intraday on expiry as above. Live code/fixtures need no
 daily work. Nightly results update Record settlement.
@@ -146,7 +146,7 @@ Never fake/inflate estimated chances.
   leg compounds); fewer legs raises it. Do not claim a safest-legs rebuild improves chance
   unless the maths (1/(combined x 1.05^legs)) actually does.
 - Builder default: Safest strategy, 3 odds target, max 5 legs (one-time migration for
-  saved state via safestV). Targets >10 warn; 100/1,000/10,000 labelled lottery.
+  saved state via safestV). Targets >10 warn; 100 labelled lottery; Builder/custom/chat target hard-capped at 100.
 - Doctor: legs under 70% estimated chance flagged RISKY; "Make safer" removes them and
   shows chance/odds before→after, with Undo.
 - Guide section 2 "Safest rules": fewer games = higher chance, 2-5 odds safest zone,
@@ -313,7 +313,7 @@ pre-registered (66 published, 0 settled in ledger), 36 odds snapshots stored,
 engine refit (data to 21 Dec, current-season refresh bug fixed).
 
 ## PRIVACY
-Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples use the site-wide default stake of ₦100 (Builder/Doctor/Tools defaults and "₦100 returns" potential-return displays) — a generic user default, never the owner's personal stake. Public slip titles stay generic (e.g. "Long-odds slip").
+Never publish personal stake amounts, account balances, daily caps, routine times, or personal potential returns anywhere public (site, this repo, share text/images, notifications). Generic calculator examples use the site-wide default stake of ₦100 (Builder/Doctor/Tools defaults and "₦100 returns" potential-return displays) — a generic user default, never the owner's personal stake. Public slip titles stay generic. Personal thousand-odds slips/codes never appear public (cap 100, owner 2026-12-24).
 
 
 ## Mixed-market safest slips + Builder (owner 2026-12-23)

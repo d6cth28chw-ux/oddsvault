@@ -1,13 +1,13 @@
 {
- "version": "20261226n",
- "generatedAt": "2026-12-24T09:22:53.347Z",
+ "version": "20261226o",
+ "generatedAt": "2026-12-24T09:24:01.854Z",
  "syncType": "deployment",
  "docs": [
   {
    "id": "index:summary",
    "title": "OddsVault — Research first. Code in one tap.",
-   "keys": "OddsVault — Research first. Code in one tap. Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and published slips. 18+.",
-   "text": "Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder, Doctor and published slips. 18+.",
+   "keys": "OddsVault — Research first. Code in one tap. Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder and Doctor. 18+.",
+   "text": "Researched 1.5-100 odds slips, honest chances and real codes for SportyBet, MSport, Paripesa and 22Bet. Builder and Doctor. 18+.",
    "route": "home",
    "source": "index"
   },
@@ -175,7 +175,7 @@
    "id": "safest-accumulator-nigeria#s3",
    "title": "How to use the daily slips",
    "keys": "Safest Accumulator Nigeria — Least-Risk Slips With Honest Chance | OddsVault How to use the daily slips",
-   "text": "How to use the daily slips. Start at 1.5 or 2 odds. Ignore the lottery slips unless losing is fine. Read every leg and kickoff time before copying a code. Check published slips from yesterday and today Stake small, fixed amounts you can afford to lose. Never chase.",
+   "text": "How to use the daily slips. Start at 1.5 or 2 odds. Ignore the lottery slips unless losing is fine. Read every leg and kickoff time before copying a code. Check estimated chance against break-even before staking. Stake small, fixed amounts you can afford to lose. Never chase.",
    "route": "picks",
    "source": "safest-accumulator-nigeria"
   },
@@ -253,5 +253,5 @@
   }
  ],
  "errors": [],
- "hash": "5c4bac29265cb2a9"
+ "hash": "3ceeb90560a29ef4"
 }

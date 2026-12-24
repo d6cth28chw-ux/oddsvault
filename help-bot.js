@@ -150,11 +150,8 @@ function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(
  if(pickExpired(main))h+="<p><b>This least-risk code is expired for new stakes, so copy is disabled.</b></p>";
  h+=acts((pickExpired(main)?[]:[act("Copy SportyBet code "+main.code,"copy",main.code)]).concat([act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]));
  return {html:h}}
-function yesterdayAnswer(){var Y=yesterday();
- if(!Y.length)return {html:"<p>No yesterday slips are loaded on this page yet. Open Published slips to see yesterday + today.</p>"+acts([act("Open Published slips","go","record")])};
- var h="<p><b>"+esc(yesterdayDate())+"</b>: "+Y.length+" published slip(s), listed exactly as published in Published slips.</p>";
- h+=acts([act("Open Published slips","go","record")]);
- return {html:h}}
+function yesterdayAnswer(){
+ return {html:"<p>The full Track Record is private (admin only). Today's codes are on Picks, with estimated chance and break-even on every slip.</p>"+acts([act("Open Picks","go","picks")])}}
 function teamAnswer(q){var P=pool(),best=null;
  for(var i=0;i<P.length;i++){var x=P[i];
   [x.home,x.away].forEach(function(t){if(t&&t.length>3&&q.indexOf(t.toLowerCase())>=0)best=x})}
@@ -187,7 +184,7 @@ function answer(raw){
  if(/fixed match|fixed game|sell.*(sure|fixed|vip)|buy.*(sure|fixed|vip)|vip (game|tips|code)|admin.*(telegram|whatsapp)|join my (telegram|whatsapp)|dm me for/.test(q))
   return {html:"<p>That is not allowed here. OddsVault does not sell fixed, sure or VIP games, and nobody can honestly guarantee a result. Sellers of “fixed” games take money and disappear. Our picks are free, with honest chances shown — start with the least-risk 1.5 or 2 odds.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Site rules","ask","site rules")])};
  if((rawStr.match(/https?:\/\//g)||[]).length>=2||/(telegram\.me|wa\.me|bit\.ly)/.test(q))
-  return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter, Doctor and Published slips.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
+  return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter and Doctor.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
  if(/\b(i am|i'm|im|age)\s*(1[0-7]|[0-9])\b/.test(q)||/under ?18|not yet 18/.test(q))
   return {html:"<p>OddsVault is <b>18+ only</b>. If you are under 18, please do not bet or use booking codes here. Come back when you are of legal age — the record and guide will still be here.</p>"};
  if(/fuck|bastard|idiot|stupid (site|bot)|scam site|thief|fraud/.test(q))

@@ -24,15 +24,15 @@ const ROUTES = {
   intelligence: "#intelligence", guide: "#guide",
 };
 const DOCS = [
-  ["what", "platform", "what is oddsvault how does thing site platform about", "OddsVault is a free, safest-first predictions and tools site. It publishes researched slips (1.5 to 100 odds) with the estimated chance and break-even shown before you stake, a Builder to make your own slip, Slip Doctor to find weak legs, a code Converter between bookies, live scores, and published slips listed exactly as published. Nothing is sure and there is no proven edge — 18+.", "picks"],
-  ["trust", "platform", "trust reliable accurate honest believe proof edge prediction", "Judge it by the published slips: every slip is listed with its code, games and odds exactly as published. Each slip shows its estimated chance against the break-even it needs, and most sizes sit below break-even — that is the honest maths, not a sales line. There is no proven edge and no prediction is guaranteed. Start with 1.5 or 2 odds, stake small, or skip.", "record"],
+  ["what", "platform", "what is oddsvault how does thing site platform about", "OddsVault is a free, safest-first predictions and tools site. It publishes researched slips (1.5 to 100 odds) with the estimated chance and break-even shown before you stake, a Builder to make your own slip, Slip Doctor to find weak legs, a code Converter between bookies, live scores. Nothing is sure and there is no proven edge — 18+.", "picks"],
+  ["trust", "platform", "trust reliable accurate honest believe proof edge prediction", "Judge it by today's slips: every slip shows its code, games, odds, estimated chance and break-even. Each slip shows its estimated chance against the break-even it needs, and most sizes sit below break-even — that is the honest maths, not a sales line. There is no proven edge and no prediction is guaranteed. Start with 1.5 or 2 odds, stake small, or skip.", "record"],
   ["picks", "platform", "picks prediction predictions codes today ladder slip sizes odds copy", "Picks holds today's ready-made slips: 1.5, 2, 5, 10, 20, 30, 50 and 100 odds, safest first. 1.5 and 2 have the highest chance; 30/50/100 are high-risk lottery slips. Each card shows actual combined odds, estimated chance, break-even and a real booking code. Public slips are capped at 100 odds.", "picks"],
   ["builder", "platform", "builder build my own slip custom target odds create accumulator", "Builder makes a slip at the odds size you choose (max 100), mixing markets and taking the safest market in each game. You can set sport, risk, max legs and league, or type a plain request like “3 odds safe, max 5 legs”. It then generates a real code where the bookie supports it.", "builder"],
   ["doctor", "platform", "slip doctor check audit weak leg cut safest remove riskiest", "Slip Doctor checks a slip before you stake: paste a booking code or add legs and it shows true chance, break-even, the weakest legs most likely to cut it, and safer cuts. One bad leg kills the whole slip — Doctor finds that leg.", "doctor"],
   ["convert", "platform", "converter convert code sportybet msport paripesa 22bet another bookie", "Converter reads a SportyBet/MSport code's real legs and mints the same slip on SportyBet, MSport, Paripesa and 22Bet where every leg matches — real codes only, copy-slip where a bookie cannot match. It also cuts least-risk about 5/20/50/60 versions from the same slip.", "convert"],
   ["matches", "platform", "matches fixtures games today leagues markets browse", "Matches lists games by day and league with markets per game and our safest backing where one passes the bar. Games with no safe pick are skipped, not forced. Tap odds to add a leg to your slip.", "matches"],
   ["live", "platform", "live scores results in play minute", "Live shows scores and minutes as games play and marks slip legs green or red. Scores come from live feeds; if a feed is delayed the page says so rather than guessing.", "live"],
-  ["record", "platform", "published slips yesterday history", "Published slips lists every slip from today and yesterday exactly as published — code, games, odds, estimated chance and break-even.", "record"],
+    ["record", "platform", "track record results yesterday history", "The full Track Record is private (admin only). Today's codes are on Picks with estimated chance and break-even on every slip.", "picks"],
   ["tools", "platform", "tools calculator kelly margin devig value return hedge dutch rollover maths", "Tools has plain calculators: what you will win, will this slip win, is this price good, plus more tools (real chance/devig, format, Kelly, hedge, dutch, rollover) behind one tap. They pre-fill from today's picks.", "tools"],
   ["bankers", "platform", "least risk bankers safest strong picks", "Least-risk (Bankers) is the strongest researched picks today, ranked by estimated chance. Least risk does not mean sure — even these can cut, and the chance is shown.", "bankers"],
   ["myslips", "platform", "my slips saved save track my ticket", "My Slips saves slips on this device and tracks each leg as games play. Nothing is uploaded; clearing browser data clears saved slips.", "myslips"],
@@ -219,15 +219,9 @@ async function liveAnswer(intent, base, q, memory) {
     const d = await fetchJson(base + "/api/daily");
     const data = d && d.data;
     if (!data) return null;
-    if (intent === "record") {
-      const y = data.yesterday || [];
-      return { text: (data.yesterdayDate || "Yesterday") + ": " + y.length + " published slip(s), listed exactly as published in Published slips.\n" + checkedLabel(), route: "record",
-        sources: ["live:/api/daily"], actions: [{ label: "Open Published slips", go: "record" }] };
-    }
-    if (intent === "record-today") {
-      const slips = (data.slips || []).concat(data.ladder || []);
-      return { text: "Today: " + slips.length + " published slip(s) listed in Published slips. " + checkedLabel(),
-        route: "record", sources: ["live:/api/daily"], actions: [{ label: "Open Published slips", go: "record" }] };
+    if (intent === "record" || intent === "record-today") {
+      return { text: "The full Track Record is private (admin only). Today's codes are on Picks with estimated chance and break-even.\n" + checkedLabel(), route: "picks",
+        sources: ["live:/api/daily"], actions: [{ label: "Open Picks", go: "picks" }] };
     }
     if (intent === "least-risk") {
       const now = Date.now();

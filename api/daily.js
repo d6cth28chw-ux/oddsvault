@@ -413,9 +413,12 @@ function stripOutcomes(v) {
   return v;
 }
 function publicDaily(cur) {
-  const d = stripOutcomes(cur);
-  // Yesterday notes describe outcomes in words; never public.
-  if (Array.isArray(d.yesterday)) d.yesterday = d.yesterday.map((e) => { const x = { ...e }; delete x.note; return x; });
+  // Owner correction 2026-12-24: Track Record section is admin-only, so the
+  // yesterday/record dataset never leaves the server publicly. Settlement
+  // marks on today's slips (Picks/Live/My Slips) may stay public.
+  const d = { ...cur };
+  delete d.yesterday;
+  delete d.yesterdayDate;
   return d;
 }
 function adminCounts(cur) {

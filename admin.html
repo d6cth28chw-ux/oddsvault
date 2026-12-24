@@ -49,8 +49,8 @@ a{color:#2340e8;font-weight:700}
 <p class="dim" id="usageNote">Loading usage counts…</p>
 <p class="dim">Real visitor/page-view totals live in Cloudflare analytics, which is not connected to this admin (dashboard sign-in needed) — so no visitor number is shown here rather than inventing one. Counts below are site actions recorded by OddsVault itself: actions, not people. One person can count many times.</p>
 <p class="dim" id="assistNote"></p></div>
-<div class="card"><h2 id="yTitle">Yesterday</h2><div id="yList"></div></div>
-<div class="card"><h2 id="tTitle">Today</h2><div id="tList"></div></div>
+<div class="card"><h2 id="yTitle">Track Record — yesterday</h2><div id="yList"></div></div>
+<div class="card"><h2 id="tTitle">Track Record — today</h2><div id="tList"></div></div>
 </section>
 </div>
 <script>
@@ -99,9 +99,9 @@ document.getElementById("go").onclick=function(){
    +stat(c.pending,"pending")+stat(c.hitRate||"—","hit rate")+stat(c.settled,"settled");
   document.getElementById("meta").textContent="Data version "+data.version
    +" · ladder "+(data.ladderDate||"")+" · published "+(data.publishedAt||"");
-  document.getElementById("yTitle").textContent="Yesterday — "+(data.yesterdayDate||"");
+  document.getElementById("yTitle").textContent=Track Record — yesterday — "+(data.yesterdayDate||"");
   document.getElementById("yList").innerHTML=(data.yesterday||[]).map(function(e){return slipHtml(e,data.yesterdayDate)}).join("")||'<p class="dim">No slips.</p>';
-  document.getElementById("tTitle").textContent="Today — "+(data.ladderDate||"");
+  document.getElementById("tTitle").textContent=Track Record — today — "+(data.ladderDate||"");
   var today=(data.ladder||[]).concat(data.slips||[]);
   var seen={},uniq=today.filter(function(e){if(!e.code||seen[e.code])return false;seen[e.code]=1;return true});
   document.getElementById("tList").innerHTML=uniq.map(function(e){return slipHtml(e,data.ladderDate)}).join("")||'<p class="dim">No slips.</p>';

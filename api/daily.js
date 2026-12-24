@@ -194,8 +194,7 @@ async function usageHandler(req, res) {
   if (rateLimited("usage:" + clientKey(req), req.method === "GET" ? 30 : 120))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {
-    const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
-    if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
+    if (!(await adminAuthed(req)))
       return send(res, 401, { ok: false, error: "Unauthorized" });
     await flushUsage().catch(() => {});
     if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
@@ -313,7 +312,8 @@ async function assistantHandler(req, res, mode) {
   res.setHeader("Cache-Control", "no-store");
   const assistant = require("./_lib/assistant");
   if (mode === "status" || mode === "sync" || mode === "cron-sync") {
-    if (!assistantAdminOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
+    if (!assistantAdminOk(req) && !(mode !== "cron-sync" && await adminAuthed(req)))
+      return send(res, 401, { ok: false, error: "Unauthorized" });
     if (mode === "status") {
       const [stats, synced] = await Promise.all([loadAssistStats(), loadSyncedDocs(true)]);
       const total = stats.total || 0;
@@ -432,13 +432,137 @@ function adminCounts(cur) {
     return c; };
   return { yesterday: count(cur.yesterday), slips: count(cur.slips), ladder: count(cur.ladder) };
 }
+
+// --- Owner admin email+password login (2026-12-24) ---
+// One-time setup: owner enters a single-use setup code (only its salted
+// SHA-256 hash lives here; code itself was given to the owner in chat,
+// expires below, and setup disables permanently once an account exists)
+// plus the email+password he chose. Password stored only as a salted
+// scrypt hash in the private Blob. Session = HMAC-signed token in an
+// httpOnly Secure SameSite=Strict cookie (12h). The existing admin secret
+// remains break-glass for internal routines only.
+const ADMIN_AUTH_PATH = "oddsvault-admin-auth.json";
+const SETUP_SALT = "f32be375c0fa5cfd1811bdf6c9bbdc8b";
+const SETUP_HASH = "ed447529e9684553204a110644244f7e53bf1c475705d09bbfc6de6f6a542000";
+const SETUP_EXPIRES = "2026-12-25T09:30:18.015Z";
+const SESSION_MAX_AGE = 12 * 3600;
+function adminSecret() { return process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || ""; }
+function secretHeaderOk(req) { const s = adminSecret(); return !!s && secretEqual(req.headers["x-ov-admin"], s); }
+async function loadAdminAccount() {
+  const raw = await blobGet(ADMIN_AUTH_PATH).catch(() => null);
+  return raw && raw.account && raw.account.email && raw.account.hash ? raw.account : null;
+}
+function scryptHash(password, saltHex) {
+  return new Promise((resolve, reject) => crypto.scrypt(password, Buffer.from(saltHex, "hex"),
+    64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 },
+    (e, k) => e ? reject(e) : resolve(k.toString("hex"))));
+}
+function sessionToken(account) {
+  const payload = Buffer.from(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
+    em: crypto.createHash("sha256").update(account.email).digest("hex"),
+    v: account.createdAt })).toString("base64url");
+  const sig = crypto.createHmac("sha256", adminSecret()).update(payload).digest("base64url");
+  return payload + "." + sig;
+}
+function setSessionCookie(res, account) {
+  res.setHeader("Set-Cookie", "ov_admin=" + sessionToken(account)
+    + "; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=" + SESSION_MAX_AGE);
+}
+async function sessionOk(req) {
+  if (!adminSecret()) return false;
+  const cookie = String(req.headers.cookie || "");
+  const m = cookie.match(/(?:^|;\s*)ov_admin=([A-Za-z0-9_.-]+)/);
+  if (!m) return false;
+  const [payload, sig] = m[1].split(".");
+  if (!payload || !sig) return false;
+  const expect = crypto.createHmac("sha256", adminSecret()).update(payload).digest("base64url");
+  const a = Buffer.from(sig), b = Buffer.from(expect);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  let j; try { j = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")); } catch (_) { return false; }
+  if (!j.exp || j.exp < Math.floor(Date.now() / 1000)) return false;
+  const account = await loadAdminAccount();
+  if (!account) return false;
+  return j.v === account.createdAt
+    && j.em === crypto.createHash("sha256").update(account.email).digest("hex");
+}
+async function adminAuthed(req) { return secretHeaderOk(req) || sessionOk(req); }
+async function readJsonSmall(req) {
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge || Buffer.byteLength(raw || "") > 4096) return null;
+  try { return JSON.parse(raw || "{}"); } catch (_) { return null; }
+}
+function validEmail(e) { return typeof e === "string" && e.length <= 120
+  && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+async function adminAuthHandler(req, res, mode) {
+  res.setHeader("Cache-Control", "no-store");
+  if (mode === "auth-status") {
+    if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
+    if (rateLimited("admin-auth-status:" + clientKey(req), 30))
+      return send(res, 429, { ok: false, error: "Too many requests" });
+    const account = await loadAdminAccount();
+    const setupOpen = !account && Date.now() < Date.parse(SETUP_EXPIRES);
+    return send(res, 200, { ok: true, setupRequired: !account, setupOpen,
+      setupExpires: setupOpen ? SETUP_EXPIRES : null,
+      loggedIn: await adminAuthed(req) });
+  }
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+  if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
+  if (mode === "logout") {
+    res.setHeader("Set-Cookie", "ov_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0");
+    return send(res, 200, { ok: true });
+  }
+  if (rateLimited("admin-" + mode + ":" + clientKey(req), mode === "setup" ? 5 : 10, 10 * 60000))
+    return send(res, 429, { ok: false, error: "Too many attempts — wait and try again." });
+  const j = await readJsonSmall(req);
+  if (!j) return send(res, 400, { ok: false, error: "Bad request" });
+  const email = String(j.email || "").trim().toLowerCase();
+  const password = typeof j.password === "string" ? j.password : "";
+  if (mode === "setup") {
+    if (!process.env.BLOB_READ_WRITE_TOKEN || !adminSecret())
+      return send(res, 503, { ok: false, error: "Admin storage not configured" });
+    if (await loadAdminAccount())
+      return send(res, 409, { ok: false, error: "Admin account already set up. Log in instead." });
+    if (Date.now() >= Date.parse(SETUP_EXPIRES))
+      return send(res, 410, { ok: false, error: "Setup code expired — ask Muse for a new one." });
+    const code = String(j.code || "").trim().toUpperCase();
+    const given = crypto.createHash("sha256").update(SETUP_SALT + ":" + code).digest();
+    const expect = Buffer.from(SETUP_HASH, "hex");
+    if (!crypto.timingSafeEqual(given, expect))
+      return send(res, 401, { ok: false, error: "Setup code not recognised." });
+    if (!validEmail(email)) return send(res, 400, { ok: false, error: "Enter a valid email." });
+    if (password.length < 6 || password.length > 200)
+      return send(res, 400, { ok: false, error: "Password must be at least 6 characters." });
+    const salt = crypto.randomBytes(16).toString("hex");
+    const account = { email, salt, hash: await scryptHash(password, salt),
+      algo: "scrypt N=16384 r=8 p=1", createdAt: new Date().toISOString() };
+    await blobPut(ADMIN_AUTH_PATH, { account });
+    const back = await loadAdminAccount();
+    if (!back || back.email !== email)
+      return send(res, 502, { ok: false, error: "Setup could not be saved — try again." });
+    setSessionCookie(res, account);
+    return send(res, 200, { ok: true, setup: true });
+  }
+  if (mode === "login") {
+    const account = await loadAdminAccount();
+    if (!account) return send(res, 401, { ok: false, error: "Admin not set up yet." });
+    const salt = account.email === email ? account.salt : "00".repeat(16);
+    const hash = await scryptHash(password.slice(0, 200), salt);
+    const ok = account.email === email && password.length >= 1
+      && crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(account.hash, "hex"));
+    if (!ok) return send(res, 401, { ok: false, error: "Email or password not recognised." });
+    setSessionCookie(res, account);
+    return send(res, 200, { ok: true });
+  }
+  return send(res, 404, { ok: false, error: "Unknown admin action" });
+}
+
 async function adminRecordHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
   if (rateLimited("admin-record:" + clientKey(req), 30))
     return send(res, 429, { ok: false, error: "Too many requests" });
-  const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
-  if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
+  if (!(await adminAuthed(req)))
     return send(res, 401, { ok: false, error: "Unauthorized" });
   const cur = await blobGet(CUR);
   if (!cur) return send(res, 200, { ok: true, found: false });
@@ -446,7 +570,7 @@ async function adminRecordHandler(req, res) {
 }
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("admin") === "record") return adminRecordHandler(req, res); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {

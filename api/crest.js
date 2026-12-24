@@ -21,6 +21,13 @@ const ALIAS = {
   "Bournemouth": "AFC Bournemouth", "Man United": "Manchester United",
   "Sheff Utd": "Sheffield United", "Sheff Wed": "Sheffield Wednesday",
   "QPR": "Queens Park Rangers", "Spurs": "Tottenham Hotspur",
+  "AL Ahly SC": "Al Ahly", "Al Ahly SC": "Al Ahly", "Al-Ahly": "Al Ahly",
+  "Fajr Sepasi FC": "Fajr Sepasi Shiraz", "Sepahan SC": "Sepahan",
+  "Al-Nasr Dubai CSC": "Al Nasr Dubai", "Khor Fakkan Club": "Khor Fakkan",
+  "Shams Azar Qazvin": "Shams Azar", "Paykan FC": "Paykan",
+  "Baku SC": "Baku Sporting", "Cabrayil": "Jabrayil",
+  "AEK Larnaca": "AEK Larnaca", "Anadolu Efes SK": "Anadolu Efes",
+  "BC Zalgiris Kaunas": "Zalgiris Kaunas", "Baskets Bonn": "Telekom Baskets Bonn",
 };
 const SPORT_DB = { // OddsVault sport -> TheSportsDB strSport values accepted
   football: ["Soccer"], basketball: ["Basketball"], hockey: ["Ice Hockey"],
@@ -114,8 +121,10 @@ function collegePrefixMatch(t, name) {
 }
 
 async function lookup(name, sport) {
+  const cleaned = name.replace(/\s*\([^)]*\)\s*$/, "").replace(/^AL\s+/, "Al ").trim();
   const query = (Object.hasOwn(ALIAS, name) ? ALIAS[name] : null) ||
-    name.replace(/\s+(U21|U23|II)$/i, "");
+    (Object.hasOwn(ALIAS, cleaned) ? ALIAS[cleaned] : null) ||
+    cleaned.replace(/\s+(U21|U23|II|Women|W)$/i, "");
   // Players first for individual sports.
   if (PLAYER_SPORTS[sport]) {
     // SportyBet player formats: "Surname, First", "Surname, I", "Surname I."
@@ -143,7 +152,10 @@ async function lookup(name, sport) {
   const espn = await espnLogo(sport, query).catch(() => null) || await espnLogo(sport, name).catch(() => null);
   if (espn) return { ...espn, kind: "team" };
   const accepted = SPORT_DB[sport] || null;
-  const tries = [query, query.replace(/\s+(FC|SK|SC|AFC)$/i, "")];
+  const tries = [query,
+    query.replace(/\s+(FC|SK|SC|AFC|CF|FK|Club|Basket|Basketball)$/i, ""),
+    query.replace(/^(BC|AS|AC|FC|SC|SK)\s+/i, ""),
+    query.replace(/\s+(FC|SK|SC|AFC|CF|FK|Club)$/i, "").replace(/^(BC|AS|AC|FC|SC|SK)\s+/i, "")];
   // College nickname strip: try dropping trailing words for the search.
   const w = query.split(/\s+/);
   if (w.length > 1) tries.push(w.slice(0, -1).join(" "));
@@ -156,7 +168,7 @@ async function lookup(name, sport) {
     const withBadge = teams.filter((t) => t.strBadge && validImage(t.strBadge));
     // 1) exact name in the right sport
     let pick = withBadge.find((t) => (!accepted || accepted.includes(t.strSport)) &&
-      teamNames(t).some((n) => norm(n) === norm(query) || norm(n) === norm(name)));
+      teamNames(t).some((n) => norm(n) === norm(query) || norm(n) === norm(name) || norm(n) === norm(cleaned)));
     // 2) college school-prefix (same school logo under a college sport)
     if (!pick && (sport === "basketball" || sport === "hockey" || sport === "baseball" || sport === "american football")) {
       pick = withBadge.find((t) => COLLEGE_SPORTS.includes(t.strSport) && collegePrefixMatch(t, name));

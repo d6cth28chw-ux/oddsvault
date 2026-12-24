@@ -240,26 +240,50 @@ function scheduleUsageFlush() {
   usageTimer = setTimeout(() => { usageTimer = null; flushUsage().catch(() => {}); }, 10000);
   if (usageTimer.unref) usageTimer.unref();
 }
-// Cloudflare Web Analytics totals (optional): needs CF_API_TOKEN (Analytics
-// Read), CF_ACCOUNT_ID, CF_SITE_TAG env. Beacon alone cannot read totals.
-async function cloudflareTotals() {
+// Cloudflare Web Analytics report (owner 2026-12-24): like the Cloudflare
+// dashboard, in admin. Needs CF_API_TOKEN (Account Analytics Read),
+// CF_ACCOUNT_ID, CF_SITE_TAG env. Beacon alone cannot read totals.
+// CF has no true "visitors" field: visits = sessions, count = page views.
+// People approx = our anonymous unique-users count (shown alongside).
+let cfCache = { at: 0, data: null };
+async function cloudflareReport() {
   const token = process.env.CF_API_TOKEN, acct = process.env.CF_ACCOUNT_ID, tag = process.env.CF_SITE_TAG;
   if (!token || !acct || !tag) return null;
-  const since = new Date(Date.now() - 7 * 864e5).toISOString();
-  const query = "query($a:String!,$s:String!,$since:Time!){viewer{accounts(filter:{accountTag:$a}){"
-    + "rumPageloadEventsAdaptiveGroups(limit:1,filter:{siteTag:$s,datetime_geq:$since}){count sum{visits}}}}}";
+  if (cfCache.data && Date.now() - cfCache.at < 5 * 60 * 1000) return cfCache.data;
+  const today = lagosDay();
+  const weekAgo = lagosDay(new Date(Date.now() - 6 * 864e5));
+  const F = "filter:{siteTag:$s,bot:0,date_geq:$from,date_leq:$to}";
+  const G = "rumPageloadEventsAdaptiveGroups";
+  const query = "query($a:String!,$s:String!,$from:Date!,$to:Date!,$today:Date!){viewer{accounts(filter:{accountTag:$a}){"
+    + "total7:" + G + "(limit:1," + F + "){count sum{visits}}"
+    + "totalToday:" + G + "(limit:1,filter:{siteTag:$s,bot:0,date_geq:$today,date_leq:$today}){count sum{visits}}"
+    + "daily:" + G + "(limit:10," + F + ",orderBy:[date_ASC]){count sum{visits} dimensions{date}}"
+    + "countries:" + G + "(limit:8," + F + ",orderBy:[count_DESC]){count sum{visits} dimensions{countryName}}"
+    + "devices:" + G + "(limit:5," + F + ",orderBy:[count_DESC]){count sum{visits} dimensions{deviceType}}"
+    + "referrers:" + G + "(limit:8," + F + ",orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}"
+    + "pages:" + G + "(limit:8," + F + ",orderBy:[count_DESC]){count sum{visits} dimensions{requestPath}}"
+    + "browsers:" + G + "(limit:5," + F + ",orderBy:[count_DESC]){count dimensions{userAgentBrowser}}"
+    + "}}}";
   const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ query, variables: { a: acct, s: tag, since } }),
+    body: JSON.stringify({ query, variables: { a: acct, s: tag, from: weekAgo, to: today, today } }),
   });
-  if (!r.ok) return null;
+  if (!r.ok) return { connected: false, error: "Cloudflare API HTTP " + r.status };
   const j = await r.json().catch(() => null);
-  const g = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0]
-    && j.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups
-    && j.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups[0];
-  if (!g) return null;
-  return { visits: (g.sum && g.sum.visits) || 0, pageViews: g.count || 0, windowDays: 7 };
+  const a = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
+  if (!a) return { connected: false, error: "Cloudflare returned no data (check token/account/site tag)" };
+  const tot = (g) => ({ pageViews: (g && g[0] && g[0].count) || 0, visits: (g && g[0] && g[0].sum && g[0].sum.visits) || 0 });
+  const rows = (g, key) => (g || []).map((x) => ({
+    name: (x.dimensions && x.dimensions[key]) || "", pageViews: x.count || 0,
+    visits: (x.sum && x.sum.visits) || 0 }));
+  const data = { connected: true, today: tot(a.totalToday), last7: tot(a.total7),
+    daily: rows(a.daily, "date"), countries: rows(a.countries, "countryName"),
+    devices: rows(a.devices, "deviceType"), referrers: rows(a.referrers, "refererHost"),
+    pages: rows(a.pages, "requestPath"), browsers: rows(a.browsers, "userAgentBrowser"),
+    checkedAt: new Date().toISOString() };
+  cfCache = { at: Date.now(), data };
+  return data;
 }
 async function usageHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -275,11 +299,11 @@ async function usageHandler(req, res) {
     const todayKey = lagosDay();
     if (usagePendingCount) { days[todayKey] = days[todayKey] || {};
       for (const [k, v] of Object.entries(usagePending)) days[todayKey][k] = (days[todayKey][k] || 0) + v; }
-    const cf = await cloudflareTotals().catch(() => null);
+    const cf = await cloudflareReport().catch(() => null);
     return send(res, 200, { ok: true, today: lagosDay(), days,
       uniques: agg.uniques, cloudflare: cf,
-      cloudflareNote: cf ? ("Cloudflare (last 7 days): " + cf.visits + " visits, " + cf.pageViews + " page views.")
-        : "Cloudflare visitor/page-view totals not connected yet: the beacon is live on the site, but reading totals needs a Cloudflare API token (Analytics Read) + account ID + site tag set as Vercel env CF_API_TOKEN / CF_ACCOUNT_ID / CF_SITE_TAG. Owner step: create the token in Cloudflare dashboard, then Muse wires it — no signup/spending needed.",
+      cloudflareNote: cf && cf.connected ? "Cloudflare connected."
+        : "Cloudflare report not connected yet — beacon is live, totals need a token. Steps in the Cloudflare card above.",
       shards: agg.shards, truncated: agg.truncated, updatedAt: agg.legacyUpdatedAt,
       note: "Action counts are actions, not people; unique users are anonymous approx (random device ID, salted hash only, 90-day retention, from 2026-12-24). Historical action counts before the 2026-12-24 shard fix are a floor; x_click only counts from 2026-12-24." });
   }

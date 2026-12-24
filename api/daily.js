@@ -251,7 +251,7 @@ async function loadSyncedDocs(force) {
   if (synced && Array.isArray(synced.docs) && synced.docs.length) {
     assistKnowledgeMem = { at: Date.now(), docs: synced.docs,
       meta: { version: synced.version, generatedAt: synced.generatedAt, docs: synced.docs.length,
-        hash: synced.hash || null, syncType: synced.syncType || "runtime", errors: synced.errors || [] } };
+        hash: synced.hash || null, syncType: synced.syncType || "runtime", errors: synced.errors || [], history: synced.history || [] } };
   } else {
     assistKnowledgeMem = { at: Date.now(), docs: null, meta: null };
   }
@@ -275,18 +275,18 @@ async function syncAssistantKnowledge(syncType) {
     } catch (e) { errors.push(page + ": " + e.message); }
   }
   const hash = crypto.createHash("sha256").update(JSON.stringify(docs)).digest("hex").slice(0, 16);
-  const payload = { version: "live-sync-" + hash, generatedAt: new Date().toISOString(),
-    syncType, docs, errors, hash, durationMs: Date.now() - started };
+  const previous = await blobGet(ASSIST_KNOWLEDGE).catch(() => null);
+  const run = { at: new Date().toISOString(), type: syncType, docs: docs.length,
+    errors: errors.length, hash, durationMs: Date.now() - started };
+  const payload = { version: "live-sync-" + hash, generatedAt: run.at,
+    syncType, docs, errors, hash, durationMs: run.durationMs,
+    history: [run].concat((previous && previous.history) || []).slice(0, 20) };
   if (!docs.length) throw new Error("No knowledge docs extracted: " + errors.join("; "));
   if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_KNOWLEDGE, payload);
   assistKnowledgeMem = { at: Date.now(), docs,
     meta: { version: payload.version, generatedAt: payload.generatedAt, docs: docs.length,
-      hash, syncType, errors } };
-  const stats = await loadAssistStats();
-  stats.syncHistory = [{ at: payload.generatedAt, type: syncType, docs: docs.length,
-    errors: errors.length, hash, durationMs: payload.durationMs }]
-    .concat(stats.syncHistory || []).slice(0, 20);
-  await saveAssistStats(stats).catch(() => {});
+      hash, syncType, errors, history: payload.history } };
+  // History lives in the knowledge payload itself, avoiding stats races.
   return payload;
 }
 async function assistantHandler(req, res, mode) {
@@ -303,7 +303,7 @@ async function assistantHandler(req, res, mode) {
         sync: { deployment: "Vercel buildCommand: node scripts/sync-assistant-knowledge.js",
           scheduled: "Vercel Cron daily 03:15 UTC (04:15 WAT) -> ?assistant=cron-sync",
           cronSecretConfigured: !!process.env.CRON_SECRET,
-          history: stats.syncHistory || [] },
+          history: (synced.meta && synced.meta.history) || stats.syncHistory || [] },
         liveData: { codesRecordPool: "/api/daily", fixtures: "/api/fixtures", scores: "/api/live" },
         stats: { ...stats,
           unansweredRate: total ? Number(((stats.unanswered || 0) / total).toFixed(4)) : 0,

@@ -263,7 +263,9 @@ function answer(raw){
  return {html:"<p>I did not catch that. I can answer about today's codes (try “10 odds code”), the least-risk pick, a team in today's games, yesterday's results, Builder, Slip Doctor, bookies, notifications and tools.</p>"+acts([act("Today's codes","ask","today's codes"),act("Safest pick","ask","least-risk pick"),act("Yesterday's results","ask","yesterday results")])};
 }
 /* ---------- UI ---------- */
-var QUICK=["Today's codes","Least-risk today","Convert a code","Check my slip","Build my slip","Check record","Report a problem","Is 100 odds safe?"];
+var QUICK=["Today's codes","Least-risk today","Convert a code","Check my slip","Build my slip","Check record","What does BTTS mean?","Is 100 odds safe?"];
+var QUICK_BY_SECTION={picks:["Today's codes","Least-risk today","Is 100 odds safe?","Check record"],builder:["Build my slip","What is an accumulator?","Least-risk today","Check my slip"],convert:["Convert a code","Check my slip","Today's codes","Which bookies have real codes?"],doctor:["Check my slip","Remove riskiest leg","Make it 2 odds","Convert a code"],matches:["Today's fixtures","What does BTTS mean?","Double chance meaning","Least-risk today"],live:["Live scores now","Today's fixtures","Check record","Today's codes"],record:["Yesterday's results","Can I trust these predictions?","Today's codes","Least-risk today"],tools:["What do decimal odds mean?","Break-even meaning","Kelly meaning","Today's codes"]};
+function quickForSection(){try{var h=(location.hash||"").replace("#","");return QUICK_BY_SECTION[h]||QUICK}catch(e){return QUICK}}
 var CSS=
 "html{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom))}"+
 "#ovh-fab{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;justify-content:center;gap:7px;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:2px solid #0a0f1f;border-radius:12px;background:#c8f73c;color:#0a0f1f;font:inherit;font-weight:700;font-size:13px;box-shadow:none;cursor:pointer}"+
@@ -297,13 +299,13 @@ function init(){
  fab.setAttribute("aria-label","Open OddsVault help chat");fab.setAttribute("aria-expanded","false");
  fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.8-.3-4-.9L3 21l1.9-5.5A8.5 8.5 0 1 1 21 11.5z" fill="#fff"/><circle cx="8" cy="11.5" r="1.4" fill="#2563eb"/><circle cx="12.5" cy="11.5" r="1.4" fill="#2563eb"/><circle cx="17" cy="11.5" r="1.4" fill="#2563eb"/></svg>';
  var panel=document.createElement("section");panel.id="ovh-panel";panel.hidden=true;
- panel.setAttribute("role","dialog");panel.setAttribute("aria-label","OddsVault help chat");
- panel.innerHTML='<div class="ovh-head"><b>OddsVault Moderator<span>Chat agent for codes, checks and site rules — 18+, nothing sure</span></b>'+
+ panel.setAttribute("role","dialog");panel.setAttribute("aria-label","OddsVault Assistant chat");
+ panel.innerHTML='<div class="ovh-head"><b>OddsVault Assistant<span>Knows the site, today codes and markets — 18+, nothing sure</span></b>'+
   '<button type="button" id="ovh-clear" aria-label="Clear chat">Clear</button>'+
-  '<button type="button" id="ovh-close" aria-label="Close moderator chat">×</button></div>'+
+  '<button type="button" id="ovh-close" aria-label="Close assistant chat">×</button></div>'+
   '<div id="ovh-msgs" aria-live="polite"></div>'+
   '<div id="ovh-quick">'+QUICK.map(function(q){return '<button type="button" class="ovh-chip" data-ovh-ask="'+esc(q)+'">'+esc(q)+'</button>'}).join("")+'</div>'+
-  '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask, or paste a booking code…" aria-label="Ask OddsVault Moderator"><button type="submit" id="ovh-send">Send</button></form>';
+  '<form id="ovh-form"><input id="ovh-input" type="text" autocomplete="off" placeholder="Ask, or paste a booking code…" aria-label="Ask OddsVault Assistant"><button type="submit" id="ovh-send">Send</button></form>';
  fab.style.visibility="hidden";document.body.appendChild(fab);document.body.appendChild(panel);
  var msgs=panel.querySelector("#ovh-msgs"),input=panel.querySelector("#ovh-input"),greeted=false,seenScroll=false;
  var quickEl=panel.querySelector("#ovh-quick");function hideQuick(){if(quickEl)quickEl.style.display="none"}
@@ -330,10 +332,40 @@ function init(){
      else done("<p>Live code reader unreachable right now for <b class=\"ovh-mono\">"+esc(code)+"</b>. Try again shortly, or paste it in Code Converter. Nothing was guessed.</p>"
        +acts([act("Open Code Converter","go","convert")]))})}
   tryBookie("sportybet","msport")}
- function ask(q){try{if(window.ovTrack)ovTrack("help_ask")}catch(e){}hideQuick();add("<p>"+esc(q)+"</p>","user");var a=answer(q);var node=add(a.html,"bot");
-  if(a.codeCheck&&typeof fetch==="function")checkCodeLive(a.codeCheck,node)}
- function open(){try{if(window.ovTrack)ovTrack("help_open")}catch(e){}panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
-  if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault moderator. Ask for today's codes, paste a code to check or convert, or tap a question below. Nothing here is sure — I will always show the honest chance.</p>","bot")}
+ var ovTopic=null,ovHistory=[];
+ function stamp(){try{return new Intl.DateTimeFormat("en-GB",{hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Africa/Lagos"}).format(new Date())}catch(e){return ""}}
+ function addMeta(node,text){var m=document.createElement("div");m.className="ovh-meta";
+  m.innerHTML="<span>"+esc(stamp())+" WAT</span>";
+  var c=document.createElement("button");c.type="button";c.className="ovh-copy";c.textContent="Copy";
+  c.addEventListener("click",function(){var ct=g("copyText",null);
+   if(typeof ct==="function")ct(text,"Answer copied");else if(navigator.clipboard)navigator.clipboard.writeText(text);
+   c.textContent="Copied"});m.appendChild(c);node.appendChild(m)}
+ function renderServer(node,d){
+  var html=esc(d.text||"").replace(/\n\n/g,"</p><p>").replace(/\n/g,"<br>");
+  var actsHtml=(d.actions||[]).map(function(a){
+   if(a.go)return act(a.label,"go",a.go);if(a.ask)return act(a.label,"ask",a.ask);return ""}).join("");
+  node.innerHTML="<p>"+html+"</p>"+(actsHtml?'<div class="ovh-acts">'+actsHtml+"</div>":"");
+  if(d.topic)ovTopic=d.topic;addMeta(node,d.text||"");msgs.scrollTop=msgs.scrollHeight}
+ function ask(q){try{if(window.ovTrack)ovTrack("help_ask")}catch(e){}hideQuick();add("<p>"+esc(q)+"</p>","user");
+  ovHistory.push(q);if(ovHistory.length>6)ovHistory.shift();
+  var local=answer(q);
+  if(local.codeCheck){var n0=add(local.html,"bot");if(typeof fetch==="function")checkCodeLive(local.codeCheck,n0);return}
+  /* Safety/moderator answers stay instant and local; everything else goes
+     to the grounded server assistant (live data + synced knowledge),
+     falling back to the local engine offline. */
+  if(/password|otp|fixed|vip|under ?18|site rules|report a problem|remove riskiest|make it 2 odds/i.test(q)){
+   var n1=add(local.html,"bot");addMeta(n1,n1.textContent);return}
+  var node=add('<span class="ovh-typing" aria-label="Assistant is typing"><i></i><i></i><i></i></span>',"bot");
+  if(typeof fetch!=="function"){node.innerHTML=local.html;addMeta(node,node.textContent);return}
+  var section="";try{section=(location.hash||"").replace("#","")}catch(e){}
+  fetch("/api/daily?assistant=1",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({message:q,context:{section:section,topic:ovTopic,history:ovHistory}})})
+   .then(function(r){if(!r.ok)throw new Error("assistant "+r.status);return r.json()})
+   .then(function(d){if(!d||!d.text)throw new Error("empty");renderServer(node,d)})
+   .catch(function(){node.innerHTML=local.html+
+     acts([act("Retry","ask",q)]);addMeta(node,node.textContent);msgs.scrollTop=msgs.scrollHeight})}
+ function open(){try{if(window.ovTrack)ovTrack("help_open")}catch(e){}if(quickEl&&quickEl.style.display!=="none")quickEl.innerHTML=quickForSection().map(function(q){return '<button type="button" class="ovh-chip" data-ovh-ask="'+esc(q)+'>'+esc(q)+"</button>"}).join("");panel.hidden=false;fab.style.visibility="hidden";fab.setAttribute("aria-expanded","true");
+  if(!greeted){greeted=true;add("<p>Hello, I am the OddsVault Assistant. Ask about today's codes, markets, Builder, Doctor or Converter — or paste a booking code and I will check it live. Nothing here is sure; I will always show the honest chance.</p>","bot")}
   input.focus()}
  function close(){panel.hidden=true;fab.style.visibility="visible";fab.setAttribute("aria-expanded","false");fab.focus()}
  fab.addEventListener("click",function(){panel.hidden?open():close()});
@@ -348,7 +380,7 @@ function init(){
   lastY=y},{passive:true});
  fab.style.visibility=(window.scrollY||0)<=140?"visible":"hidden";seenScroll=true;
  panel.querySelector("#ovh-close").addEventListener("click",close);
- panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;greeted=true;
+ panel.querySelector("#ovh-clear").addEventListener("click",function(){msgs.innerHTML="";lastSlip=null;ovTopic=null;ovHistory=[];greeted=true;
   if(quickEl)quickEl.style.display="";
   add("<p>Chat cleared. Ask for today's codes, paste a code to check, or tap a question below.</p>","bot")});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close()});

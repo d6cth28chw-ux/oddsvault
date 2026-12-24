@@ -205,9 +205,78 @@ async function usageHandler(req, res) {
   return send(res, 200, { ok: true });
 }
 
+// --- OddsVault Assistant (grounded retrieval, no LLM key required) ---
+// POST /api/daily?assistant=1 {message, context:{section,topic,history}}
+// GET  /api/daily?assistant=status   (admin) knowledge/usage status
+// POST /api/daily?assistant=sync     (admin) re-read live pages -> Blob
+// Aggregate stats only: intent + unanswered counts. Never message text,
+// IP, identity, codes or legs.
+const ASSIST_STATS = "oddsvault-assistant-stats.json";
+const ASSIST_KNOWLEDGE = "oddsvault-assistant-knowledge.json";
+async function assistantHandler(req, res, mode) {
+  res.setHeader("Cache-Control", "no-store");
+  const assistant = require("./_lib/assistant");
+  if (mode === "status" || mode === "sync") {
+    const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
+    if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
+      return send(res, 401, { ok: false, error: "Unauthorized" });
+    if (mode === "status") {
+      const stats = await blobGet(ASSIST_STATS).catch(() => null);
+      const synced = await blobGet(ASSIST_KNOWLEDGE).catch(() => null);
+      return send(res, 200, { ok: true, knowledge: assistant.knowledgeStatus(),
+        blobSync: synced ? { version: synced.version, generatedAt: synced.generatedAt, docs: (synced.docs || []).length } : null,
+        stats: stats || { intents: {}, unanswered: 0, total: 0 } });
+    }
+    if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+    const base = "https://oddsvaultng.vercel.app";
+    const pages = ["/", "/sportybet-code-converter", "/slip-doctor", "/safest-accumulator-nigeria", "/odds-to-chance-calculator"];
+    const docs = [], errors = [];
+    for (const page of pages) {
+      try {
+        const r = await fetch(base + page, { signal: AbortSignal.timeout(10000) });
+        const html = await r.text();
+        const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || page;
+        const desc = (html.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || "";
+        docs.push({ id: page, title: title.replace(/<[^>]+>/g, "").slice(0, 120),
+          keys: title.slice(0, 300), text: desc.slice(0, 600), route: "guide" });
+      } catch (e) { errors.push(page + ": " + e.message); }
+    }
+    const payload = { version: "live-sync", generatedAt: new Date().toISOString(), docs, errors };
+    if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_KNOWLEDGE, payload);
+    return send(res, 200, { ok: true, synced: docs.length, errors, generatedAt: payload.generatedAt });
+  }
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+  if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
+  if (rateLimited("assistant:" + clientKey(req), 30)) return send(res, 429, { ok: false, error: "Too many requests — wait a minute." });
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge || Buffer.byteLength(raw || "") > 16384) return send(res, 413, { ok: false, error: "Message too large." });
+  let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  const message = typeof j.message === "string" ? j.message.slice(0, 1000).trim() : "";
+  if (!message) return send(res, 400, { ok: false, error: "message required" });
+  const ctx = (j.context && typeof j.context === "object") ? {
+    section: String(j.context.section || "").slice(0, 30),
+    topic: String(j.context.topic || "").slice(0, 60) || null,
+  } : {};
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "oddsvaultng.vercel.app").split(",")[0].trim();
+  const base = "https://" + host;
+  const out = await assistant.answer(message, ctx, base);
+  // Aggregate-only learning signal (admin-reviewed; never auto-trains).
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    (async () => { try {
+      const stats = (await blobGet(ASSIST_STATS)) || { intents: {}, unanswered: 0, total: 0 };
+      stats.total = (stats.total || 0) + 1;
+      const k = String(out.intent || "question").slice(0, 40);
+      stats.intents[k] = (stats.intents[k] || 0) + 1;
+      if (out.unanswered) stats.unanswered = (stats.unanswered || 0) + 1;
+      stats.updatedAt = new Date().toISOString();
+      await blobPut(ASSIST_STATS, stats);
+    } catch (_) {} })();
+  }
+  return send(res, 200, out);
+}
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("usage")) return usageHandler(req, res); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {

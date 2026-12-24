@@ -43,6 +43,12 @@ a{color:#2340e8;font-weight:700}
 <div class="card"><h2 id="countsTitle">Outcomes</h2><div class="stats" id="stats"></div>
 <p class="dim" id="meta"></p>
 <p><a href="/admin-assistant">Assistant admin dashboard →</a></p></div>
+<div class="card"><h2>Visits &amp; tool use</h2>
+<div class="stats" id="usageStats"></div>
+<div id="usageList"></div>
+<p class="dim" id="usageNote">Loading usage counts…</p>
+<p class="dim">Real visitor/page-view totals live in Cloudflare analytics, which is not connected to this admin (dashboard sign-in needed) — so no visitor number is shown here rather than inventing one. Counts below are site actions recorded by OddsVault itself: actions, not people. One person can count many times.</p>
+<p class="dim" id="assistNote"></p></div>
 <div class="card"><h2 id="yTitle">Yesterday</h2><div id="yList"></div></div>
 <div class="card"><h2 id="tTitle">Today</h2><div id="tList"></div></div>
 </section>
@@ -100,7 +106,35 @@ document.getElementById("go").onclick=function(){
   var seen={},uniq=today.filter(function(e){if(!e.code||seen[e.code])return false;seen[e.code]=1;return true});
   document.getElementById("tList").innerHTML=uniq.map(function(e){return slipHtml(e,data.ladderDate)}).join("")||'<p class="dim">No slips.</p>';
  })
+  loadUsage(v);
+ })
  .catch(function(e){err.textContent=e.message})};
+function loadUsage(secret){
+ fetch("/api/daily?usage=1",{headers:{"x-ov-admin":secret},cache:"no-store"})
+ .then(function(r){return r.json()}).then(function(d){
+  if(!d.ok)throw new Error(d.error||"usage unavailable");
+  var today=d.days[d.today]||{};
+  var total=0,views=0;Object.keys(today).forEach(function(k){total+=today[k];
+   if(k.indexOf("view_")===0)views+=today[k]});
+  document.getElementById("usageStats").innerHTML=
+   stat(total,"actions today")+stat(views,"section views today")
+   +stat(today.x_click||0,"X clicks today");
+  var rows=Object.keys(today).sort(function(a,b){return today[b]-today[a]})
+   .map(function(k){return '<div class="leg"><div>'+esc(k)+'</div><div class="score">'+today[k]+'</div></div>'}).join("");
+  var days=Object.keys(d.days).sort().slice(-7).map(function(day){
+   var t=0;Object.keys(d.days[day]).forEach(function(k){t+=d.days[day][k]});
+   return '<div class="leg"><div>'+esc(day)+'</div><div class="score">'+t+' actions</div></div>'}).join("");
+  document.getElementById("usageList").innerHTML=
+   "<h3>Today by action</h3>"+(rows||'<p class="dim">No actions recorded yet today.</p>')
+   +"<h3>Last 7 days</h3>"+days;
+  document.getElementById("usageNote").textContent=d.note||"";
+ }).catch(function(e){document.getElementById("usageNote").textContent="Usage counts unavailable: "+e.message});
+ fetch("/api/daily?assistant=status",{headers:{"x-ov-admin":secret},cache:"no-store"})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok&&d.stats)document.getElementById("assistNote").textContent=
+   "Assistant chats: "+(d.stats.total||0)+" total, "+(d.stats.unanswered||0)+" unanswered.";
+ }).catch(function(){});
+}
 document.getElementById("secret").addEventListener("keydown",function(e){
  if(e.key==="Enter")document.getElementById("go").click()});
 </script></body></html>

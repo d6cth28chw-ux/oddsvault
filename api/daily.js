@@ -141,7 +141,7 @@ const USAGE_EVENTS = new Set([
   "view_live","view_myslips","view_search",
   "copy_code","copy_slip","builder_build","builder_chat","converter_run",
   "doctor_audit","generate_code","compare_bookies","save_slip","share_click",
-  "share_image","add_leg",
+  "share_image","add_leg","x_click",
   "add_leg","alert_pref","bankers_filter","bookie_switch","builder_followup","builder_lower_trust","builder_reset","builder_widen","clear_slip","compare_bookies","converter_cut_code","converter_use_cut","delete_saved_slip","doctor_audit","doctor_boost","doctor_make_safer","doctor_manual_leg","doctor_merge","doctor_open_code","doctor_optimise","doctor_remove_dead","doctor_safer_swap","doctor_split","doctor_undo","export_slip","favourite_league","favourite_team","generate_code","help_ask","help_open","install_app","install_dismiss","intel_filter","intel_lookup","live_refresh","live_sport_switch","load_bookie","load_saved_slip","mark_result","menu_open","notifications_off","notifications_on","onboarding_dismiss","paste_code","pull_refresh","record_csv","record_filter","remove_leg","search_open_fixture","search_use","share_click","sharp_check","theme_toggle","tool_calculator","tool_open","tool_rollover_sim","undo_delete_slip","use_as_my_slip"
 ]);
 function lagosDay(d) {
@@ -152,19 +152,37 @@ async function flushUsage() {
   if (!usagePendingCount) return;
   const batch = usagePending; usagePending = {}; usagePendingCount = 0; usageLastFlush = Date.now();
   try {
-    let data = await blobGet(USAGE_PATH);
-    if (!data || !data.days) data = { days: {} };
+    // Owner 2026-12-24 admin analytics: unique shard per batch instead of
+    // read-modify-write on one file (concurrent instances overwrote each
+    // other and counts dropped). GET aggregates legacy file + shards.
     const day = lagosDay();
-    data.days[day] = data.days[day] || {};
-    for (const [k, v] of Object.entries(batch)) data.days[day][k] = (data.days[day][k] || 0) + v;
-    const keys = Object.keys(data.days).sort();
-    while (keys.length > 90) delete data.days[keys.shift()];
-    data.updatedAt = new Date().toISOString();
-    await blobPut(USAGE_PATH, data);
+    const shard = "oddsvault-usage-shards/" + day + "/" + Date.now() + "-"
+      + crypto.randomBytes(4).toString("hex") + ".json";
+    await blobPut(shard, { day, counts: batch, at: new Date().toISOString() });
   } catch { // keep counts for next flush rather than losing them
     for (const [k, v] of Object.entries(batch)) usagePending[k] = (usagePending[k] || 0) + v;
     usagePendingCount += Object.values(batch).reduce((a, b) => a + b, 0);
   }
+}
+async function usageDays() {
+  const data = await blobGet(USAGE_PATH);
+  const days = data && data.days ? JSON.parse(JSON.stringify(data.days)) : {};
+  let shards = 0, truncated = false;
+  try {
+    const { list } = require("@vercel/blob");
+    const res = await list({ prefix: "oddsvault-usage-shards/", limit: 1000 });
+    const blobs = (res && res.blobs) || [];
+    truncated = !!(res && res.hasMore);
+    shards = blobs.length;
+    const fetched = await Promise.all(blobs.map((b) => blobGet(b.pathname).catch(() => null)));
+    for (const sh of fetched) {
+      if (!sh || !sh.day || !sh.counts) continue;
+      days[sh.day] = days[sh.day] || {};
+      for (const [k, v] of Object.entries(sh.counts))
+        if (USAGE_EVENTS.has(k)) days[sh.day][k] = (days[sh.day][k] || 0) + (Number(v) || 0);
+    }
+  } catch (_) {}
+  return { days, shards, truncated, legacyUpdatedAt: (data && data.updatedAt) || null };
 }
 function scheduleUsageFlush() {
   if (usageTimer) return;
@@ -180,13 +198,15 @@ async function usageHandler(req, res) {
     if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
       return send(res, 401, { ok: false, error: "Unauthorized" });
     await flushUsage().catch(() => {});
-    const data = await blobGet(USAGE_PATH);
-    if (data === null) return send(res, 503, { ok: false, error: "Storage not configured" });
-    const days = data && data.days ? data.days : {};
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+    const agg = await usageDays();
+    const days = agg.days;
     const todayKey = lagosDay();
     if (usagePendingCount) { days[todayKey] = days[todayKey] || {};
       for (const [k, v] of Object.entries(usagePending)) days[todayKey][k] = (days[todayKey][k] || 0) + v; }
-    return send(res, 200, { ok: true, today: lagosDay(), days, updatedAt: (data && data.updatedAt) || null });
+    return send(res, 200, { ok: true, today: lagosDay(), days,
+      shards: agg.shards, truncated: agg.truncated, updatedAt: agg.legacyUpdatedAt,
+      note: "Counts are actions, not people. Historical counts before 2026-12-24 shard fix are a floor (batched writes overwrote each other); x_click only counts from 2026-12-24." });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });

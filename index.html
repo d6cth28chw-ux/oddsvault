@@ -1166,6 +1166,59 @@ html[data-theme="dark"] #researched-games>summary::after{color:#8fbcff}
 .rail-sports .chip.on .chipic,.rail-dates .chip.on .chipic,.rail-leagues .chip.on .chipic{background:#c8f73c;color:#0a0f1f;box-shadow:0 2px 0 #0d1c6e}
 .rail-sports .chip.on .chipic.sportic{background:#fff;border-color:#0a0f1f}
 @media(prefers-reduced-motion:reduce){.rail-sports .chip:active,.rail-dates .chip:active,.rail-leagues .chip:active{transform:none}}
+
+/* Spice sections 2026-12-24 (owner): Builder settings, Picks cards/code,
+   Tools calculators hot in brand blue/lime/deep-blue harmony only.
+   Contrast: white on #2340e8 7.07:1, ink on lime 15.28:1,
+   white on #162a9e 11.3:1, ink on soft tints >14:1. Flat, no gradients. */
+/* Builder */
+.ovb-ask,.ovb-settings{border:1.5px solid color-mix(in srgb,#2340e8 32%,var(--border));box-shadow:inset 4px 0 0 #c8f73c,0 3px 0 color-mix(in srgb,#162a9e 20%,transparent);border-radius:16px}
+.ovb-settings{box-shadow:inset 4px 0 0 #2340e8,0 3px 0 color-mix(in srgb,#162a9e 20%,transparent)}
+.ovb-ask input[type="text"],.ovb-settings input[type="text"],.ovb-settings select{border:1.5px solid color-mix(in srgb,#2340e8 38%,var(--border));border-radius:12px;background:color-mix(in srgb,#2340e8 5%,var(--surface))}
+.ovb-ask .askchips .chip,.ovb-settings .chip{min-height:46px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-weight:800;box-shadow:0 2px 0 color-mix(in srgb,#162a9e 18%,transparent)}
+.ovb-ask .askchips .chip:active,.ovb-settings .chip:active{transform:scale(.97)}
+.ovb-settings .chip.on{background:#2340e8!important;color:#fff!important;border-color:#2340e8;box-shadow:0 3px 0 #162a9e}
+.ovb-settings .chip.on .chipic{background:#c8f73c;color:#0a0f1f}
+.ovb-settings .chip .chipic{background:#2340e8;color:#fff}
+.ovb-settings .chip .chipic.sportic{background:#fff;border:1.5px solid #162a9e}
+.ovb-settings label.f{color:#162a9e;font-weight:900;letter-spacing:.01em}
+html[data-theme="dark"] .ovb-settings label.f{color:#8fbcff}
+.ovb-settings .stepbtn{background:#2340e8;color:#fff;border:0;border-radius:12px;box-shadow:0 3px 0 #162a9e;font-weight:900}
+.ovb-settings .stepbtn:active{transform:scale(.95);box-shadow:0 1px 0 #162a9e}
+.ovb-settings .stepval{background:color-mix(in srgb,#c8f73c 22%,var(--surface));border:1.5px solid color-mix(in srgb,#c8f73c 60%,var(--border));border-radius:12px;padding:8px 0}
+.ovb-settings .menuitem{border:1.5px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 2px 0 color-mix(in srgb,#162a9e 16%,transparent)}
+.ovb-settings input[type="range"]{accent-color:#2340e8;height:36px}
+.ovb-settings .btn.blue.full{min-height:54px;border-radius:14px;box-shadow:0 4px 0 #162a9e;font-weight:900}
+.ovb-settings details.customfig>summary{min-height:46px;font-weight:800;color:#2340e8}
+html[data-theme="dark"] .ovb-settings details.customfig>summary{color:#8fbcff}
+/* Picks */
+.ovp-actions .chip{min-height:46px;border-radius:999px;border:1.5px solid color-mix(in srgb,#2340e8 40%,var(--border));background:color-mix(in srgb,#2340e8 6%,var(--surface));color:var(--text);font-weight:800;box-shadow:0 2px 0 color-mix(in srgb,#162a9e 18%,transparent)}
+.ovp-card{border:1.5px solid color-mix(in srgb,#2340e8 30%,var(--border));box-shadow:inset 4px 0 0 #2340e8,0 3px 0 color-mix(in srgb,#162a9e 20%,transparent);border-radius:16px}
+.ovp-card .bigodds{color:#2340e8}
+html[data-theme="dark"] .ovp-card .bigodds{color:#8fbcff}
+.ovp-card .panel{background:#162a9e;border:0;border-top:3px solid #c8f73c;border-radius:14px;padding:14px;color:#fff;box-shadow:0 4px 0 #0d1c6e}
+.ovp-card .panel .dim,.ovp-card .panel p{color:#dbe4ff}
+.ovp-card .panel .code{color:#c8f73c;letter-spacing:.16em;margin:6px 0 10px}
+.ovp-card .panel .tag.solid{background:#c8f73c;color:#0a0f1f;border:0;font-weight:900}
+.ovp-card .panel .btn.blue{background:#c8f73c;color:#0a0f1f;box-shadow:0 3px 0 #0d1c6e;font-weight:900}
+.ovp-card .panel .btn:not(.blue):not([disabled]){background:#fff;color:#162a9e;font-weight:800}
+.ovp-card .btnrow .btn{min-height:46px;border-radius:12px;font-weight:800}
+.ovp-card details.pickdetail>summary{min-height:46px;color:#2340e8;font-weight:900}
+html[data-theme="dark"] .ovp-card details.pickdetail>summary{color:#8fbcff}
+/* Tools */
+.ovt-card{border:1.5px solid color-mix(in srgb,#2340e8 30%,var(--border));box-shadow:inset 4px 0 0 #c8f73c,0 3px 0 color-mix(in srgb,#162a9e 20%,transparent);border-radius:16px}
+.ovt-card .out{background:#162a9e;color:#fff;border:0;border-top:3px solid #c8f73c;border-radius:14px;padding:14px;font-weight:600;box-shadow:0 3px 0 #0d1c6e}
+.ovt-card .quickchips .chip{min-height:46px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-weight:800;box-shadow:0 2px 0 color-mix(in srgb,#162a9e 18%,transparent)}
+.ovt-card .quickchips .chip:active{transform:scale(.97)}
+.ovt-card label.f{color:#162a9e;font-weight:900}
+html[data-theme="dark"] .ovt-card label.f{color:#8fbcff}
+.ovt-card input[type="number"],.ovt-card input[type="text"],.ovt-card select{border:1.5px solid color-mix(in srgb,#2340e8 38%,var(--border));border-radius:12px;background:color-mix(in srgb,#2340e8 5%,var(--surface))}
+.ovt-card input[type="range"]{accent-color:#2340e8;height:36px}
+.ovt-card details.customfig>summary{min-height:46px;font-weight:800;color:#2340e8}
+html[data-theme="dark"] .ovt-card details.customfig>summary{color:#8fbcff}
+.ovt-card .rolltable th{background:#162a9e;color:#fff}
+.ovt-more>summary{min-height:48px;font-weight:900}
+@media(prefers-reduced-motion:reduce){.ovb-ask .chip:active,.ovb-settings .chip:active,.ovt-card .quickchips .chip:active,.ovb-settings .stepbtn:active{transform:none}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -2223,12 +2276,12 @@ function builder(){
  fetchBuilderPool();
  var b=S.b;
  var h=secHead("sliders","blue","Builder · bet slip generator","Build it safer, <span class=\"limeink\">not bigger.</span>","Default <strong>3 odds · max 5 games</strong> · chance shown before any code.","");
-h+='<section class="card">'+cardHead("search","orange","Ask in plain English","e.g. 3 odds safe, max 5 legs")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe today only" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
+h+='<section class="card ovb-ask">'+cardHead("search","blue","Ask in plain English","e.g. 3 odds safe, max 5 legs")+'<div class="row"><div class="grow"><input type="text" id="chat" aria-label="Describe the slip you want, for example 3 odds safe, max 5" oninput="S.b.chat=this.value" onkeydown="if(event.key===\'Enter\')chatBuild()" placeholder="e.g. 10 odds safe today only" value="'+esc(b.chat)+'"></div><button class="btn blue" onclick="chatBuild()">Build it</button></div>'+
   '<div class="chips askchips">'+[["3 odds safe today, max 5 legs","3 odds · max 5 legs"],["2 odds safe today, max 4 legs","2 odds · max 4 legs"],["10 odds safe today only","10 odds · today only"],["20 odds safe today only","20 odds · today only"]].map(function(x){
    return '<button class="chip" onclick="document.getElementById(\'chat\').value=\''+x[0]+'\';chatBuild()">'+x[1]+"</button>"}).join("")+"</div></section>";
  var poolStats=builderPoolStats(),eligible=builderEligible(poolStats.unique,b),eligibleMatches=new Set(eligible.map(function(l){return l.eventId})).size;
  var poolInfo="<strong>Pool count, reconciled:</strong> researched "+poolStats.researchedCount+" "+esc(b.sport)+" picks ("+poolStats.researchedMatches+" matches, checked "+LADDER_DATE+") + live mixed-market scan "+(ovBuilderPoolState==="ready"?poolStats.liveCount+" picks ("+poolStats.liveMatches+" matches)":ovBuilderPoolState==="error"?'could not load - researched games still work <button class="chip" onclick="fetchBuilderPool(true);render(false)">Retry live scan</button>':"loading (up to ~12 seconds)...")+" - "+poolStats.duplicates+" duplicates removed = <strong>"+poolStats.uniqueCount+" unique picks across "+poolStats.matches+" matches</strong>. Bet-type counts below add up to that unique total. <strong>After your current filters</strong> ("+esc(b.sport)+" only, trust "+(b.target<=20?b.minTrust:Math.min(b.minTrust,b.target>1000?5:6))+"/10+, "+(b.window==="today"?"today only":b.window==="all"?"all dates":"next "+b.window+" days")+", risk "+esc(b.risk)+", "+(b.types.length?b.types.length+" bet type(s) tapped":"all bet types")+", "+(b.league==="all"?"all leagues":esc(b.league))+"): <strong>"+eligible.length+" picks across "+eligibleMatches+" matches</strong> are available to the optimizer. One pick per match on any slip. <strong>Real code:</strong> SportyBet/MSport all these markets; Paripesa/22Bet 1X2, double chance, goals, team goals and BTTS (DNB/clean sheet/win-either-half copy-slip there - never a fake code).";
- h+='<section class="card"><div class="row"><h3 class="grow" style="margin:0">Slip settings</h3><button class="btn" onclick="builderReset()">Reset all</button></div>'+(builderLeftover()?'<p class="dim small" style="margin:8px 0 0">Settings restored from last visit ('+esc(builderLeftover())+'). Reset all for defaults.</p>':"")+'<details class="customfig"><summary>Pool & code support</summary><div class="infonote">'+poolInfo+'</div></details>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
+ h+='<section class="card ovb-settings"><div class="row"><h3 class="grow" style="margin:0">Slip settings</h3><button class="btn" onclick="builderReset()">Reset all</button></div>'+(builderLeftover()?'<p class="dim small" style="margin:8px 0 0">Settings restored from last visit ('+esc(builderLeftover())+'). Reset all for defaults.</p>':"")+'<details class="customfig"><summary>Pool & code support</summary><div class="infonote">'+poolInfo+'</div></details>'+(b.notice?'<div class="out"><strong>Please note:</strong> '+esc(b.notice)+'</div>':"")+
   '<label class="f" for="custom">Target odds</label><div class="chips">'+[1.5,2,3,5,10,20,50,100].map(function(t){
    return '<button class="chip'+(b.target===t?" on":"")+'" aria-pressed="'+(b.target===t)+'" onclick="setB(\'target\','+t+')">'+t.toLocaleString()+(t>=100?" lottery":"")+"</button>"}).join("")+
   '<input type="text" inputmode="decimal" id="custom" aria-label="Custom target odds, maximum 100" placeholder="Custom e.g. 50" value="'+esc(b.custom)+'" style="max-width:190px" onchange="customTarget(this)"></div><p class="dim small"><strong>2 to 5 odds is the least-risk zone.</strong> Custom target max 100 odds — thousand-odds slips are scrapped.</p>'+(b.target>10?'<div class="out"><strong>Warning:</strong> '+fmtO(b.target)+' odds is '+(b.target>=100?'a lottery ticket — not recommended for protecting money':'risky')+'. The estimated chance will be shown on the built slip before any code. Stake very small, or choose 2 to 5 odds instead.</div>':"")+
@@ -2422,7 +2475,7 @@ function ladderCard(p){
  var weak=legs.slice().sort(function(a,b){return b.odds-a.odds})[0];
  var first=legs.slice().sort(function(a,b){return a.kickoff-b.kickoff})[0];
  var copyStr=slipText(ladderDayWord().replace(/ picks$/,"")+" "+p.target+" odds pick ("+LADDER_DATE+")",legs,p.code);
- var h='<section class="card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">Target '+p.target+' odds · actual '+fmtO(comb)+' odds</h3>'+tierTag(p.target)+'</div>';
+ var h='<section class="card ovp-card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">Target '+p.target+' odds · actual '+fmtO(comb)+' odds</h3>'+tierTag(p.target)+'</div>';
  if(legs.length<p.legs.length)h+='<p class="amber">Some games are missing or already started — check the code in your bookie before staking.</p>';
  h+=(slipExpiry(legs,p.legs.length).missing&&!slipExpiry(legs,p.legs.length).expired?'<div class="codestatus expired" role="alert">This code cannot be checked — some games are missing or already started. Do not stake it.</div>':codeStatus(legs));
  var summary=legs.length+" game"+(legs.length===1?"":"s")+". Nothing is sure.";
@@ -2449,7 +2502,7 @@ function picks(){
  if(fresh.length){
   h+='<div class="laddergrid">'+fresh.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>Target '+p.target+' odds</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' · '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance</span></button>'}).join("")+'</div>';
   h+=kickedOffNote();
-  h+='<div class="chips" style="margin:8px 0"><button class="chip" onclick="go(\'bankers\')">Least-risk games only</button><button class="chip" onclick="go(\'builder\')">Build my own</button></div>';
+  h+='<div class="chips ovp-actions" style="margin:8px 0"><button class="chip" onclick="go(\'bankers\')">Least-risk games only</button><button class="chip" onclick="go(\'builder\')">Build my own</button></div>';
   h+=fresh.map(ladderCard).join("");
  }else{
   h+=builderCtaCard("No fresh "+ladderDayWord().toLowerCase()+" to copy right now","Every published size has kicked off. Those slips are not deleted — they stay in Track Record to settle, won or cut. Fresh sizes replace them as soon as quality unstarted games allow; until then, build your own slip from unstarted games in Builder.");
@@ -2932,8 +2985,8 @@ function saferSwap(i){ovUse("doctor_safer_swap");var cur=S.my[i];if(!cur)return;
 function clearSlip(){ovUse("clear_slip");clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
 function toolCard(id,title,desc,fields,adv){var openFirst=adv==="open";if(openFirst)adv=true;var m={devig:["percent","blue"],ev:["target","green"],acca:["slips","violet"],conv:["compare","teal"],ret:["calc","amber"],hedge:["shield","pink"],dutch:["chart","orange"],kelly:["sliders","red"]}[id]||["calc","blue"];
  var body='<p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'" aria-live="polite"></div>';
- if(adv)return '<details class="card advtool" id="tool-'+id+'"'+(openFirst?' open':'')+' ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close\':\'Tap to open\'"><summary>'+cardHead(m[0],m[1],title,openFirst?"Tap to close":"Tap to open")+'</summary>'+body+"</details>";
- return '<section class="card" id="tool-'+id+'">'+cardHead(m[0],m[1],title,"")+body+"</section>"}
+ if(adv)return '<details class="card advtool ovt-card" id="tool-'+id+'"'+(openFirst?' open':'')+' ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close\':\'Tap to open\'"><summary>'+cardHead(m[0],m[1],title,openFirst?"Tap to close":"Tap to open")+'</summary>'+body+"</details>";
+ return '<section class="card ovt-card" id="tool-'+id+'">'+cardHead(m[0],m[1],title,"")+body+"</section>"}
 function quickChips(id,vals,fmt){var cols=vals.length===6?3:vals.length;return '<div class="quickchips" style="--qc:'+cols+'">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+"</button>"}).join("")+"</div>"}
 function num(id,label,val,step){var extra="";
  if(id==="ke-bank")extra=quickChips(id,[100,500,1000,5000,10000,50000],function(v){return "₦"+v.toLocaleString()});
@@ -2955,7 +3008,7 @@ function txt(id,label,val,presets){var extra="";
 function compareCard(){
  if(!S.cmpTarget)S.cmpTarget=2;if(!S.cmpSource)S.cmpSource="ladder";
  var opts=LADDER.map(function(p){var ex=slipExpiry(ladderLegs(p),p.legs.length);return '<option value="'+p.target+'"'+(S.cmpTarget===p.target?" selected":"")+(ex.blocked?' disabled':'')+'>'+ladderDayWord().replace(/ picks$/,"")+' target '+p.target+' odds pick'+(ex.blocked?' — kicked off, see Record':'')+'</option>'}).join("");
- return '<section class="card" id="tool-compare">'+cardHead("compare","green","Which bookie pays most?","SportyBet · MSport · Paripesa · 22Bet")+
+ return '<section class="card ovt-card" id="tool-compare">'+cardHead("compare","green","Which bookie pays most?","SportyBet · MSport · Paripesa · 22Bet")+
  '<p class="dim">Same games, four live prices. Higher odds = more back for the same stake. Unmatched legs shown honestly \u2014 never invented.</p>'+
  '<label class="f">Slip to compare</label><div class="chips">'+[["ladder","Today's pick"],["builder","Builder slip"],["my","My slip ("+S.my.length+")"]].map(function(o){return '<button class="chip'+(S.cmpSource===o[0]?" on":"")+'" aria-pressed="'+(S.cmpSource===o[0])+'" onclick="S.cmpSource=\''+o[0]+'\';S.cmpTouched=1;render(false)">'+o[1]+'</button>'}).join("")+'</div><select id="cmp-source" hidden><option value="'+S.cmpSource+'" selected>'+S.cmpSource+'</option></select>'+
  (S.cmpSource==="ladder"?'<label class="f" for="cmp-pick">Today\'s pick size</label><select id="cmp-pick" onchange="S.cmpTarget=+this.value">'+opts+'</select>':'<p class="dim small">Comparing: '+(S.cmpSource==="my"?'your current slip':'your Builder slip')+'. Today\'s pick size does not apply.</p>')+
@@ -3019,7 +3072,7 @@ function tools(){
    txt("ac-odds","Odds of each game on the slip",autoLegs,accaPresets),true);
  h+=toolCard("ev","Is this price good?","Slide how sure you are. We tell you plainly: take it or skip it.",
    num("ev-odds","Odds offered (auto-filled)",autoOdds)+num("ev-prob","How sure are you? % chance it wins",autoProb)+num("ev-stake","Example stake (₦)",100),true);
- h+='<details class="card"><summary><strong>More tools</strong> <span class="dim small">compare bookies, real chance, stake sizing — tap to open</span></summary>';
+ h+='<details class="card ovt-card ovt-more"><summary><strong>More tools</strong> <span class="dim small">compare bookies, real chance, stake sizing — tap to open</span></summary>';
  h+=compareCard();
  h+=toolCard("devig","Real chance behind the odds","Bookies add profit into odds, so chances add up to more than 100%. This removes that profit to show the real chance. Example below is a Home / Draw / Away match.",
    txt("dv-odds","Odds for every result", "1.85, 3.60, 4.20",[["Home / Draw / Away","1.85, 3.60, 4.20"],["Two results only","1.90, 1.90"],["Strong favourite","1.30, 5.50, 9.00"]]),true);
@@ -3032,7 +3085,7 @@ function tools(){
    num("hg-stake","Money you already staked (₦)",100)+num("hg-back","Odds you got",autoOdds)+num("hg-lay","Odds now for the opposite result",Math.max(1.05,+(autoOdds*0.95).toFixed(2)))+num("hg-comm","Example exchange fee %",5),true);
  h+=toolCard("dutch","Split money across every result","Advanced. Split one stake so you get the same return whichever result wins. Usually that return is less than you staked — the answer tells you plainly.",
    txt("du-odds","Odds for every result","2.10, 3.40, 3.80",[["Home / Draw / Away","2.10, 3.40, 3.80"],["Two results only","2.05, 1.85"]])+num("du-stake","Total money to split (₦)",100),true);
- h+='<details class="card advtool" id="tool-roll" ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close · already filled for you\':\'Tap to open · already filled for you\'"><summary>'+cardHead("chart","violet","Rollover — what if every day won?","Tap to open · already filled for you")+'</summary><p class="dim">Simple idea: start with ₦100. Each day you stake everything you have on one slip. If it wins, the money grows. If any day loses, the run ends and you lose it all. Tap the buttons — the table below fills itself.</p>'+
+ h+='<details class="card advtool ovt-card" id="tool-roll" ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close · already filled for you\':\'Tap to open · already filled for you\'"><summary>'+cardHead("chart","violet","Rollover — what if every day won?","Tap to open · already filled for you")+'</summary><p class="dim">Simple idea: start with ₦100. Each day you stake everything you have on one slip. If it wins, the money grows. If any day loses, the run ends and you lose it all. Tap the buttons — the table below fills itself.</p>'+
   num("ro-start","Money you start with (₦)",100)+num("ro-days","How many days in a row?",7)+num("ro-odds","Odds you aim for each day",2)+
   '<div id="out-roll"></div></details>';
  h+='</details>';
@@ -4072,4 +4125,4 @@ function ovRefreshData(){ovUse("pull_refresh");
   if(savedSub&&typeof Notification!=="undefined"&&Notification.permission==="granted")fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:savedSub,prefs:alertPrefs()})}).then(function(r){return r.json()}).then(function(d){if(d.ok)lsSet("ov-push","on")}).catch(function(){});
  }catch(e){}
 })();
-</script><script src="/help-bot.js?v=20261226a" defer></script><script>window.OV_CF_BEACON_TOKEN="25d90d330b0f4e34a4da51745fae12c4";</script><script src="/growth.js?v=20261226a" defer></script></body></html>
+</script><script src="/help-bot.js?v=20261226e" defer></script><script>window.OV_CF_BEACON_TOKEN="25d90d330b0f4e34a4da51745fae12c4";</script><script src="/growth.js?v=20261226a" defer></script></body></html>

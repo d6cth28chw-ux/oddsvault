@@ -46,6 +46,12 @@ th{color:var(--dim);font-size:13px}
 .dim{color:var(--dim);font-size:13px;line-height:1.5}.err{color:var(--bad);font-weight:700}.ok{font-weight:800}
 a{color:var(--blue);font-weight:700}
 ul{margin:0;padding-left:20px}li{margin:7px 0;overflow-wrap:anywhere}
+.tabs{position:sticky;top:8px;z-index:5;display:flex;gap:7px;overflow-x:auto;padding:8px;background:#fff;border:1px solid var(--line);border-radius:16px;margin:14px 0 0;box-shadow:0 2px 8px rgba(10,15,31,.08);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;min-height:46px;padding:9px 14px;border-radius:11px;border:2px solid var(--line);background:#eef3fb;color:var(--ink);font-size:14px}
+.tabs button[aria-selected="true"]{background:var(--lime);border-color:var(--ink)}
+.metric.tap{cursor:pointer}
+.metric.tap:active{transform:translateY(1px);border-color:var(--blue)}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:430px){.grid{grid-template-columns:repeat(2,1fr)}header{padding:16px}header h1{font-size:21px}}
@@ -73,7 +79,14 @@ ul{margin:0;padding-left:20px}li{margin:7px 0;overflow-wrap:anywhere}
 </section>
 
 <div id="dashboard" hidden>
-<section class="card">
+<nav class="tabs" role="tablist" aria-label="Assistant admin sections">
+<button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+<button type="button" role="tab" data-tab="questions" aria-selected="false">Questions</button>
+<button type="button" role="tab" data-tab="unanswered" aria-selected="false">Unanswered</button>
+<button type="button" role="tab" data-tab="knowledge" aria-selected="false">Knowledge</button>
+<button type="button" role="tab" data-tab="technical" aria-selected="false">Technical</button>
+</nav>
+<section class="card" data-section="overview">
 <div class="row" style="justify-content:space-between">
 <div class="cardhead" style="margin:0"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
 <div><h2>Overview</h2><p>How the help chat is doing.</p></div></div>
@@ -87,29 +100,29 @@ ul{margin:0;padding-left:20px}li{margin:7px 0;overflow-wrap:anywhere}
 <p class="dim"><a href="/admin">← Back to admin room</a></p>
 </section>
 
-<section class="card">
+<section class="card" data-section="knowledge technical" hidden>
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
 <div><h2>What assistant knows</h2><p>Its guides, and when it last learned.</p></div></div>
 <div id="knowledge"></div>
-<details style="margin-top:16px"><summary style="font-weight:800;cursor:pointer;min-height:44px">Technical details</summary><div id="tech"></div><h3 style="margin-top:20px">Update history</h3><div id="sync-history"></div></details></section>
+<details id="techDetails" style="margin-top:16px"><summary style="font-weight:800;cursor:pointer;min-height:44px">Technical details</summary><div id="tech"></div><h3 style="margin-top:20px">Update history</h3><div id="sync-history"></div></details></section>
 
-<section class="card">
+<section class="card" data-section="questions" hidden>
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="#2340e8"/></svg></div>
 <div><h2>What people ask for</h2><p>Most common requests.</p></div></div>
 <div id="intents"></div></section>
 
-<section class="card">
+<section class="card" data-section="questions" hidden>
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg></div>
 <div><h2>Topics people ask about</h2><p>Subjects coming up in chat.</p></div></div>
 <div id="topics"></div></section>
 
-<section class="card">
+<section class="card" data-section="unanswered" hidden>
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.8.3-.9 1-.9 1.7"/><circle cx="12" cy="17" r=".6" fill="#2340e8"/></svg></div>
 <div><h2>Questions it couldn't answer</h2><p>Fix these in the Guide, then update.</p></div></div>
 <p class="dim">Redacted samples only: codes, links, emails and long numbers are removed before storage. The assistant never auto-trains from chat.</p>
 <div id="unanswered"></div></section>
 
-<section class="card">
+<section class="card" data-section="questions" hidden>
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
 <div><h2>Questions each day</h2><p>Per day, Nigeria time.</p></div></div>
 <div id="days"></div></section>
@@ -128,7 +141,7 @@ var ICONS={
  thumb:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.5 2.5L13 10h6l-1.2 7.5c-.2 1.4-1.4 2.5-2.8 2.5H7"/></svg>',
  docs:'<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'};
-function metric(value,label,icon){return '<div class="metric">'+(ICONS[icon]||"")+'<b>'+esc(value)+'</b><span>'+esc(label)+'</span></div>'}
+function metric(value,label,icon,tab){return '<div class="metric tap" role="button" tabindex="0" data-goto="'+tab+'" aria-label="'+esc(label)+' — tap to open">'+(ICONS[icon]||"")+'<b>'+esc(value)+'</b><span>'+esc(label)+'</span></div>'}
 function table(rows,heads){
  if(!rows.length)return '<p class="dim">Nothing recorded yet.</p>';
  return '<table><thead><tr>'+heads.map(function(h){return '<th>'+esc(h)+'</th>'}).join("")+'</tr></thead><tbody>'+
@@ -139,11 +152,11 @@ function render(d){
  var k=d.knowledge||{},b=d.blobSync||{},s=d.stats||{},f=s.feedback||{};
  var syncOk=!((b.errors||[]).length);
  $("metrics").innerHTML=[
-  metric(s.total||0,"questions asked","q"),metric(s.unanswered||0,"couldn't answer","un"),
-  metric(f.helpful||0,"helpful votes","thumb"),
-  metric((k.totalDocs||0)+" guides","what assistant knows","docs"),
-  metric("Smart search","how it finds answers","search"),
-  metric(syncOk?"OK":"Check","sync status","rate")
+  metric(s.total||0,"questions asked","q","questions"),metric(s.unanswered||0,"couldn't answer","un","unanswered"),
+  metric(f.helpful||0,"helpful votes","thumb","questions"),
+  metric((k.totalDocs||0)+" guides","what assistant knows","docs","knowledge"),
+  metric("Smart search","how it finds answers","search","technical"),
+  metric(syncOk?"OK":"Check","sync status","rate","knowledge")
  ].join("");
  function wat(iso){if(!iso)return "—";var d=new Date(iso);if(isNaN(d))return iso;
   return d.toLocaleString("en-GB",{timeZone:"Africa/Lagos",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true})+" WAT"}
@@ -178,6 +191,22 @@ function render(d){
  $("loginCard").hidden=true;
  $("dashboard").hidden=false;
 }
+function showTab(name){
+ document.querySelectorAll(".tabs button").forEach(function(b){
+  b.setAttribute("aria-selected",b.dataset.tab===name?"true":"false")});
+ document.querySelectorAll("[data-section]").forEach(function(sec){
+  sec.hidden=sec.dataset.section.split(" ").indexOf(name)<0});
+ var td=$("techDetails");if(td)td.open=(name==="technical");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".tabs button").forEach(function(b){
+ b.addEventListener("click",function(){showTab(b.dataset.tab)})});
+document.addEventListener("click",function(e){
+ var m=e.target.closest("[data-goto]");if(m)showTab(m.dataset.goto)});
+document.addEventListener("keydown",function(e){
+ if(e.key!=="Enter"&&e.key!==" ")return;
+ var m=e.target.closest&&e.target.closest("[data-goto]");
+ if(m){e.preventDefault();showTab(m.dataset.goto)}});
 function load(){
  $("load").disabled=true;setStatus("Loading…");
  return fetch("/api/daily?assistant=status",{cache:"no-store",credentials:"same-origin"})

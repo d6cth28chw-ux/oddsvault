@@ -79,6 +79,17 @@ details.slip[open]>summary .more{display:none}
 .bar-track{grid-column:1/-1;height:8px;background:#eef3fb;border-radius:99px;overflow:hidden}
 .bar-fill{height:100%;background:var(--blue);border-radius:99px}
 .bar-fill.lime{background:#8fc31a}.bar-fill.gold{background:var(--gold)}
+.subtabbar{position:sticky;top:78px;z-index:19;display:flex;gap:8px;overflow-x:auto;padding:8px;margin:14px 0 2px;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(10,15,31,.10);scrollbar-width:none}
+.subtabbar::-webkit-scrollbar{display:none}
+.subtab{flex:1 0 auto;min-height:52px;padding:9px 13px;border-radius:12px;border:2px solid var(--line);background:#eef3fb;color:var(--deep);font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px;justify-content:center}
+.subtab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.subtab[aria-selected="true"]{background:var(--blue);color:#fff;border-color:var(--gold);box-shadow:inset 0 -4px 0 var(--lime)}
+details.detail{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:10px 0;background:#fbfcff}
+details.detail>summary{cursor:pointer;list-style:none;min-height:52px;display:flex;align-items:center;gap:8px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:16px}
+details.detail>summary::-webkit-details-marker{display:none}
+details.detail>summary .chev{margin-left:auto;color:var(--blue);font-weight:800;font-size:13px;white-space:nowrap}
+details.detail[open]>summary .chev{display:none}
+details.detail h3{display:none}
 .cf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 @media(max-width:560px){.cf-grid{grid-template-columns:1fr}}
 @media(max-width:430px){.stats{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr}header{padding:16px}header h1{font-size:21px}.tab{font-size:13.5px;padding:9px 11px}}
@@ -87,7 +98,7 @@ details.slip[open]>summary .more{display:none}
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
 <p>Your private room — Track Record, visits and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261226w</span></div>
+<span class="chip">Owner only · build 20261226x</span></div>
 </header>
 
 <section class="card" id="setup" hidden>
@@ -162,19 +173,50 @@ details.slip[open]>summary .more{display:none}
 </div>
 
 <div class="panel" role="tabpanel" id="panel-visits" aria-labelledby="tab-visits" hidden>
+<nav class="subtabbar" role="tablist" aria-label="Visits and tools sections">
+<button class="subtab" role="tab" id="vtab-cloudflare" aria-selected="true" aria-controls="vpanel-cloudflare" data-vtab="cloudflare"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18.3 11 3.8 3.8 0 0 1 17.5 18z"/></svg>Cloudflare</button>
+<button class="subtab" role="tab" id="vtab-users" aria-selected="false" aria-controls="vpanel-users" data-vtab="users" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.4c1.6.7 2.5 2.2 2.5 4.6"/></svg>Users</button>
+<button class="subtab" role="tab" id="vtab-tools" aria-selected="false" aria-controls="vpanel-tools" data-vtab="tools" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/></svg>Tools</button>
+<button class="subtab" role="tab" id="vtab-sections" aria-selected="false" aria-controls="vpanel-sections" data-vtab="sections" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>Sections</button>
+<button class="subtab" role="tab" id="vtab-actions" aria-selected="false" aria-controls="vpanel-actions" data-vtab="actions" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>Actions</button>
+</nav>
+<p class="dim" style="margin:8px 4px 0">Tap Cloudflare, Users, Tools, Sections or Actions — then tap any number card or list to open its detail.</p>
+<div class="vpanel" role="tabpanel" id="vpanel-cloudflare" aria-labelledby="vtab-cloudflare">
 <div class="card">
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18.3 11 3.8 3.8 0 0 1 17.5 18z"/></svg></div>
 <div><h2>Cloudflare report</h2><p>People who visited — like your Cloudflare dashboard.</p></div></div>
 <div id="cfBody"><p class="dim">Loading Cloudflare…</p></div>
-</div>
+</div></div>
+<div class="vpanel" role="tabpanel" id="vpanel-users" aria-labelledby="vtab-users" hidden>
+<div class="card">
+<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg></div>
+<div><h2>Users</h2><p>How many people — approx, counted anonymously.</p></div></div>
+<div class="stats" id="userStats"></div>
+<div id="userList"></div>
+<p class="dim note"><strong>Users, counted anonymously.</strong> Each device gets a random ID stored on the device itself; the server keeps only a salted hash to count unique users — no names, IPs, cookies or identity, kept 90 days. So you see <strong>how many</strong> people use the site and tools, never <strong>who</strong> they are.</p>
+</div></div>
+<div class="vpanel" role="tabpanel" id="vpanel-tools" aria-labelledby="vtab-tools" hidden>
+<div class="card">
+<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/></svg></div>
+<div><h2>Tools</h2><p>Which tools people use. Tap a card for the list.</p></div></div>
+<div class="stats" id="toolStats"></div>
+<div id="toolList"></div>
+</div></div>
+<div class="vpanel" role="tabpanel" id="vpanel-sections" aria-labelledby="vtab-sections" hidden>
 <div class="card">
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></div>
-<div><h2>Visits &amp; tool use</h2><p>What people actually do on the site.</p></div></div>
-<div class="stats" id="usageStats"></div>
-<p class="dim note"><strong>Users, counted anonymously.</strong> Each device gets a random ID stored on the device itself; the server keeps only a salted hash to count unique users — no names, IPs, cookies or identity, kept 90 days. So you see <strong>how many</strong> people use the site and tools, never <strong>who</strong> they are. Cloudflare report is in the card above.</p>
-<div id="usageList"></div>
+<div><h2>Sections</h2><p>Which parts of the site people open.</p></div></div>
+<div class="stats" id="sectionStats"></div>
+<div id="sectionList"></div>
+</div></div>
+<div class="vpanel" role="tabpanel" id="vpanel-actions" aria-labelledby="vtab-actions" hidden>
+<div class="card">
+<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></div>
+<div><h2>Actions</h2><p>Everything people do today, counted.</p></div></div>
+<div class="stats" id="actionStats"></div>
+<div id="actionList"></div>
 <p class="dim" id="usageNote">Loading usage counts…</p>
-</div>
+</div></div>
 </div>
 
 <div class="panel" role="tabpanel" id="panel-assistant" aria-labelledby="tab-assistant" hidden>
@@ -228,9 +270,45 @@ var ICONS={
  page:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>'};
 function stat(b,l,icon,cls){return '<div class="stat '+(cls||"")+'">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span></div>'}
 function statTap(b,l,icon,cls,filter){return '<button type="button" class="stat '+(cls||"")+'" data-filter="'+esc(filter)+'" aria-label="Show '+esc(l)+' slips">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span><span class="tap">tap to view</span></button>'}
+function statVisit(b,l,icon,cls,target,detail){return '<button type="button" class="stat '+(cls||"")+'" data-vgoto="'+esc(target)+'"'+(detail?' data-vdetail="'+esc(detail)+'"':"")+' aria-label="Show '+esc(l)+' detail">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span><span class="tap">tap to view</span></button>'}
+var VTABS=["cloudflare","users","tools","sections","actions"];
+function showVisit(name,focus,detail){
+ if(VTABS.indexOf(name)<0)name="cloudflare";
+ VTABS.forEach(function(t){
+  var tab=document.getElementById("vtab-"+t),panel=document.getElementById("vpanel-"+t);
+  var on=t===name;
+  tab.setAttribute("aria-selected",on?"true":"false");
+  tab.tabIndex=on?0:-1;
+  panel.hidden=!on;
+  if(on&&focus)tab.focus();
+ });
+ try{history.replaceState(null,"","#visits/"+name)}catch(e){}
+ if(detail){var d=document.getElementById(detail);if(d){d.open=true;
+  setTimeout(function(){d.scrollIntoView({behavior:"smooth",block:"start"})},60);return}}
+ var bar=document.querySelector(".subtabbar");
+ if(bar)setTimeout(function(){bar.scrollIntoView({behavior:"smooth",block:"start"})},60);
+}
+function bindVisitCards(root){
+ (root||document).querySelectorAll("[data-vgoto]").forEach(function(card){
+  if(card.dataset.bound)return;card.dataset.bound="1";
+  card.addEventListener("click",function(){
+   showVisit(card.getAttribute("data-vgoto"),false,card.getAttribute("data-vdetail"))});
+ });
+}
+document.querySelectorAll(".subtab").forEach(function(tab){
+ tab.addEventListener("click",function(){showVisit(tab.getAttribute("data-vtab"))});
+ tab.addEventListener("keydown",function(e){
+  var i=VTABS.indexOf(tab.getAttribute("data-vtab")),n=null;
+  if(e.key==="ArrowRight")n=VTABS[(i+1)%VTABS.length];
+  if(e.key==="ArrowLeft")n=VTABS[(i+VTABS.length-1)%VTABS.length];
+  if(n){e.preventDefault();showVisit(n,true)}
+ });
+});
 var TABS=["outcomes","yesterday","today","visits","assistant"];
 var slipFilter="all",ySlips=[],tSlips=[],yDate="",tDate="";
 function showTab(name,focus){
+ var sub=null;
+ if(name&&name.indexOf("visits/")===0){sub=name.split("/")[1];name="visits"}
  if(TABS.indexOf(name)<0)name="outcomes";
  TABS.forEach(function(t){
   var tab=document.getElementById("tab-"+t),panel=document.getElementById("panel-"+t);
@@ -240,8 +318,9 @@ function showTab(name,focus){
   panel.hidden=!on;
   if(on&&focus)tab.focus();
  });
- try{history.replaceState(null,"","#"+name)}catch(e){}
+ try{history.replaceState(null,"","#"+name+(sub?"/"+sub:""))}catch(e){}
  window.scrollTo({top:0,behavior:"smooth"});
+ if(name==="visits"&&sub)showVisit(sub);
 }
 document.querySelectorAll(".tab").forEach(function(tab){
  tab.addEventListener("click",function(){showTab(tab.getAttribute("data-tab"))});
@@ -346,14 +425,19 @@ var TOOL_GROUPS=[
 function prettyEvent(k){
  return k.replace(/^view_/,"").replace(/_/g," ").replace(/\b\w/g,function(c){return c.toUpperCase()})}
 
-function cfBars(title,rows,fmt,cls){
- if(!rows||!rows.length)return "<h3>"+esc(title)+"</h3><p class=\"dim\">No data yet.</p>";
- var max=Math.max.apply(null,rows.map(function(r){return r.pageViews}).concat([1]));
- return "<h3>"+esc(title)+"</h3>"+rows.map(function(r){
+function cfBars(title,rows,fmt,cls,id){
+ var body;
+ if(!rows||!rows.length)body='<p class="dim">No data yet.</p>';
+ else{var max=Math.max.apply(null,rows.map(function(r){return r.pageViews}).concat([1]));
+ body=rows.map(function(r){
   var name=fmt?fmt(r.name):(r.name||"—");
   return '<div class="bar-row"><span class="nm">'+esc(name)+'</span><span class="vl">'+r.pageViews+' views'
    +(r.visits?' · '+r.visits+' visits':'')+'</span><span class="bar-track"><span class="bar-fill '+(cls||"")
-   +'" style="display:block;width:'+Math.max(3,Math.round(r.pageViews/max*100))+'%"></span></span></div>'}).join("");
+   +'" style="display:block;width:'+Math.max(3,Math.round(r.pageViews/max*100))+'%"></span></span></div>'}).join("");}
+ return '<details class="detail" id="'+esc(id||"")+'"><summary>'+esc(title)+'<span class="chev">tap to open</span></summary>'+body+'</details>';
+}
+function detailList(title,id,body){
+ return '<details class="detail" id="'+esc(id)+'"><summary>'+esc(title)+'<span class="chev">tap to open</span></summary>'+body+'</details>';
 }
 function renderCloudflare(cf,uq){
  var el=document.getElementById("cfBody");
@@ -365,22 +449,23 @@ function renderCloudflare(cf,uq){
  var t=cf.today||{},w=cf.last7||{};
  var per=t.visits?(t.pageViews/t.visits).toFixed(1):"—";
  el.innerHTML='<div class="stats">'
-  +stat(t.visits,"visits today","people","good")+stat(t.pageViews,"page views today","page")
-  +stat(per,"pages per visit today","hit")
-  +stat(w.visits,"visits last 7 days","people")+stat(w.pageViews,"page views last 7 days","page")
-  +stat(uq&&uq.today!=null?uq.today:"—","unique users today (approx)","views")
+  +statVisit(t.visits,"visits today","people","good","cloudflare","cf-daily")+statVisit(t.pageViews,"page views today","page","","cloudflare","cf-pages")
+  +statVisit(per,"pages per visit today","hit","","cloudflare","cf-daily")
+  +statVisit(w.visits,"visits last 7 days","people","","cloudflare","cf-daily")+statVisit(w.pageViews,"page views last 7 days","page","","cloudflare","cf-daily")
+  +statVisit(uq&&uq.today!=null?uq.today:"—","unique users today (approx)","views","","users","users-days")
   +'</div>'
   +'<p class="dim">Visits = times people came. Page views = pages opened. Unique users = approx people (anonymous count below).</p>'
-  +cfBars("Last 7 days",cf.daily,function(d){return d},"lime")
+  +cfBars("Last 7 days",cf.daily,function(d){return d},"lime","cf-daily")
   +'<div class="cf-grid"><div>'
-  +cfBars("Countries",cf.countries,function(c){return c||"Unknown"})
-  +cfBars("Devices",cf.devices,function(d){return d||"Unknown"},"gold")
+  +cfBars("Countries",cf.countries,function(c){return c||"Unknown"},"","cf-countries")
+  +cfBars("Devices",cf.devices,function(d){return d||"Unknown"},"gold","cf-devices")
   +'</div><div>'
-  +cfBars("Where they came from",cf.referrers,function(r){return r||"Direct (typed / app)"},"lime")
-  +cfBars("Top pages",cf.pages,function(pg){return pg||"/"})
+  +cfBars("Where they came from",cf.referrers,function(r){return r||"Direct (typed / app)"},"lime","cf-referrers")
+  +cfBars("Top pages",cf.pages,function(pg){return pg||"/"},"","cf-pages")
   +'</div></div>'
-  +cfBars("Browsers",cf.browsers,function(b){return b||"Unknown"},"gold")
+  +cfBars("Browsers",cf.browsers,function(b){return b||"Unknown"},"gold","cf-browsers")
   +'<p class="dim">Checked '+esc(cf.checkedAt||"")+' · Cloudflare Web Analytics, bots excluded · refreshed hourly by Muse.</p>';
+ bindVisitCards(el);
 }
 function loadUsage(){
  fetch("/api/daily?usage=1",{cache:"no-store",credentials:"same-origin"})
@@ -391,13 +476,24 @@ function loadUsage(){
   Object.keys(today).forEach(function(k){total+=today[k];
    if(k.indexOf("view_")===0)views+=today[k];else tools+=today[k]});
   var uq=d.uniques||{};
-  document.getElementById("usageStats").innerHTML=
-   stat(uq.today==null?"—":uq.today,"unique users today (approx)","views")
-   +stat(uq.last7==null?"—":uq.last7,"unique users last 7 days (approx)","views")
-   +stat(uq.returningToday==null?"—":uq.returningToday,"returning users today (approx)","hit")
-   +stat(total,"total actions today","actions")+stat(views,"section views today","views")
-   +stat(tools,"tool uses today","settled")+stat(today.x_click||0,"X clicks today","x")
-   +stat(today.copy_code||0,"codes copied today","slips")+stat(today.help_ask||0,"assistant questions today","hit");
+  document.getElementById("userStats").innerHTML=
+   statVisit(uq.today==null?"—":uq.today,"unique users today (approx)","views","","users","users-days")
+   +statVisit(uq.last7==null?"—":uq.last7,"unique users last 7 days (approx)","views","","users","users-days")
+   +statVisit(uq.returningToday==null?"—":uq.returningToday,"returning users today (approx)","hit","","users","users-days");
+  document.getElementById("toolStats").innerHTML=
+   statVisit(tools,"tool uses today","settled","","tools","tools-today")
+   +statVisit(today.copy_code||0,"codes copied today","slips","","tools","tools-today")
+   +statVisit(today.help_ask||0,"assistant questions today","hit","","actions","actions-today");
+  document.getElementById("sectionStats").innerHTML=
+   statVisit(views,"section views today","views","","sections","sections-today")
+   +statVisit(total,"total actions today","actions","","actions","actions-today");
+  document.getElementById("actionStats").innerHTML=
+   statVisit(total,"total actions today","actions","","actions","actions-today")
+   +statVisit(views,"section views today","views","","sections","sections-today")
+   +statVisit(tools,"tool uses today","settled","","tools","tools-today")
+   +statVisit(today.x_click||0,"X clicks today","x","","actions","actions-today")
+   +statVisit(today.copy_code||0,"codes copied today","slips","","tools","tools-today")
+   +statVisit(today.help_ask||0,"assistant questions today","hit","","actions","actions-today");
   var sections=Object.keys(today).filter(function(k){return k.indexOf("view_")===0})
    .sort(function(a,b){return today[b]-today[a]})
    .map(function(k){return '<div class="leg"><div>'+esc(prettyEvent(k))+'</div><div class="score">'+today[k]+' views</div></div>'}).join("");
@@ -414,13 +510,17 @@ function loadUsage(){
     if(k.indexOf("view_")===0)v+=d.days[day][k]});
    var du=(uq.byDay||{})[day];
    return '<div class="leg"><div>'+esc(day)+'</div><div class="score">'+t+' actions · '+v+' views'+(du!=null?' · '+du+' users':'')+'</div></div>'}).join("");
-  document.getElementById("usageList").innerHTML=
-   "<h3>Tools used today</h3>"+(toolRows||'<p class="dim">No tool use recorded yet today.</p>')
-   +"<h3>Sections viewed today</h3>"+(sections||'<p class="dim">No section views recorded yet today.</p>')
-   +"<h3>Today by action</h3>"+(rows||'<p class="dim">No actions recorded yet today.</p>')
-   +"<h3>Last 7 days</h3>"+days
-   +'<p class="dim">Unique users are approximate: a random ID stored on each visitor\'s own device, sent only as a salted hash count — no names, IPs, cookies or identity. Clearing browser storage or switching device counts as a new user. Counts start from when this was switched on.</p>'
-   +"";
+  document.getElementById("userList").innerHTML=
+   detailList("Users — last 7 days","users-days",days
+   +'<p class="dim">Unique users are approximate: a random ID stored on each visitor\'s own device, sent only as a salted hash count — no names, IPs, cookies or identity. Clearing browser storage or switching device counts as a new user. Counts start from when this was switched on.</p>');
+  document.getElementById("toolList").innerHTML=
+   detailList("Tools used today","tools-today",toolRows||'<p class="dim">No tool use recorded yet today.</p>');
+  document.getElementById("sectionList").innerHTML=
+   detailList("Sections viewed today","sections-today",sections||'<p class="dim">No section views recorded yet today.</p>');
+  document.getElementById("actionList").innerHTML=
+   detailList("Today by action","actions-today",rows||'<p class="dim">No actions recorded yet today.</p>')
+   +detailList("Last 7 days","actions-days",days);
+  bindVisitCards(document.getElementById("panel-visits"));
   document.getElementById("usageNote").textContent=d.note||"";renderCloudflare(d.cloudflare,uq);
  }).catch(function(e){document.getElementById("usageNote").textContent="Usage counts unavailable: "+e.message});
  fetch("/api/daily?assistant=status",{cache:"no-store",credentials:"same-origin"})

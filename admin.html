@@ -91,14 +91,36 @@ details.detail>summary .chev{margin-left:auto;color:var(--blue);font-weight:800;
 details.detail[open]>summary .chev{display:none}
 details.detail h3{display:none}
 .cf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+
+.agent{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;padding:6px 14px;margin:10px 0;background:#fbfcff}
+.agent.st-working,.agent.st-running,.agent.st-active{border-left-color:#57a81c}
+.agent.st-idle,.agent.st-waiting,.agent.st-sleeping{border-left-color:var(--gold)}
+.agent.st-blocked,.agent.st-failed,.agent.st-error,.agent.st-stuck{border-left-color:#d64545}
+.agent>summary{cursor:pointer;list-style:none;min-height:56px;display:flex;gap:10px;align-items:center;padding:6px 0}
+.agent>summary::-webkit-details-marker{display:none}
+.agent .who{flex:1;min-width:0}
+.agent .who strong{display:block;font-size:16.5px;overflow-wrap:anywhere}
+.agent .who .dim{display:block}
+.agent>summary .chev{color:var(--blue);font-weight:800;font-size:13px;white-space:nowrap}
+.agent[open]>summary .chev{display:none}
+.agent h3{font-size:15px;margin:14px 0 4px}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:800;font-size:12.5px;text-transform:capitalize;white-space:nowrap;background:#e8e8e8;color:var(--ink)}
+.pill.working,.pill.running,.pill.active,.pill.done,.pill.completed{background:#dcf5c8}
+.pill.idle,.pill.waiting,.pill.sleeping{background:#fff3cf}
+.pill.blocked,.pill.failed,.pill.error,.pill.stuck{background:#ffe1e1;color:var(--bad)}
+.mlist{margin:6px 0 12px;padding-left:22px;line-height:1.55;font-size:14.5px}
+.mlist li{margin:5px 0;overflow-wrap:anywhere}
+.loglines{background:var(--ink);color:#e8f5d0;border-radius:12px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px}
+.stat.smallval b{font-size:16px;line-height:1.35;padding:5px 2px}
+button.stat[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:inset 0 -4px 0 var(--lime)}
 @media(max-width:560px){.cf-grid{grid-template-columns:1fr}}
 @media(max-width:430px){.stats{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr}header{padding:16px}header h1{font-size:21px}.tab{font-size:13.5px;padding:9px 11px}}
 </style></head><body><div class="wrap">
 <header>
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
-<p>Your private room — Track Record, visits and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261226z</span></div>
+<p>Your private room — Track Record, visits, Manager and tool use. Only you see this.</p>
+<span class="chip">Owner only · build 20261227a</span></div>
 </header>
 
 <section class="card" id="setup" hidden>
@@ -142,6 +164,7 @@ details.detail h3{display:none}
 <button class="tab" role="tab" id="tab-yesterday" aria-selected="false" aria-controls="panel-yesterday" data-tab="yesterday" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Yesterday</button>
 <button class="tab" role="tab" id="tab-today" aria-selected="false" aria-controls="panel-today" data-tab="today" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
 <button class="tab" role="tab" id="tab-visits" aria-selected="false" aria-controls="panel-visits" data-tab="visits" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>Visits &amp; tools</button>
+<button class="tab" role="tab" id="tab-manager" aria-selected="false" aria-controls="panel-manager" data-tab="manager" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/></svg>Manager</button>
 <button class="tab" role="tab" id="tab-assistant" aria-selected="false" aria-controls="panel-assistant" data-tab="assistant" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/></svg>Assistant</button>
 </nav>
 <p class="dim" style="margin:8px 4px 0">Tap a section above — no scrolling to find things. Tap any number card to see those slips.</p>
@@ -219,6 +242,18 @@ details.detail h3{display:none}
 </div></div>
 </div>
 
+<div class="panel" role="tabpanel" id="panel-manager" aria-labelledby="tab-manager" hidden>
+<div class="card">
+<div class="row" style="justify-content:space-between">
+<div class="cardhead" style="margin:0"><div class="disc small"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/></svg></div>
+<div><h2>Manager</h2><p>Every agent and the work it has done today. Tap an agent to open it.</p></div></div>
+<button class="ghost" id="managerRefresh" type="button">Refresh</button></div>
+<div class="stats" id="managerStats"></div>
+<p class="dim" id="managerNote">Manager snapshot loads after login.</p>
+<div id="managerList"><p class="dim note"><strong>No Manager snapshot yet.</strong> When the Manager posts its first update, each agent appears here with its work done today, failures and log lines. Nothing is guessed.</p></div>
+</div>
+</div>
+
 <div class="panel" role="tabpanel" id="panel-assistant" aria-labelledby="tab-assistant" hidden>
 <a class="card linkcard" href="/admin-assistant">
 <div class="disc small"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1" fill="#fff"/><circle cx="15" cy="13" r="1" fill="#fff"/></svg></div>
@@ -267,7 +302,12 @@ var ICONS={
  views:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>',
  x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>',
  people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.4c1.6.7 2.5 2.2 2.5 4.6"/></svg>',
- page:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>'};
+ page:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+ manager:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/></svg>',
+ activity:'<svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>',
+ moon:'<svg viewBox="0 0 24 24"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>',
+ alert:'<svg viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17.2v.3"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>'};
 function stat(b,l,icon,cls){return '<div class="stat '+(cls||"")+'">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span></div>'}
 function statTap(b,l,icon,cls,filter){return '<button type="button" class="stat '+(cls||"")+'" data-filter="'+esc(filter)+'" aria-label="Show '+esc(l)+' slips">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span><span class="tap">tap to view</span></button>'}
 function statVisit(b,l,icon,cls,target,detail){return '<button type="button" class="stat '+(cls||"")+'" data-vgoto="'+esc(target)+'"'+(detail?' data-vdetail="'+esc(detail)+'"':"")+' aria-label="Show '+esc(l)+' detail">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span><span class="tap">tap to view</span></button>'}
@@ -304,7 +344,7 @@ document.querySelectorAll(".subtab").forEach(function(tab){
   if(n){e.preventDefault();showVisit(n,true)}
  });
 });
-var TABS=["outcomes","yesterday","today","visits","assistant"];
+var TABS=["outcomes","yesterday","today","visits","manager","assistant"];
 var slipFilter="all",ySlips=[],tSlips=[],yDate="",tDate="";
 function showTab(name,focus){
  var sub=null;
@@ -356,6 +396,133 @@ function renderSlips(){
   ||'<p class="dim">No '+esc(slipFilter)+' slips today.</p>';
 }
 function setFilter(f){slipFilter=f;renderFilters();renderSlips()}
+
+var managerAgents=[],managerFilter="all";
+function mStr(v){return v==null?"":String(v)}
+function mStatus(a){return mStr(a.status||a.state||"unknown").toLowerCase()}
+function mName(a,i){return mStr(a.name||a.id||a.role||("Agent "+(i+1)))}
+function mWork(a){var w=a.workDoneToday||a.work_done_today||a.workDone||a.doneToday||a.work||[];return Array.isArray(w)?w:[]}
+function mFailRaw(a){return a.failuresToday!=null?a.failuresToday:(a.failures!=null?a.failures:a.failureCount)}
+function mFailCount(a){var f=mFailRaw(a);return Array.isArray(f)?f.length:(+f||0)}
+function mLogs(a){var l=a.logLines||a.logs||a.log||[];return Array.isArray(l)?l:[]}
+function fmtMgrTime(v){
+ if(!v)return "Not recorded";
+ var d=new Date(v);if(isNaN(d.getTime()))return String(v);
+ try{return d.toLocaleString("en-GB",{timeZone:"Africa/Lagos",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" WAT"}
+ catch(e){return d.toLocaleString()}}
+function mItemText(x){
+ if(x==null)return "";
+ if(typeof x!=="object")return String(x);
+ return mStr(x.text||x.title||x.name||x.detail||x.message||x.summary||"")}
+function mItemMeta(x){
+ if(!x||typeof x!=="object")return "";
+ var bits=[];
+ if(x.at||x.time)bits.push(fmtMgrTime(x.at||x.time));
+ if(x.status)bits.push(mStr(x.status));
+ return bits.join(" \u00b7 ")}
+function mListHtml(items,empty){
+ var rows=(items||[]).slice(0,50).map(function(x){
+  var t=mItemText(x),meta=mItemMeta(x);
+  if(!t&&!meta)return "";
+  return "<li>"+esc(t)+(meta?' <span class="dim">('+esc(meta)+")</span>":"")+"</li>"}).join("");
+ return rows?'<ul class="mlist">'+rows+"</ul>":'<p class="dim">'+esc(empty)+"</p>"}
+function agentHtml(a,i){
+ var st=mStatus(a),stCls=st.replace(/[^a-z-]/g,"")||"unknown";
+ var fails=mFailRaw(a),failBody;
+ if(Array.isArray(fails)&&fails.length)failBody=mListHtml(fails,"");
+ else if(mFailCount(a)>0)failBody='<p class="dim">'+mFailCount(a)+" failure(s) today — no detail recorded.</p>";
+ else failBody='<p class="dim">No failures recorded today.</p>';
+ var logs=mLogs(a).slice(-50).map(function(x){
+  var t=mItemText(x),meta=mItemMeta(x);
+  return (meta?meta+" — ":"")+t}).filter(Boolean);
+ var doing=a.currentTask||a.doing||a.task;
+ return '<details class="agent st-'+esc(stCls)+'"><summary>'
+  +'<span class="disc small">'+ICONS.manager+"</span>"
+  +'<span class="who"><strong>'+esc(mName(a,i))+"</strong>"
+  +'<span class="dim">Handles: '+esc(a.section||a.role||"Not recorded")+"</span>"
+  +'</span><span class="pill '+esc(stCls)+'">'+esc(st)+'</span>'
+  +'<span class="chev">tap to open</span></summary>'
+  +'<div class="leg"><div>Handles</div><div class="score">'+esc(a.section||a.role||"Not recorded")+"</div></div>"
+  +(a.duties?'<div class="leg"><div>Duties</div><div class="score">'+esc(a.duties)+"</div></div>":"")
+  +'<div class="leg"><div>Status</div><div class="score"><span class="pill '+esc(stCls)+'">'+esc(st)+"</span></div></div>"
+  +(doing?'<div class="leg"><div>Doing now</div><div class="score">'+esc(mItemText(doing))+"</div></div>":"")
+  +'<div class="leg"><div>Last run</div><div class="score">'+esc(fmtMgrTime(a.lastRun||a.last_run||a.lastRunAt))+"</div></div>"
+  +'<div class="leg"><div>Next run</div><div class="score">'+esc(fmtMgrTime(a.nextRun||a.next_run||a.nextRunAt))+"</div></div>"
+  +(a.note?'<p class="dim note">'+esc(a.note)+"</p>":"")
+  +"<h3>Work done today</h3>"+mListHtml(mWork(a),"Nothing recorded yet today.")
+  +"<h3>Failures today ("+mFailCount(a)+")</h3>"+failBody
+  +"<h3>Log lines</h3>"+(logs.length?'<div class="loglines">'+esc(logs.join("\n"))+"</div>"
+    :'<p class="dim">No log lines in the latest snapshot.</p>')
+  +"</details>"}
+function mStat(value,label,icon,cls,filter,small){
+ return '<button type="button" class="stat '+(cls||"")+(small?" smallval":"")+'" data-mfilter="'+esc(filter)
+  +'" aria-pressed="'+(managerFilter===filter)+'" aria-label="Show '+esc(label)+'">'
+  +(ICONS[icon]||"")+"<b>"+esc(value)+"</b><span>"+esc(label)
+  +'</span><span class="tap">tap to view</span></button>'}
+function renderManagerList(){
+ var el=document.getElementById("managerList");
+ var rows=managerAgents.map(function(a,i){return [a,i]}).filter(function(pair){
+  var st=mStatus(pair[0]);
+  if(managerFilter==="all")return true;
+  if(managerFilter==="failures")return mFailCount(pair[0])>0;
+  if(managerFilter==="working")return ["working","running","active","busy"].indexOf(st)>=0;
+  if(managerFilter==="idle")return ["idle","waiting","sleeping","done","completed"].indexOf(st)>=0;
+  if(managerFilter==="blocked")return ["blocked","failed","error","stuck"].indexOf(st)>=0;
+  return true});
+ el.innerHTML=rows.map(function(pair){return agentHtml(pair[0],pair[1])}).join("")
+  ||'<p class="dim note">No agents match this filter in the latest snapshot.</p>';
+ document.querySelectorAll("#managerStats [data-mfilter]").forEach(function(card){
+  card.setAttribute("aria-pressed",card.getAttribute("data-mfilter")===managerFilter?"true":"false")});
+}
+function renderManager(snap){
+ managerAgents=Array.isArray(snap.agents)?snap.agents:[];
+ var working=0,idle=0,blocked=0,failures=0;
+ managerAgents.forEach(function(a){
+  var st=mStatus(a);
+  if(["working","running","active","busy"].indexOf(st)>=0)working++;
+  else if(["blocked","failed","error","stuck"].indexOf(st)>=0)blocked++;
+  else if(["idle","waiting","sleeping","done","completed"].indexOf(st)>=0)idle++;
+  failures+=mFailCount(a)});
+ var updated=snap.updatedAt||snap.generatedAt||snap.checkedAt||"";
+ document.getElementById("managerStats").innerHTML=
+  mStat(managerAgents.length,"agents","manager","","all")
+  +mStat(working,"working","activity","good","working")
+  +mStat(idle,"idle","moon","","idle")
+  +mStat(blocked,"blocked","alert",blocked?"bad":"","blocked")
+  +mStat(failures,"failures today","alert",failures?"bad":"good","failures")
+  +mStat(updated?fmtMgrTime(updated):"Not recorded","last update","clock","","refresh",true);
+ document.querySelectorAll("#managerStats [data-mfilter]").forEach(function(card){
+  card.addEventListener("click",function(){
+   var f=card.getAttribute("data-mfilter");
+   if(f==="refresh"){loadManager();return}
+   managerFilter=(managerFilter===f&&f!=="all")?"all":f;
+   renderManagerList()})});
+ document.getElementById("managerNote").textContent=
+  "Snapshot updated "+fmtMgrTime(updated)+". Tap a number card to filter, tap an agent to see its work done today, failures and log lines."
+  +(snap.note?" "+snap.note:"");
+ renderManagerList();
+}
+function loadManager(){
+ var note=document.getElementById("managerNote");
+ note.textContent="Loading Manager snapshot\u2026";
+ return fetch("/api/daily?admin=manager",{cache:"no-store",credentials:"same-origin"})
+ .then(function(r){if(r.status===401)throw new Error("Not logged in — log in again to see the Manager.");
+   if(!r.ok)throw new Error("Manager check failed (HTTP "+r.status+").");return r.json()})
+ .then(function(d){
+  if(!d.found||!d.snapshot){
+   managerAgents=[];managerFilter="all";
+   document.getElementById("managerStats").innerHTML="";
+   note.textContent="No Manager snapshot yet.";
+   document.getElementById("managerList").innerHTML=
+    '<p class="dim note"><strong>No Manager snapshot yet.</strong> '
+    +esc(d.note||"The Manager has not posted agent activity — nothing is guessed here.")+"</p>";
+   return}
+  renderManager(d.snapshot)})
+ .catch(function(e){
+  note.textContent="Manager snapshot unavailable.";
+  document.getElementById("managerList").innerHTML='<p class="err">'+esc(e.message)+"</p>"});
+}
+document.getElementById("managerRefresh").addEventListener("click",function(){loadManager()});
 function loadDash(){
  var err=document.getElementById("err");err.textContent="";
  return fetch("/api/daily?admin=record",{cache:"no-store",credentials:"same-origin"})
@@ -385,6 +552,7 @@ function loadDash(){
   renderFilters();renderSlips();
   showTab((location.hash||"").replace("#",""));
   loadUsage();
+  loadManager();
  })}
 function postAuth(path,body,errEl){
  return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},

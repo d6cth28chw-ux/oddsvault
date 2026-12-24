@@ -3,6 +3,8 @@
 // POST /api/daily            -> header x-ov-admin: $DATA_ADMIN_SECRET (or PUSH_ADMIN_SECRET)
 //   body {version,pool,ladder,ladderDate,yesterday,yesterdayDate,slips?}
 // POST /api/daily {rollback:true} -> swap current with previous version
+// GET  /api/daily?admin=manager -> Manager v2 agent snapshot (admin session/secret)
+// POST /api/daily?admin=manager-snapshot -> secret header only, agents[] max 64KB
 // Code/design still ship via GitHub + owner approval. This endpoint can only
 // replace validated data arrays; it cannot inject code (strings are stripped
 // of <>, sizes capped, schema checked, privacy scan, version must increase).
@@ -693,6 +695,57 @@ async function cloudflareSnapshotHandler(req, res) {
   return send(res, 200, { ok: true, checkedAt: snap.checkedAt,
     today: snap.today, last7: snap.last7 });
 }
+
+// Manager v2 snapshot (owner 2026-12-24): the new Manager posts a clean
+// snapshot of every agent (role/status/last+next run/work done today/
+// failures/log lines) to the private Blob; the admin Manager tab reads
+// it back. Snapshot write is secret-header only (internal routine, like
+// cloudflare-snapshot); read needs an admin session or the secret.
+// No snapshot yet = honest found:false, never invented agent activity.
+const MANAGER_SNAPSHOT_PATH = "oddsvault-manager-snapshot.json";
+async function managerHandler(req, res, mode) {
+  res.setHeader("Cache-Control", "no-store");
+  if (mode === "manager") {
+    if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
+    if (rateLimited("admin-manager:" + clientKey(req), 30))
+      return send(res, 429, { ok: false, error: "Too many requests" });
+    if (!(await adminAuthed(req)))
+      return send(res, 401, { ok: false, error: "Unauthorized" });
+    const snap = await blobGet(MANAGER_SNAPSHOT_PATH).catch(() => null);
+    if (!snap || !Array.isArray(snap.agents))
+      return send(res, 200, { ok: true, found: false,
+        note: "No Manager snapshot yet. The Manager has not posted agent activity — nothing is guessed here." });
+    return send(res, 200, { ok: true, found: true, snapshot: snap });
+  }
+  if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
+  if (!secretHeaderOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+  const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
+  if (tooLarge || Buffer.byteLength(raw || "") > 65536) return send(res, 413, { ok: false, error: "Too large (max 64KB)" });
+  let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  if (!j || typeof j !== "object" || Array.isArray(j) || !Array.isArray(j.agents) || j.agents.length > 50)
+    return send(res, 400, { ok: false, error: "Snapshot needs agents[] (max 50)" });
+  for (const a of j.agents) {
+    if (!a || typeof a !== "object" || Array.isArray(a)
+        || !(typeof a.name === "string" && a.name.trim())
+        && !(typeof a.id === "string" && a.id.trim())
+        && !(typeof a.role === "string" && a.role.trim()))
+      return send(res, 400, { ok: false, error: "Each agent needs a name, id or role" });
+    if (a.status !== undefined && typeof a.status !== "string")
+      return send(res, 400, { ok: false, error: "Agent status must be a string" });
+    for (const k of ["workDoneToday", "workDone", "failures", "logLines", "logs"])
+      if (a[k] !== undefined && !Array.isArray(a[k]) && typeof a[k] !== "number")
+        return send(res, 400, { ok: false, error: "Agent " + k + " must be a list" });
+  }
+  const snap = clean(j, 0);
+  if (!snap || !Array.isArray(snap.agents))
+    return send(res, 400, { ok: false, error: "Snapshot failed sanitisation" });
+  snap.source = "manager-snapshot";
+  snap.updatedAt = typeof snap.updatedAt === "string" ? snap.updatedAt
+    : (typeof snap.generatedAt === "string" ? snap.generatedAt : new Date().toISOString());
+  await blobPut(MANAGER_SNAPSHOT_PATH, snap);
+  return send(res, 200, { ok: true, agents: snap.agents.length, updatedAt: snap.updatedAt });
+}
 async function adminRecordHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return send(res, 405, { ok: false, error: "GET" });
@@ -706,7 +759,7 @@ async function adminRecordHandler(req, res) {
 }
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "cloudflare-snapshot") return cloudflareSnapshotHandler(req, res); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "cloudflare-snapshot") return cloudflareSnapshotHandler(req, res); if (adm === "manager" || adm === "manager-snapshot") return managerHandler(req, res, adm); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {

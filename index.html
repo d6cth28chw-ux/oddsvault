@@ -1096,6 +1096,30 @@ html[data-theme="dark"] #themebtn svg{color:#8fbcff}
 .nav button svg{stroke:currentColor}
 .nav button svg *{stroke:currentColor}
 header .circle svg{stroke:currentColor}
+
+/* Ladder harmony + footer spice 2026-12-24 (owner): ladder in default
+   blue/lime family, soft tints only, no shouty lime/ink fills; footer
+   deep-blue panel matching header, lime X bar. Contrast: ink on tints
+   16.4-17.3:1, white on #162a9e 11.3:1, #dbe4ff on #162a9e 8.9:1,
+   ink on lime 15.28:1. */
+.ladderchip{background:var(--surface)!important;border:1.5px solid var(--border)!important;color:var(--text)!important;box-shadow:inset 0 4px 0 #7d95f2}
+.ladderchip span{color:var(--dim)!important}
+.ladderchip:nth-child(1),.ladderchip:nth-child(2){background:color-mix(in srgb,#c8f73c 16%,var(--surface))!important;border-color:color-mix(in srgb,#c8f73c 55%,var(--border))!important;box-shadow:inset 0 4px 0 #9ecb1e}
+.ladderchip:nth-child(3),.ladderchip:nth-child(4),.ladderchip:nth-child(5){background:color-mix(in srgb,#2340e8 7%,var(--surface))!important;border-color:color-mix(in srgb,#2340e8 35%,var(--border))!important;box-shadow:inset 0 4px 0 #2340e8}
+.ladderchip:nth-child(n+6){background:color-mix(in srgb,#162a9e 10%,var(--surface))!important;border-color:color-mix(in srgb,#162a9e 40%,var(--border))!important;box-shadow:inset 0 4px 0 #162a9e}
+footer{background:#162a9e;border:0;border-top:3px solid #c8f73c;border-radius:16px;padding:16px 14px 18px;margin:14px 0 10px;color:#dbe4ff;box-shadow:0 6px 18px rgba(22,42,158,.28)}
+footer .brand{color:#fff}footer .brand span{color:#c8f73c}
+footer .logo{border-radius:11px;box-shadow:0 0 0 2px #c8f73c;overflow:hidden}
+footer p{color:#dbe4ff}footer p strong{color:#fff}
+footer .dim,footer .tiny.dim,footer .buildstamp{color:#b9c8ff!important}
+.footnav .chip{background:#fff;color:#0a0f1f;border:0;border-radius:16px;min-height:64px;font-weight:800;box-shadow:0 3px 0 #0d1c6e}
+.footnav .chip:active{transform:scale(.97);box-shadow:0 1px 0 #0d1c6e}
+.footnav .chip .chipic{width:30px;height:30px;border-radius:10px}
+.footnav .chip .chipic svg{width:18px;height:18px}
+footer .xfollow{background:#c8f73c;color:#0a0f1f;border:0;border-radius:14px;box-shadow:0 3px 0 #0d1c6e}
+footer .xfollow .chipic{background:#0a0f1f;color:#fff}
+footer .xfollow:active{opacity:1;transform:scale(.98);box-shadow:0 1px 0 #0d1c6e}
+@media(prefers-reduced-motion:reduce){.footnav .chip:active,footer .xfollow:active{transform:none}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1442,7 +1466,7 @@ function ovIcon(name,color){return '<span class="ticon c-'+color+'"><svg viewBox
 var SPORT_ICON_NAMES={football:1,basketball:1,tennis:1,darts:1,hockey:1,cricket:1,mma:1,baseball:1,"american-football":1,handball:1,volleyball:1,"table-tennis":1,rugby:1,boxing:1,snooker:1,golf:1,badminton:1,futsal:1};
 function chipIcon(name){return '<span class="chipic'+(SPORT_ICON_NAMES[name]?" sportic":"")+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+(OV_ICONS[name]||OV_ICONS.target)+"</svg></span>"}
 
-var OV_BTN_ICONS=[[/follow @getoddsvault|on x\b/i,"xlogo"],[/live scores|live now|see live|live picks|live favourites/i,"live"],[/my slips|saved slip/i,"slips"],[/search|browse matches|favourite games/i,"search"],[/how to use|guide|read the full/i,"book"],[/today'?s slips|all slips|show all slips|back to today/i,"layers"],[/today'?s picks|least-risk|banker/i,"shield"],[/builder|build it|build .*odds|rebuild|widen|lower trust/i,"wand"],[/converter|convert/i,"swap"],[/doctor|audit|check this slip|check in/i,"doctor"],[/track record|record/i,"chart"],[/intelligence/i,"brain"],[/calculator|calc/i,"calc"],[/safest accumulator/i,"check"],[/copy/i,"copy"],[/share|slip image|export/i,"share"],[/save/i,"bookmark"],[/paste/i,"paste"],[/generate|load slip|use as my slip|use this cut|open/i,"key"],[/compare/i,"compare"],[/refresh|retry/i,"refresh"],[/undo/i,"undo"],[/reset/i,"refresh"],[/delete|clear|remove dead|remove riskiest/i,"trash"],[/add leg|add/i,"plus"],[/undo/i,"undo"],[/split/i,"split"],[/merge/i,"layers"],[/optimise|boost|safer swap|make it|make safer/i,"wand"],[/install app/i,"download"],[/theme/i,"moon"],[/help/i,"help"],[/won/i,"check"],[/lost/i,"cross"],[/pending|live \/ pending/i,"clock"],[/yesterday|today/i,"calendar"],[/all/i,"layers"],[/matches/i,"trophy"],[/picks/i,"target"],[/tools/i,"calc"],[/home/i,"home"],[/menu|explore/i,"menu"],[/alert|notif/i,"bell"],[/favourite|favorite/i,"star"],[/sharp|check/i,"eye"],[/skip/i,"cross"],[/see |show |where are/i,"eye"],[/hide/i,"eye"],[/more markets/i,"layers"],[/reset/i,"refresh"],[/chat|ask/i,"chat"]];
+var OV_BTN_ICONS=[[/i have a code/i,"key"],[/dark \/ light|dark mode|light mode/i,"moon"],[/follow @getoddsvault|on x\b/i,"xlogo"],[/live scores|live now|see live|live picks|live favourites/i,"live"],[/my slips|saved slip/i,"slips"],[/search|browse matches|favourite games/i,"search"],[/how to use|guide|read the full/i,"book"],[/today'?s slips|all slips|show all slips|back to today/i,"layers"],[/today'?s picks|least-risk|banker/i,"shield"],[/builder|build it|build .*odds|rebuild|widen|lower trust/i,"wand"],[/converter|convert/i,"swap"],[/doctor|audit|check this slip|check in/i,"doctor"],[/track record|record/i,"chart"],[/intelligence/i,"brain"],[/calculator|calc/i,"calc"],[/safest accumulator/i,"check"],[/copy/i,"copy"],[/share|slip image|export/i,"share"],[/save/i,"bookmark"],[/paste/i,"paste"],[/generate|load slip|use as my slip|use this cut|open/i,"key"],[/compare/i,"compare"],[/refresh|retry/i,"refresh"],[/undo/i,"undo"],[/reset/i,"refresh"],[/delete|clear|remove dead|remove riskiest/i,"trash"],[/add leg|add/i,"plus"],[/undo/i,"undo"],[/split/i,"split"],[/merge/i,"layers"],[/optimise|boost|safer swap|make it|make safer/i,"wand"],[/install app/i,"download"],[/theme/i,"moon"],[/help/i,"help"],[/won/i,"check"],[/lost/i,"cross"],[/pending|live \/ pending/i,"clock"],[/yesterday|today/i,"calendar"],[/all/i,"layers"],[/matches/i,"trophy"],[/picks/i,"target"],[/tools/i,"calc"],[/home/i,"home"],[/menu|explore/i,"menu"],[/alert|notif/i,"bell"],[/favourite|favorite/i,"star"],[/sharp|check/i,"eye"],[/skip/i,"cross"],[/see |show |where are/i,"eye"],[/hide/i,"eye"],[/more markets/i,"layers"],[/reset/i,"refresh"],[/chat|ask/i,"chat"]];
 function xFollowHtml(){return '<a class="xfollow" href="https://x.com/GetOddsVault" target="_blank" rel="noopener" onclick="ovUse(\'x_click\')">'+chipIcon("xlogo")+"<span>Follow @GetOddsVault on X</span></a>"}
 function ovIconize(rootEl){try{var els=(rootEl||document).querySelectorAll("button.chip,button.btn,a.chip,.footnav a,.tooljump .chip,.menuitem,.help,.themebtn,summary.btn");els.forEach(function(el){if(el.querySelector("svg,img,.chipic,.micon,.qicon,.ticon"))return;var t=(el.textContent||"").trim();if(!t||/^[\d.,%+\-\s₦x]+$/i.test(t))return;var name=null;if(el.closest(".rail-dates"))name="calendar";else if(el.closest(".rail-leagues"))name="trophy";else if(el.closest(".rail-guide"))name="book";else{for(var k=0;k<OV_BTN_ICONS.length;k++){if(OV_BTN_ICONS[k][0].test(t)){name=OV_BTN_ICONS[k][1];break}}}if(!name)return;el.insertAdjacentHTML("afterbegin",chipIcon(name))})}catch(e){}}
 var ovIconTimer=0;function ovIconizeSoon(){clearTimeout(ovIconTimer);ovIconTimer=setTimeout(function(){ovIconize(document)},30)}

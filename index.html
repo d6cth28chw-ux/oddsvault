@@ -1141,6 +1141,31 @@ footer .buildstamp{font-size:11.5px;font-weight:700;margin:0 0 8px}
 footer p{font-size:12px;line-height:1.55;margin:0 0 8px}
 footer p.tiny{font-size:11px;line-height:1.5;margin-bottom:0}
 @media(max-width:380px){footer{padding:16px 12px 14px}footer .brand{font-size:21px}.footnav .chip{font-size:13px;min-height:64px}}
+
+/* Matches filter harmony 2026-12-24 (owner): spice only this section,
+   default blue/lime family, calendar icons visible. Root cause of missing
+   Tomorrow/date glyphs: .rail .chip:not(.on) .chipic painted icon blue
+   (#2340e8) on the blue disc. Contrast: white on #2340e8 7.07:1,
+   ink on lime 15.28:1, ink on soft blue tint >14:1. */
+#researched-games{background:color-mix(in srgb,#2340e8 7%,var(--surface));border:1.5px solid color-mix(in srgb,#2340e8 35%,var(--border));box-shadow:inset 4px 0 0 #c8f73c,0 3px 0 color-mix(in srgb,#162a9e 22%,transparent);border-radius:16px}
+#researched-games>summary{gap:9px;min-height:52px}
+#researched-games>summary .chipic{width:28px;height:28px;border-radius:9px;background:#2340e8;color:#fff;box-shadow:0 2px 0 #162a9e;flex:none}
+#researched-games>summary .chipic svg{width:17px;height:17px;stroke:currentColor}
+#researched-games>summary .chipic svg *{stroke:currentColor}
+#researched-games>summary::after{content:"›";margin-left:auto;font-size:22px;font-weight:900;color:#2340e8;line-height:1}
+html[data-theme="dark"] #researched-games>summary::after{color:#8fbcff}
+#researched-games[open]>summary::after{transform:rotate(90deg)}
+.rail-sports,.rail-dates,.rail-leagues{gap:8px;padding:4px 2px 8px}
+.rail-sports .chip,.rail-dates .chip,.rail-leagues .chip{min-height:48px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-weight:800;box-shadow:0 2px 0 color-mix(in srgb,#162a9e 18%,transparent)}
+.rail-sports .chip:active,.rail-dates .chip:active,.rail-leagues .chip:active{transform:scale(.97);box-shadow:0 1px 0 color-mix(in srgb,#162a9e 18%,transparent)}
+.rail-sports .chip .chipic,.rail-dates .chip .chipic,.rail-leagues .chip .chipic{width:26px;height:26px;border-radius:9px;background:#2340e8;color:#fff;box-shadow:0 2px 0 #162a9e;flex:none}
+.rail-sports .chip .chipic.sportic{background:#fff;border:1.5px solid #162a9e;box-shadow:0 2px 0 #162a9e}
+.rail-dates .chip .chipic svg,.rail-leagues .chip .chipic svg{width:16px;height:16px;stroke:currentColor}
+.rail-dates .chip .chipic svg *,.rail-leagues .chip .chipic svg *{stroke:currentColor}
+.rail-sports .chip.on,.rail-dates .chip.on,.rail-leagues .chip.on{background:#2340e8!important;color:#fff!important;border-color:#2340e8;box-shadow:0 3px 0 #162a9e}
+.rail-sports .chip.on .chipic,.rail-dates .chip.on .chipic,.rail-leagues .chip.on .chipic{background:#c8f73c;color:#0a0f1f;box-shadow:0 2px 0 #0d1c6e}
+.rail-sports .chip.on .chipic.sportic{background:#fff;border-color:#0a0f1f}
+@media(prefers-reduced-motion:reduce){.rail-sports .chip:active,.rail-dates .chip:active,.rail-leagues .chip:active{transform:none}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1682,7 +1707,7 @@ function matches(){
  var m=S.m,today=watToday();
  var h=secHead("trophy","blue","Matches · fixtures & free tips","Today's board. <span class=\"limeink\">One pick per match.</span>","","");
 var researchedAll=sortedPool();var researchedPicks=researchedAll.filter(function(l){return (l.sport||'football')===m.sport&&dayKey(l.kickoff)===addDaysKey(today,+m.day||0)&&legProb(l)>=0.75});var researched=dedupeByMatch(researchedPicks.slice().sort(function(a,b){return legProb(b)-legProb(a)}));var researchedLater=researchedAll.filter(function(l){return (l.sport||'football')===m.sport&&dayKey(l.kickoff)>addDaysKey(today,+m.day||0)}).length;
- h+='<details class="card slimdetails" id="researched-games"><summary><strong>Researched picks · '+researched.length+'</strong> <span class="dim small">strongest first — tap to open</span></summary>'+(researched.length?researched.map(function(l){return legRow(l,{be:true})}).join(""):'<p class="dim">No researched game is still to start right now.</p>')+'</details>';
+ h+='<details class="card slimdetails" id="researched-games"><summary>'+chipIcon("target")+'<strong>Researched picks · '+researched.length+'</strong> <span class="dim small">strongest first — tap to open</span></summary>'+(researched.length?researched.map(function(l){return legRow(l,{be:true})}).join(""):'<p class="dim">No researched game is still to start right now.</p>')+'</details>';
 var SPORT_TABS=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["darts","Darts"],["hockey","Ice Hockey"],["cricket","Cricket"],["mma","MMA"],["baseball","Baseball"],["american-football","American Football"],["handball","Handball"],["volleyball","Volleyball"],["table-tennis","Table Tennis"],["rugby","Rugby"],["boxing","Boxing"],["snooker","Snooker"],["golf","Golf"],["badminton","Badminton"],["futsal","Futsal"]];
  h+='<div class="rail rail-sports" role="tablist">'+SPORT_TABS.map(function(sp){
    return '<button class="chip'+(m.sport===sp[0]?" on":"")+'" aria-pressed="'+(m.sport===sp[0])+'" onclick="setM(\'sport\',\''+sp[0]+'\')">'+chipIcon(sp[0])+"<span>"+sp[1]+"</span></button>"}).join("")+"</div>";

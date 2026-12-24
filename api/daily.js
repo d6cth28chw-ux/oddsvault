@@ -131,9 +131,11 @@ async function readBody(req) {
 
 // --- Privacy-safe aggregate usage counts (owner approved 2026-12-23) ---
 // Folded into /api/daily?usage=1 to stay within Hobby function limit.
-// POST {e:"builder_build"} increments today's Africa/Lagos total.
-// GET with x-ov-admin returns counts (owner only). Stored: allowlisted event
-// names + daily totals only. Never IP/UA/cookies/codes/legs/search/identity.
+// POST {e:"builder_build",u:"<random device id>"} increments today's
+// Africa/Lagos total. GET (admin) returns counts. Stored: allowlisted event
+// names, daily totals, and salted HMAC hashes of the random device ID for
+// anonymous unique-user counting (owner 2026-12-24, 90-day retention on
+// read). Never IP/UA/cookies/codes/legs/search/identity.
 const USAGE_PATH = "oddsvault-usage.json";
 const USAGE_EVENTS = new Set([
   "view_home","view_picks","view_matches","view_builder","view_bankers","view_tools",
@@ -148,9 +150,21 @@ function lagosDay(d) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
 }
 let usagePending = {}, usagePendingCount = 0, usageLastFlush = Date.now(), usageTimer = null;
+let uniquePending = new Set(), toolUniquePending = {}; // salted hashes only
+const TOOL_GROUPS = [["Slip Doctor","doctor_"],["Converter","converter_"],["Builder","builder_"],
+  ["Tools & calculator","tool_"],["Copy code / slip","copy_"],["Search","search_"],
+  ["Share","share_"],["Live scores","live_"],["Help chat","help_"],
+  ["Saved slips","save_slip"],["Generate code","generate_code"],["Add leg","add_leg"]];
+function uniqueHash(u) {
+  const secret = process.env.DATA_ADMIN_SECRET || "ov-unique-salt";
+  return crypto.createHmac("sha256", secret).update("ov-uid:" + u).digest("hex").slice(0, 24);
+}
 async function flushUsage() {
-  if (!usagePendingCount) return;
+  if (!usagePendingCount && !uniquePending.size) return;
   const batch = usagePending; usagePending = {}; usagePendingCount = 0; usageLastFlush = Date.now();
+  const uBatch = [...uniquePending]; uniquePending = new Set();
+  const tBatch = {}; for (const [g, set] of Object.entries(toolUniquePending)) tBatch[g] = [...set];
+  toolUniquePending = {};
   try {
     // Owner 2026-12-24 admin analytics: unique shard per batch instead of
     // read-modify-write on one file (concurrent instances overwrote each
@@ -158,16 +172,19 @@ async function flushUsage() {
     const day = lagosDay();
     const shard = "oddsvault-usage-shards/" + day + "/" + Date.now() + "-"
       + crypto.randomBytes(4).toString("hex") + ".json";
-    await blobPut(shard, { day, counts: batch, at: new Date().toISOString() });
+    await blobPut(shard, { day, counts: batch, uniques: uBatch, toolUniques: tBatch, at: new Date().toISOString() });
   } catch { // keep counts for next flush rather than losing them
     for (const [k, v] of Object.entries(batch)) usagePending[k] = (usagePending[k] || 0) + v;
     usagePendingCount += Object.values(batch).reduce((a, b) => a + b, 0);
+    for (const h of uBatch) uniquePending.add(h);
+    for (const [g, arr] of Object.entries(tBatch)) { toolUniquePending[g] = toolUniquePending[g] || new Set(); for (const h of arr) toolUniquePending[g].add(h); }
   }
 }
 async function usageDays() {
   const data = await blobGet(USAGE_PATH);
   const days = data && data.days ? JSON.parse(JSON.stringify(data.days)) : {};
   let shards = 0, truncated = false;
+  const uniquesByDay = {}, toolUniquesToday = {};
   try {
     const { list } = require("@vercel/blob");
     const res = await list({ prefix: "oddsvault-usage-shards/", limit: 1000 });
@@ -175,19 +192,74 @@ async function usageDays() {
     truncated = !!(res && res.hasMore);
     shards = blobs.length;
     const fetched = await Promise.all(blobs.map((b) => blobGet(b.pathname).catch(() => null)));
+    const cutoff = lagosDay(new Date(Date.now() - 90 * 864e5));
     for (const sh of fetched) {
-      if (!sh || !sh.day || !sh.counts) continue;
-      days[sh.day] = days[sh.day] || {};
-      for (const [k, v] of Object.entries(sh.counts))
-        if (USAGE_EVENTS.has(k)) days[sh.day][k] = (days[sh.day][k] || 0) + (Number(v) || 0);
+      if (!sh || !sh.day || sh.day < cutoff) continue; // 90-day retention
+      if (sh.counts) {
+        days[sh.day] = days[sh.day] || {};
+        for (const [k, v] of Object.entries(sh.counts))
+          if (USAGE_EVENTS.has(k)) days[sh.day][k] = (days[sh.day][k] || 0) + (Number(v) || 0);
+      }
+      if (Array.isArray(sh.uniques)) {
+        uniquesByDay[sh.day] = uniquesByDay[sh.day] || new Set();
+        for (const h of sh.uniques) if (typeof h === "string") uniquesByDay[sh.day].add(h);
+      }
+      if (sh.toolUniques && sh.day === lagosDay())
+        for (const [g, arr] of Object.entries(sh.toolUniques)) {
+          toolUniquesToday[g] = toolUniquesToday[g] || new Set();
+          if (Array.isArray(arr)) for (const h of arr) if (typeof h === "string") toolUniquesToday[g].add(h);
+        }
     }
   } catch (_) {}
-  return { days, shards, truncated, legacyUpdatedAt: (data && data.updatedAt) || null };
+  // unique summary: today / last 7d / returning (seen in prior 89d)
+  const todayK = lagosDay();
+  for (const h of uniquePending) { uniquesByDay[todayK] = uniquesByDay[todayK] || new Set(); uniquesByDay[todayK].add(h); }
+  for (const [g, set] of Object.entries(toolUniquePending)) {
+    toolUniquesToday[g] = toolUniquesToday[g] || new Set();
+    for (const h of set) toolUniquesToday[g].add(h);
+  }
+  const dayKeys = Object.keys(uniquesByDay).sort();
+  const last7Set = new Set(), priorSet = new Set();
+  const weekAgo = lagosDay(new Date(Date.now() - 6 * 864e5));
+  for (const d of dayKeys) for (const h of uniquesByDay[d]) {
+    if (d >= weekAgo) last7Set.add(h);
+    if (d < todayK) priorSet.add(h);
+  }
+  const todaySet = uniquesByDay[todayK] || new Set();
+  let returning = 0; for (const h of todaySet) if (priorSet.has(h)) returning++;
+  const uniques = {
+    today: todaySet.size, last7: last7Set.size, returningToday: returning,
+    byDay: Object.fromEntries(dayKeys.slice(-14).map((d) => [d, uniquesByDay[d].size])),
+    toolsToday: Object.fromEntries(Object.entries(toolUniquesToday).map(([g, set]) => [g, set.size])),
+    since: dayKeys[0] || null,
+  };
+  return { days, shards, truncated, uniques, legacyUpdatedAt: (data && data.updatedAt) || null };
 }
 function scheduleUsageFlush() {
   if (usageTimer) return;
   usageTimer = setTimeout(() => { usageTimer = null; flushUsage().catch(() => {}); }, 10000);
   if (usageTimer.unref) usageTimer.unref();
+}
+// Cloudflare Web Analytics totals (optional): needs CF_API_TOKEN (Analytics
+// Read), CF_ACCOUNT_ID, CF_SITE_TAG env. Beacon alone cannot read totals.
+async function cloudflareTotals() {
+  const token = process.env.CF_API_TOKEN, acct = process.env.CF_ACCOUNT_ID, tag = process.env.CF_SITE_TAG;
+  if (!token || !acct || !tag) return null;
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const query = "query($a:String!,$s:String!,$since:Time!){viewer{accounts(filter:{accountTag:$a}){"
+    + "rumPageloadEventsAdaptiveGroups(limit:1,filter:{siteTag:$s,datetime_geq:$since}){count sum{visits}}}}}";
+  const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ query, variables: { a: acct, s: tag, since } }),
+  });
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => null);
+  const g = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0]
+    && j.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups
+    && j.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups[0];
+  if (!g) return null;
+  return { visits: (g.sum && g.sum.visits) || 0, pageViews: g.count || 0, windowDays: 7 };
 }
 async function usageHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -203,9 +275,13 @@ async function usageHandler(req, res) {
     const todayKey = lagosDay();
     if (usagePendingCount) { days[todayKey] = days[todayKey] || {};
       for (const [k, v] of Object.entries(usagePending)) days[todayKey][k] = (days[todayKey][k] || 0) + v; }
+    const cf = await cloudflareTotals().catch(() => null);
     return send(res, 200, { ok: true, today: lagosDay(), days,
+      uniques: agg.uniques, cloudflare: cf,
+      cloudflareNote: cf ? ("Cloudflare (last 7 days): " + cf.visits + " visits, " + cf.pageViews + " page views.")
+        : "Cloudflare visitor/page-view totals not connected yet: the beacon is live on the site, but reading totals needs a Cloudflare API token (Analytics Read) + account ID + site tag set as Vercel env CF_API_TOKEN / CF_ACCOUNT_ID / CF_SITE_TAG. Owner step: create the token in Cloudflare dashboard, then Muse wires it — no signup/spending needed.",
       shards: agg.shards, truncated: agg.truncated, updatedAt: agg.legacyUpdatedAt,
-      note: "Counts are actions, not people. Historical counts before 2026-12-24 shard fix are a floor (batched writes overwrote each other); x_click only counts from 2026-12-24." });
+      note: "Action counts are actions, not people; unique users are anonymous approx (random device ID, salted hash only, 90-day retention, from 2026-12-24). Historical action counts before the 2026-12-24 shard fix are a floor; x_click only counts from 2026-12-24." });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
@@ -219,6 +295,15 @@ async function usageHandler(req, res) {
   // the next event after that); aggregate analytics, approximate by design.
   usagePending[e] = (usagePending[e] || 0) + 1;
   usagePendingCount++;
+  const u = j && typeof j.u === "string" ? j.u : "";
+  if (/^[A-Za-z0-9_-]{16,64}$/.test(u)) {
+    const h = uniqueHash(u);
+    uniquePending.add(h);
+    for (const [g, prefix] of TOOL_GROUPS) if (e.startsWith(prefix)) {
+      toolUniquePending[g] = toolUniquePending[g] || new Set();
+      toolUniquePending[g].add(h);
+    }
+  }
   if (usagePendingCount >= 50 || Date.now() - usageLastFlush > 10000) await flushUsage();
   else scheduleUsageFlush();
   return send(res, 200, { ok: true });

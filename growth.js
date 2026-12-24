@@ -51,15 +51,29 @@
   window.ovRefLink = function (medium) { return taggedUrl(SITE, medium || "ref"); };
   window.ovSource = function () { try { return JSON.parse(ss("ov-src") || "{}"); } catch (e) { return {}; } };
 
-  // 4) Aggregate tool-usage counts (owner approved 2026-12-23): sends ONLY an
-  // allowlisted event name to our own /api/daily?usage=1. No props, codes, search text,
-  // identity, cookies or timestamps leave the device; server stores daily totals.
+  // 4) Aggregate tool-usage counts (owner approved 2026-12-23) + anonymous
+  // unique-user counting (owner 2026-12-24): sends an allowlisted event name
+  // and a random device ID (localStorage, not tied to identity) to our own
+  // /api/daily?usage=1. Server stores only a salted hash of the ID to count
+  // unique users (90 days). No props, codes, search text, identity or cookies.
+  var uid = null;
+  try {
+    if (navigator.doNotTrack !== "1" && window.doNotTrack !== "1") {
+      uid = ls("ov-uid");
+      if (!uid || !/^[A-Za-z0-9_-]{16,64}$/.test(uid)) {
+        uid = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID().replace(/-/g, "")
+          : "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 18);
+        ls("ov-uid", uid);
+      }
+    }
+  } catch (e) { uid = null; }
   var queue = [], lastSent = {};
   window.ovTrack = function (event) {
     var name = String(event).slice(0, 48), now = Date.now();
     if (lastSent[name] && now - lastSent[name] < 1000) return null; // de-dupe double taps/renders
     lastSent[name] = now;
-    var item = { e: name };
+    var item = uid ? { e: name, u: uid } : { e: name };
     queue.push(item); if (queue.length > 50) queue.shift();
     try {
       var body = JSON.stringify(item);

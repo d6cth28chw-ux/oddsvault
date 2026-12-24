@@ -57,13 +57,29 @@ a{color:var(--blue);font-weight:700}
 .note{background:#eef3fb;border-radius:12px;padding:11px 13px;margin-top:14px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-@media(max-width:430px){.stats{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr}header{padding:16px}header h1{font-size:21px}}
+.tabbar{position:sticky;top:8px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px;margin:14px 0 2px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 14px rgba(10,15,31,.10);scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;min-height:52px;padding:9px 13px;border-radius:12px;border:2px solid var(--line);background:#eef3fb;color:var(--deep);font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px;justify-content:center}
+.tab svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-selected="true"]{background:var(--deep);color:#fff;border-color:var(--gold);box-shadow:inset 0 -4px 0 var(--lime)}
+button.stat{width:100%;font-family:inherit;cursor:pointer;border:1px solid var(--line)}
+button.stat:active{transform:translateY(1px)}
+button.stat .tap{display:block;font-size:11px;color:var(--blue);font-weight:800;margin-top:3px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.fchip{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--deep);font-weight:800;font-size:14px}
+.fchip[aria-pressed="true"]{background:var(--lime);border-color:var(--ink);color:var(--ink)}
+details.slip>summary{cursor:pointer;list-style:none;min-height:44px}
+details.slip>summary::-webkit-details-marker{display:none}
+details.slip>summary .more{color:var(--blue);font-weight:800;font-size:13px}
+details.slip[open]>summary .more{display:none}
+.panel[hidden]{display:none!important}
+@media(max-width:430px){.stats{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr}header{padding:16px}header h1{font-size:21px}.tab{font-size:13.5px;padding:9px 11px}}
 </style></head><body><div class="wrap">
 <header>
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
 <p>Your private room — Track Record, visits and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261226r</span></div>
+<span class="chip">Owner only · build 20261226s</span></div>
 </header>
 
 <section class="card" id="setup" hidden>
@@ -102,37 +118,59 @@ a{color:var(--blue);font-weight:700}
 </section>
 
 <section id="dash" hidden>
+<nav class="tabbar" role="tablist" aria-label="Admin sections">
+<button class="tab" role="tab" id="tab-outcomes" aria-selected="true" aria-controls="panel-outcomes" data-tab="outcomes"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Outcomes</button>
+<button class="tab" role="tab" id="tab-yesterday" aria-selected="false" aria-controls="panel-yesterday" data-tab="yesterday" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Yesterday</button>
+<button class="tab" role="tab" id="tab-today" aria-selected="false" aria-controls="panel-today" data-tab="today" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</button>
+<button class="tab" role="tab" id="tab-visits" aria-selected="false" aria-controls="panel-visits" data-tab="visits" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>Visits &amp; tools</button>
+<button class="tab" role="tab" id="tab-assistant" aria-selected="false" aria-controls="panel-assistant" data-tab="assistant" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/></svg>Assistant</button>
+</nav>
+<p class="dim" style="margin:8px 4px 0">Tap a section above — no scrolling to find things. Tap any number card to see those slips.</p>
+
+<div class="panel" role="tabpanel" id="panel-outcomes" aria-labelledby="tab-outcomes">
 <div class="card">
 <div class="row" style="justify-content:space-between">
 <div class="cardhead" style="margin:0"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
-<div><h2 id="countsTitle">Outcomes</h2><p>Won / lost — admin eyes only.</p></div></div>
+<div><h2 id="countsTitle">Outcomes</h2><p>Won / lost — admin eyes only. Tap a card to filter.</p></div></div>
 <button class="ghost" id="logout">Log out</button></div>
 <div class="stats" id="stats"></div>
 <p class="dim" id="meta"></p></div>
+</div>
 
+<div class="panel" role="tabpanel" id="panel-yesterday" aria-labelledby="tab-yesterday" hidden>
+<div class="card">
+<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
+<div><h2 id="yTitle">Track Record — yesterday</h2><p>Tap a slip to open its legs and scores.</p></div></div>
+<div class="filters" id="yFilters" role="group" aria-label="Filter yesterday slips"></div>
+<div id="yList"></div></div>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-today" aria-labelledby="tab-today" hidden>
+<div class="card">
+<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+<div><h2 id="tTitle">Track Record — today</h2><p>Today's published slips as they settle. Tap a slip to open it.</p></div></div>
+<div class="filters" id="tFilters" role="group" aria-label="Filter today slips"></div>
+<div id="tList"></div></div>
+</div>
+
+<div class="panel" role="tabpanel" id="panel-visits" aria-labelledby="tab-visits" hidden>
 <div class="card">
 <div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></div>
 <div><h2>Visits &amp; tool use</h2><p>What people actually do on the site.</p></div></div>
 <div class="stats" id="usageStats"></div>
+<p class="dim note"><strong>Users, counted anonymously.</strong> Each device gets a random ID stored on the device itself; the server keeps only a salted hash to count unique users — no names, IPs, cookies or identity, kept 90 days. So you see <strong>how many</strong> people use the site and tools, never <strong>who</strong> they are. Cloudflare visitor totals show below once connected.</p>
 <div id="usageList"></div>
 <p class="dim" id="usageNote">Loading usage counts…</p>
-<p class="dim">Real visitor/page-view totals live in Cloudflare analytics, which is not connected to this admin yet — so no visitor number is shown here rather than inventing one. Counts above are site actions recorded by OddsVault itself: actions, not people. One person can count many times.</p>
-<p class="dim" id="assistNote"></p></div>
+</div>
+</div>
 
+<div class="panel" role="tabpanel" id="panel-assistant" aria-labelledby="tab-assistant" hidden>
 <a class="card linkcard" href="/admin-assistant">
 <div class="disc small"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r="1" fill="#fff"/><circle cx="15" cy="13" r="1" fill="#fff"/></svg></div>
-<div><strong>Assistant admin</strong><div class="dim">Chat questions, unanswered gaps, knowledge sync.</div></div>
+<div><strong>Assistant admin</strong><div class="dim">Chat questions, unanswered gaps, knowledge sync. Tap to open.</div></div>
 <span class="go">→</span></a>
-
-<div class="card">
-<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
-<div><h2 id="yTitle">Track Record — yesterday</h2><p>Every slip, the killing leg, final scores.</p></div></div>
-<div id="yList"></div></div>
-
-<div class="card">
-<div class="cardhead"><div class="disc small"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
-<div><h2 id="tTitle">Track Record — today</h2><p>Today's published slips as they settle.</p></div></div>
-<div id="tList"></div></div>
+<div class="card"><p class="dim" id="assistNote" style="margin:0">Assistant chat totals load with the dashboard.</p></div>
+</div>
 </section>
 </div>
 <script>
@@ -156,12 +194,13 @@ function slipHtml(e,date){
  var title=e.title||(date+" "+(e.target?e.target+" odds pick":"slip"));
  var n=legs.length||(+e.legs||0);
  var res=e.result||"pending";
- return '<div class="slip '+esc(res)+'"><div class="row" style="justify-content:space-between">'
+ return '<details class="slip '+esc(res)+'"><summary><div class="row" style="justify-content:space-between">'
   +'<strong>'+esc(title)+'</strong><span class="tag '+esc(res)+'">'+esc(res)+'</span></div>'
-  +'<div class="dim">'+esc(e.code||"")+' · '+n+' legs'+((e.odds||e.combined)?" · "+(+e.odds||+e.combined).toFixed(2)+" odds":"")+'</div>'
+  +'<div class="dim">'+esc(e.code||"")+' \u00b7 '+n+' legs'+((e.odds||e.combined)?" \u00b7 "+(+e.odds||+e.combined).toFixed(2)+" odds":"")
+  +' \u00b7 <span class="more">tap to open legs</span></div></summary>'
   +(e.killing?'<div class="kill">'+esc(e.killing)+'</div>':"")
   +(e.note?'<p class="dim">'+esc(e.note)+'</p>':"")
-  +legs.map(legHtml).join("")+'</div>'}
+  +legs.map(legHtml).join("")+'</details>'}
 var ICONS={
  slips:'<svg viewBox="0 0 24 24"><path d="M5 3h14v18l-2.3-1.6L14.4 21l-2.4-1.6L9.6 21l-2.3-1.6L5 21z"/><path d="M9 8h6M9 12h6"/></svg>',
  won:'<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
@@ -173,6 +212,56 @@ var ICONS={
  views:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>',
  x:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg>'};
 function stat(b,l,icon,cls){return '<div class="stat '+(cls||"")+'">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span></div>'}
+function statTap(b,l,icon,cls,filter){return '<button type="button" class="stat '+(cls||"")+'" data-filter="'+esc(filter)+'" aria-label="Show '+esc(l)+' slips">'+(ICONS[icon]||"")+'<b>'+esc(b)+'</b><span>'+esc(l)+'</span><span class="tap">tap to view</span></button>'}
+var TABS=["outcomes","yesterday","today","visits","assistant"];
+var slipFilter="all",ySlips=[],tSlips=[],yDate="",tDate="";
+function showTab(name,focus){
+ if(TABS.indexOf(name)<0)name="outcomes";
+ TABS.forEach(function(t){
+  var tab=document.getElementById("tab-"+t),panel=document.getElementById("panel-"+t);
+  var on=t===name;
+  tab.setAttribute("aria-selected",on?"true":"false");
+  tab.tabIndex=on?0:-1;
+  panel.hidden=!on;
+  if(on&&focus)tab.focus();
+ });
+ try{history.replaceState(null,"","#"+name)}catch(e){}
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".tab").forEach(function(tab){
+ tab.addEventListener("click",function(){showTab(tab.getAttribute("data-tab"))});
+ tab.addEventListener("keydown",function(e){
+  var i=TABS.indexOf(tab.getAttribute("data-tab")),n=null;
+  if(e.key==="ArrowRight")n=TABS[(i+1)%TABS.length];
+  if(e.key==="ArrowLeft")n=TABS[(i+TABS.length-1)%TABS.length];
+  if(n){e.preventDefault();showTab(n,true)}
+ });
+});
+var FILTERS=[["all","All"],["won","Won"],["lost","Lost"],["pending","Pending"],["settled","Settled"]];
+function matchFilter(e){
+ var r=e.result||"pending";
+ if(slipFilter==="all")return true;
+ if(slipFilter==="settled")return r==="won"||r==="lost";
+ if(slipFilter==="pending")return r==="pending"||r==="running";
+ return r===slipFilter;
+}
+function renderFilters(){
+ ["yFilters","tFilters"].forEach(function(id){
+  document.getElementById(id).innerHTML=FILTERS.map(function(f){
+   return '<button type="button" class="fchip" data-filter="'+f[0]+'" aria-pressed="'+(slipFilter===f[0])+'">'+f[1]+'</button>'}).join("");
+ });
+ document.querySelectorAll(".fchip").forEach(function(chip){
+  chip.addEventListener("click",function(){setFilter(chip.getAttribute("data-filter"))});
+ });
+}
+function renderSlips(){
+ var y=ySlips.filter(matchFilter),t=tSlips.filter(matchFilter);
+ document.getElementById("yList").innerHTML=y.map(function(e){return slipHtml(e,yDate)}).join("")
+  ||'<p class="dim">No '+esc(slipFilter)+' slips yesterday.</p>';
+ document.getElementById("tList").innerHTML=t.map(function(e){return slipHtml(e,tDate)}).join("")
+  ||'<p class="dim">No '+esc(slipFilter)+' slips today.</p>';
+}
+function setFilter(f){slipFilter=f;renderFilters();renderSlips()}
 function loadDash(){
  var err=document.getElementById("err");err.textContent="";
  return fetch("/api/daily?admin=record",{cache:"no-store",credentials:"same-origin"})
@@ -185,16 +274,22 @@ function loadDash(){
   var c=d.counts.yesterday,data=d.data;
   document.getElementById("countsTitle").textContent="Outcomes — "+(data.yesterdayDate||"yesterday");
   document.getElementById("stats").innerHTML=
-   stat(c.total,"slips","slips")+stat(c.won,"won","won","good")+stat(c.lost,"lost","lost","bad")
-   +stat(c.pending,"pending","pending")+stat(c.hitRate||"—","hit rate","hit")+stat(c.settled,"settled","settled");
+   statTap(c.total,"slips","slips","","all")+statTap(c.won,"won","won","good","won")+statTap(c.lost,"lost","lost","bad","lost")
+   +statTap(c.pending,"pending","pending","","pending")+statTap(c.hitRate||"—","hit rate","hit","","won")+statTap(c.settled,"settled","settled","","settled");
+  document.querySelectorAll("#stats [data-filter]").forEach(function(card){
+   card.addEventListener("click",function(){
+    setFilter(card.getAttribute("data-filter"));showTab("yesterday")});
+  });
   document.getElementById("meta").textContent="Data version "+data.version
    +" · ladder "+(data.ladderDate||"")+" · published "+(data.publishedAt||"");
   document.getElementById("yTitle").textContent="Track Record — yesterday — "+(data.yesterdayDate||"");
-  document.getElementById("yList").innerHTML=(data.yesterday||[]).map(function(e){return slipHtml(e,data.yesterdayDate)}).join("")||'<p class="dim">No slips.</p>';
+  ySlips=data.yesterday||[];yDate=data.yesterdayDate||"";
   document.getElementById("tTitle").textContent="Track Record — today — "+(data.ladderDate||"");
   var today=(data.ladder||[]).concat(data.slips||[]);
   var seen={},uniq=today.filter(function(e){if(!e.code||seen[e.code])return false;seen[e.code]=1;return true});
-  document.getElementById("tList").innerHTML=uniq.map(function(e){return slipHtml(e,data.ladderDate)}).join("")||'<p class="dim">No slips.</p>';
+  tSlips=uniq;tDate=data.ladderDate||"";
+  renderFilters();renderSlips();
+  showTab((location.hash||"").replace("#",""));
   loadUsage();
  })}
 function postAuth(path,body,errEl){
@@ -228,24 +323,52 @@ fetch("/api/daily?admin=auth-status",{cache:"no-store",credentials:"same-origin"
  }
  if(d.loggedIn)loadDash().catch(function(){});
 }).catch(function(){});
+var TOOL_GROUPS=[
+ ["Slip Doctor","doctor_"],["Converter","converter_"],["Builder","builder_"],
+ ["Tools & calculator","tool_"],["Copy code / slip","copy_"],["Search","search_"],
+ ["Share","share_"],["Live scores","live_"],["Help chat","help_"],
+ ["Saved slips","save_slip"],["Generate code","generate_code"],["Add leg","add_leg"]];
+function prettyEvent(k){
+ return k.replace(/^view_/,"").replace(/_/g," ").replace(/\b\w/g,function(c){return c.toUpperCase()})}
 function loadUsage(){
  fetch("/api/daily?usage=1",{cache:"no-store",credentials:"same-origin"})
  .then(function(r){return r.json()}).then(function(d){
   if(!d.ok)throw new Error(d.error||"usage unavailable");
   var today=d.days[d.today]||{};
-  var total=0,views=0;Object.keys(today).forEach(function(k){total+=today[k];
-   if(k.indexOf("view_")===0)views+=today[k]});
+  var total=0,views=0,tools=0;
+  Object.keys(today).forEach(function(k){total+=today[k];
+   if(k.indexOf("view_")===0)views+=today[k];else tools+=today[k]});
+  var uq=d.uniques||{};
   document.getElementById("usageStats").innerHTML=
-   stat(total,"actions today","actions")+stat(views,"section views today","views")
-   +stat(today.x_click||0,"X clicks today","x");
+   stat(uq.today==null?"—":uq.today,"unique users today (approx)","views")
+   +stat(uq.last7==null?"—":uq.last7,"unique users last 7 days (approx)","views")
+   +stat(uq.returningToday==null?"—":uq.returningToday,"returning users today (approx)","hit")
+   +stat(total,"total actions today","actions")+stat(views,"section views today","views")
+   +stat(tools,"tool uses today","settled")+stat(today.x_click||0,"X clicks today","x")
+   +stat(today.copy_code||0,"codes copied today","slips")+stat(today.help_ask||0,"assistant questions today","hit");
+  var sections=Object.keys(today).filter(function(k){return k.indexOf("view_")===0})
+   .sort(function(a,b){return today[b]-today[a]})
+   .map(function(k){return '<div class="leg"><div>'+esc(prettyEvent(k))+'</div><div class="score">'+today[k]+' views</div></div>'}).join("");
+  var toolUniques=uq.toolsToday||{};
+  var toolRows=TOOL_GROUPS.map(function(g){
+    var n=0;Object.keys(today).forEach(function(k){if(k.indexOf(g[1])===0)n+=today[k]});
+    return [g[0],n,toolUniques[g[0]]]}).filter(function(r){return r[1]>0})
+   .sort(function(a,b){return b[1]-a[1]})
+   .map(function(r){return '<div class="leg"><div>'+esc(r[0])+'</div><div class="score">'+r[1]+' uses'+(r[2]!=null?' · '+r[2]+' users':'')+'</div></div>'}).join("");
   var rows=Object.keys(today).sort(function(a,b){return today[b]-today[a]})
-   .map(function(k){return '<div class="leg"><div>'+esc(k)+'</div><div class="score">'+today[k]+'</div></div>'}).join("");
+   .map(function(k){return '<div class="leg"><div>'+esc(prettyEvent(k))+'</div><div class="score">'+today[k]+'</div></div>'}).join("");
   var days=Object.keys(d.days).sort().slice(-7).map(function(day){
-   var t=0;Object.keys(d.days[day]).forEach(function(k){t+=d.days[day][k]});
-   return '<div class="leg"><div>'+esc(day)+'</div><div class="score">'+t+' actions</div></div>'}).join("");
+   var t=0,v=0;Object.keys(d.days[day]).forEach(function(k){t+=d.days[day][k];
+    if(k.indexOf("view_")===0)v+=d.days[day][k]});
+   var du=(uq.byDay||{})[day];
+   return '<div class="leg"><div>'+esc(day)+'</div><div class="score">'+t+' actions · '+v+' views'+(du!=null?' · '+du+' users':'')+'</div></div>'}).join("");
   document.getElementById("usageList").innerHTML=
-   "<h3>Today by action</h3>"+(rows||'<p class="dim">No actions recorded yet today.</p>')
-   +"<h3>Last 7 days</h3>"+days;
+   "<h3>Tools used today</h3>"+(toolRows||'<p class="dim">No tool use recorded yet today.</p>')
+   +"<h3>Sections viewed today</h3>"+(sections||'<p class="dim">No section views recorded yet today.</p>')
+   +"<h3>Today by action</h3>"+(rows||'<p class="dim">No actions recorded yet today.</p>')
+   +"<h3>Last 7 days</h3>"+days
+   +'<p class="dim">Unique users are approximate: a random ID stored on each visitor\'s own device, sent only as a salted hash count — no names, IPs, cookies or identity. Clearing browser storage or switching device counts as a new user. Counts start from when this was switched on.</p>'
+   +'<p class="dim" id="cfNote">'+esc(d.cloudflareNote||"Cloudflare visitor/page-view totals are not connected to this admin yet.")+'</p>';
   document.getElementById("usageNote").textContent=d.note||"";
  }).catch(function(e){document.getElementById("usageNote").textContent="Usage counts unavailable: "+e.message});
  fetch("/api/daily?assistant=status",{cache:"no-store",credentials:"same-origin"})

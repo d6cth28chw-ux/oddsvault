@@ -99,11 +99,12 @@ async function sportyLive(sport) {
 // pull yesterday so a match crossing midnight UTC does not vanish.
 async function sportscoreLive(sport) {
   const ssSport = SPORTSCORE_SPORTS[sport];
-  if (!ssSport) return [];
+  if (!ssSport) return null; // not applicable: does not count as answered
   const now = new Date();
   const dates = [now.toISOString().slice(0, 10)];
   if (now.getUTCHours() < 3) dates.push(new Date(now - 864e5).toISOString().slice(0, 10));
   const out = [];
+  let answered = 0;
   await Promise.all(dates.map(async (date) => {
     const url = "https://sportscore.com/api/v1/fixtures/?sport=" + ssSport +
       "&date=" + date + "&status=live&src=oddsvaultng.vercel.app";
@@ -113,6 +114,7 @@ async function sportscoreLive(sport) {
         signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
       data = await r.json();
+      answered++;
     } catch { return; }
     for (const m of data.matches || []) {
       if (!m.home || !m.away) continue;
@@ -134,6 +136,7 @@ async function sportscoreLive(sport) {
       });
     }
   }));
+  if (!answered && !out.length) throw new Error("sportscore unreachable");
   return out;
 }
 
@@ -144,6 +147,7 @@ function compName(c) {
 async function espnLive(sport) {
   const scores = [];
   const seen = new Set();
+  let answered = 0;
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   // Sequential on purpose: 6 parallel ESPN calls from one Vercel IP got
   // throttled to zero results in prod (2026-12-23); sequential worked.
@@ -158,6 +162,7 @@ async function espnLive(sport) {
         signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       data = await r.json();
+      answered++;
     } catch { continue; }
     for (const ev of data.events || []) {
       const comps = ev.competitions || (ev.groupings || []).flatMap((g) => g.competitions || []);
@@ -195,6 +200,7 @@ async function espnLive(sport) {
       }
     }
   }
+  if (!answered && ESPN[sport].length && !scores.length) throw new Error("espn unreachable");
   return scores;
 }
 
@@ -284,14 +290,30 @@ async function liveHandler(req, res) {
   ]);
   const names = ["SportyBet live", "SportScore", "ESPN public scoreboard"];
   const lists = [], used = [];
+  let anyAnswered = false;
   settled.forEach((r, i) => {
-    if (r.status === "fulfilled" && Array.isArray(r.value) && r.value.length) {
-      lists.push({ source: names[i], scores: r.value });
-      used.push(names[i]);
+    if (r.status === "fulfilled" && Array.isArray(r.value)) {
+      anyAnswered = true;
+      if (r.value.length) {
+        lists.push({ source: names[i], scores: r.value });
+        used.push(names[i]);
+      }
     }
   });
   if (!lists.length) {
     if (hit) return send(res, 200, { ...hit.body, stale: true }, LIVE_CACHE);
+    // A source answering with zero games (quiet hours, e.g. Christmas
+    // night) is honest empty, not an outage: 200 so the Live screen
+    // shows "No live games right now". 502 only when every source failed.
+    if (anyAnswered) {
+      const body = {
+        ok: true, sport, source: "live feeds", sources: [],
+        fetchedAt: new Date().toISOString(), scores: [],
+        note: "Nothing is in play for this sport at this moment. Check Matches for upcoming games.",
+      };
+      cacheSet(mem, sport, { at: Date.now(), body }, 20);
+      return send(res, 200, body, LIVE_CACHE);
+    }
     return send(res, 502, { ok: false, error: "Live scores are unavailable right now. Check your bookie for the score." });
   }
   const scores = mergeScores(lists);

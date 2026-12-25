@@ -1241,7 +1241,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227m";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227n";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -3508,9 +3508,9 @@ function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent||"")}
 function installCard(){
  if(isStandalone()||lsGet("ov-install-dismiss")==="1")return"";
  var ios=isIOS();
- var steps=ios?"<strong>iPhone:</strong> tap <strong>Share</strong> \u2192 <strong>Add to Home Screen</strong> \u2192 Add. Open OddsVault from the new icon, then tap <strong>Notify me \u2192 Allow</strong> below for goal and slip-won pop-ups.":
-  ovInstallPrompt?"<strong>Android:</strong> tap <strong>Install app</strong> below, open OddsVault from the new icon, then tap <strong>Notify me \u2192 Allow</strong> for goal and slip-won pop-ups.":
-  "<strong>Android Chrome:</strong> tap the <strong>\u22ee menu</strong> \u2192 <strong>Install app</strong> (or Add to Home Screen). Open OddsVault from the new icon, then tap <strong>Notify me \u2192 Allow</strong> for goal and slip-won pop-ups.";
+ var steps=ios?"<strong>iPhone:</strong> tap <strong>Share</strong> \u2192 <strong>Add to Home Screen</strong> \u2192 Add. Open OddsVault from the new icon, then tap <strong>Turn on notifications \u2192 Allow</strong> below for goal and slip-won pop-ups.":
+  ovInstallPrompt?"<strong>Android:</strong> tap <strong>Install app</strong> below, open OddsVault from the new icon, then tap <strong>Turn on notifications \u2192 Allow</strong> for goal and slip-won pop-ups.":
+  "<strong>Android Chrome:</strong> tap the <strong>\u22ee menu</strong> \u2192 <strong>Install app</strong> (or Add to Home Screen). Open OddsVault from the new icon, then tap <strong>Turn on notifications \u2192 Allow</strong> for goal and slip-won pop-ups.";
  return '<section class="card installcard"><div class="row"><div class="grow"><h3 style="margin:0">Add OddsVault to your Home Screen</h3><p class="dim" style="margin:6px 0 0">'+steps+'</p></div><button class="circle" aria-label="Dismiss install prompt" onclick="dismissInstall()">\u00d7</button></div>'+
  (!ios&&ovInstallPrompt?'<button class="btn blue full" style="margin-top:10px" onclick="installApp()">Install app</button>':"")+"</section>"}
 function dismissInstall(){ovUse("install_dismiss");lsSet("ov-install-dismiss","1");render(false)}
@@ -3752,17 +3752,17 @@ function notifyCard(compact){
  var perm=(typeof Notification!=="undefined")?Notification.permission:"unsupported";
  var on=lsGet("ov-push")==="on"&&perm==="granted";
  var staleOn=lsGet("ov-push")==="on"&&perm!=="granted";
- if(compact)return '<section class="card" aria-label="Phone notifications">'+cardHead("bell","blue","Phone notifications","Picks ready · goals · slip wins. Lost slips never buzz you.")+
+ if(compact)return '<section class="card" aria-label="Phone notifications">'+cardHead("bell","blue","Phone notifications","Picks ready · goals · slip wins.")+
  (staleOn?'<p class="amber">Notifications were on, but permission is now "'+esc(perm)+'" — allow them again to get alerts.</p>':"")+
- '<div class="row">'+(on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off</button><span class="dim small">Notifications on for this device.</span>'
-    :'<button class="btn pill solid" onclick="ovSubscribe()">Notify me</button><span class="dim small">iPhone: open OddsVault from the Home Screen icon first.</span>')+'</div>'+
+ '<div class="row">'+(on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off notifications</button><span class="dim small"><strong>Notifications are ON</strong> for this device.</span>'
+    :'<button class="btn pill solid" onclick="ovSubscribe()">Turn on notifications</button><span class="dim small"><strong>Notifications are OFF.</strong> iPhone: open OddsVault from the Home Screen icon first.</span>')+'</div>'+
  '<p class="dim small pushstatus" id="pushstatus-'+(++notifySeq)+'" role="status"></p></section>';
  return '<section class="card"><h3>Phone notifications</h3>'+
- '<p class="dim">Get an alert when <strong>today\'s picks are ready</strong>, when a <strong>goal goes in</strong> in today\'s slip games, and when a <strong>slip wins</strong>. Lost slips never buzz you. No spam — capped per day, and you can turn it off anytime.</p>'+
- '<p class="dim small"><strong>iPhone:</strong> first add OddsVault to your Home Screen — tap Share, then <strong>Add to Home Screen</strong>, open OddsVault from the new icon, then tap Notify me. <strong>Android:</strong> tap Notify me and allow notifications.</p>'+
+ '<p class="dim">Get an alert when <strong>today\'s picks are ready</strong>, when a <strong>goal goes in</strong> in today\'s slip games, and when a <strong>slip wins</strong>. No spam — capped per day, and you can turn it off anytime.</p>'+
+ '<p class="dim small"><strong>iPhone:</strong> first add OddsVault to your Home Screen — tap Share, then <strong>Add to Home Screen</strong>, open OddsVault from the new icon, then tap Turn on notifications. <strong>Android:</strong> tap Turn on notifications and allow notifications.</p>'+
  (staleOn?'<p class="amber">Notifications were on, but browser permission is now "'+esc(perm)+'" — alerts will not arrive until you allow them again.</p>':"")+
- (on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off notifications</button> <span class="dim small">Notifications on for this device.</span>'
-    :'<button class="btn pill solid" onclick="ovSubscribe()">Notify me</button>')+
+ (on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off notifications</button> <span class="dim small"><strong>Notifications are ON</strong> for this device.</span>'
+    :'<button class="btn pill solid" onclick="ovSubscribe()">Turn on notifications</button> <span class="dim small"><strong>Notifications are OFF.</strong></span>')+
  '<p class="dim small pushstatus" id="pushstatus-'+(++notifySeq)+'" role="status"></p></section>'}
 function pushStatus(t){document.querySelectorAll(".pushstatus").forEach(function(el){el.textContent=t})}
 function urlB64ToU8(b64){var pad="=".repeat((4-b64.length%4)%4);var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
@@ -3778,8 +3778,8 @@ function ovSubscribe(){ovUse("notifications_on");
      lsSet("ov-push-sub",JSON.stringify(sub.toJSON()));
      return fetch("/api/push?action=subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:sub.toJSON(),prefs:alertPrefs()})})
       .then(function(r){return r.json()}).then(function(d){
-       if(d.ok){lsSet("ov-push","on");pushStatus("Done — picks ready, goals in today's games, and slip wins. Lost slips never buzz you.")}
-       else{lsSet("ov-push","");pushStatus("Permission is allowed, but the server did not save your subscription yet, so notifications are NOT on. Tap Notify me to try again.")}
+       if(d.ok){lsSet("ov-push","on");pushStatus("Done — notifications are ON: picks ready, goals in today's games, and slip wins.")}
+       else{lsSet("ov-push","");pushStatus("Permission is allowed, but the server did not save your subscription yet, so notifications are NOT on. Tap Turn on notifications to try again.")}
        render(false)});
     })})});
  }).catch(function(){pushStatus("Could not turn on notifications. Check your connection and try again.")})}

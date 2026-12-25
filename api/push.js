@@ -5,7 +5,7 @@
 // retries). Sender is protected by PUSH_ADMIN_SECRET (header only) + VAPID.
 // Policy (owner 2026-12-25): "daily-ready", "goal" (a goal in a match on
 // today's public slips/pool) and "slip-won" (celebration) notifications
-// only. Lost slips NEVER push; settlement marks stay public/honest on
+// only. Settlement marks stay public/honest on
 // the site. The watcher (action=watch, secret header) polls the live
 // feed + daily payload, dedupes via stored state, aggregates bursts and
 // caps pushes per day so opted-in users are never spammed.
@@ -427,7 +427,7 @@ async function handler(req, res) {
       storage: storageKind(),
       ready: !!(process.env.VAPID_PUBLIC_KEY && storageKind()),
       types: PUSH_TYPES,
-      note: "Daily picks ready, goals in today's slip games, and slip-won celebrations. Lost slips never push.",
+      note: "Daily picks ready, goals in today's slip games, and slip-won celebrations.",
     });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
@@ -489,7 +489,7 @@ async function handler(req, res) {
     }
     const type = body.type || "";
     if (!PUSH_TYPES.includes(type)) {
-      return send(res, 400, { ok: false, error: "Only daily-ready, goal and slip-won notifications are allowed. Lost slips never push." });
+      return send(res, 400, { ok: false, error: "Only daily-ready, goal and slip-won notifications are allowed." });
     }
     const payload = {
       type,

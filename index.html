@@ -9,6 +9,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is OddsVault free?","acceptedAnswer":{"@type":"Answer","text":"Yes. OddsVault is free to use. It shows researched slips with honest estimated chances and real booking codes where supported. 18+ only."}},{"@type":"Question","name":"Are the picks guaranteed or sure odds?","acceptedAnswer":{"@type":"Answer","text":"No. Nothing is sure. Every slip shows its estimated chance, and even the least-risk slip can lose. Only stake what you can afford to lose and do not chase losses."}},{"@type":"Question","name":"Which bookmakers have real booking codes?","acceptedAnswer":{"@type":"Answer","text":"SportyBet, MSport, Paripesa and 22Bet codes are shown only when minted and read back. Where a code is not supported, OddsVault shows honest copy-slip steps instead of a fake code."}}]}</script><link rel="preconnect" href="https://r2.thesportsdb.com">
 <script data-theme-init="1">try{document.documentElement.dataset.theme="light";localStorage.setItem("ov-theme","light")}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
+/* Phone large-text layout guard: chip rows wrap, never squeeze. */
 :root{--muted:#b9c8e2;--bg:#05070d;--surface:#101827;--surface2:#16223a;--text:#f7fafd;--dim:#b9c8e2;--border:#22304d;--accent:#2f7bff;--accent-text:#7fb0ff;--on-accent:#05070d;--amber:#f0b35e;--red:#ff9a86;--panel:#000;--panel2:#22304d;--panel-dim:#bccdf0;--nav:#0a101d}
 @media(prefers-color-scheme:light){:root{--muted:#46587a;--bg:#fff;--surface:#fff;--surface2:#eef3fb;--text:#0a1220;--dim:#46587a;--border:#c9d6ec;--accent-text:#1d4ed8;--amber:#9a5b00;--red:#c2410c;--panel:#05070d;--nav:#ffffff} .risk.lo{color:#15803d}}
 html[data-theme="light"]{color-scheme:light;--muted:#3d4f73;--bg:#fff;--surface:#fff;--surface2:#eef3fb;--text:#0a1220;--dim:#3d4f73;--border:#b9cbe8;--accent:#1d6fe0;--accent-text:#1d4ed8;--on-accent:#fff;--amber:#8a5200;--red:#b3370a;--panel:#eef3fb;--panel2:#c9d6ec;--panel-dim:#33465f;--nav:#ffffff}
@@ -1241,7 +1242,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227n";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227o";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},

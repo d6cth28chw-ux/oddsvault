@@ -269,7 +269,8 @@ function detectEvents(state, scores, daily, now) {
     const prev = next.scores[m.eventId];
     if (seeded && prev && (h > prev.h || a > prev.a) && (m.live || m.finished)) {
       goals.push({ eventId: m.eventId, home: m.home, away: m.away,
-        league: m.league || null, minute: m.minuteLabel || null, h, a });
+        league: m.league || null, minute: m.minuteLabel || null, h, a,
+        scorer: h > prev.h ? m.home : m.away });
     }
     if (!prev || h !== prev.h || a !== prev.a) {
       next.scores[m.eventId] = { h, a, at: now };
@@ -311,6 +312,23 @@ function goalPayload(goals) {
   return { type: "goal", title: goals.length + " goals in today's games",
     body: goals.map((g) => g.home + " " + g.h + "-" + g.a + " " + g.away).join(" · ").slice(0, 160) + " · 18+",
     url: "/#live", tag: "oddsvault-goal-" + Date.now() };
+}
+// Scoring-team crest as notification icon/image (owner 2026-12-25).
+// Existing verified crest lookup only (exact match, TheSportsDB/ESPN);
+// no match or slow lookup -> no icon field, SW falls back to site icon.
+// Never delays the push beyond ~1.5s.
+async function addCrestIcon(payload, goals) {
+  try {
+    if (!goals || goals.length !== 1 || !goals[0].scorer) return payload;
+    const crest = require("./crest");
+    const hit = await Promise.race([
+      crest.lookup(goals[0].scorer, "football"),
+      new Promise((r) => setTimeout(() => r(null), 1500)),
+    ]);
+    const badge = hit && crest.validBadge(hit.badge || "");
+    if (badge) { payload.icon = badge; payload.image = badge; }
+  } catch (_) { /* fallback site icon */ }
+  return payload;
 }
 function winPayload(wins) {
   if (wins.length === 1) {
@@ -357,7 +375,8 @@ async function watchOnce(body) {
     report.active = det.active;
     const toSend = [];
     if (det.goals.length && det.nextState.day.goalPushes < GOAL_CAP_DAY) {
-      toSend.push({ kind: "goal", count: det.goals.length, payload: goalPayload(det.goals) });
+      toSend.push({ kind: "goal", count: det.goals.length,
+        payload: await addCrestIcon(goalPayload(det.goals), det.goals) });
       det.nextState.day.goalPushes++;
     }
     if (det.wins.length && det.nextState.day.winPushes < WIN_CAP_DAY) {
@@ -498,3 +517,4 @@ module.exports.safePushUrl = safePushUrl;
 module.exports._detectEvents = detectEvents;
 module.exports._goalPayload = goalPayload;
 module.exports._winPayload = winPayload;
+module.exports._addCrestIcon = addCrestIcon;

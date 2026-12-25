@@ -54,6 +54,7 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;min-hei
 input[type=range]{width:100%;accent-color:var(--accent);min-height:44px;-webkit-appearance:none;appearance:none;background:transparent}input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--border)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);margin-top:-12px}input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:var(--surface2)}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff}
 label.f{display:block;font-weight:600;margin:12px 0 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Phone large-text layout guard: chip rows wrap, never squeeze. */
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:stretch}
 .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-weight:600;color:var(--text)}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}

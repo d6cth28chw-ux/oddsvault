@@ -342,4 +342,6 @@ module.exports = async (req, res) => {
 };
 // Exported for local tests only; Vercel calls the default handler above.
 module.exports._merge = mergeScores;
+module.exports._sportyLive = sportyLive;
+module.exports._sportscoreLive = sportscoreLive;
 module.exports._sameMatch = sameMatch;

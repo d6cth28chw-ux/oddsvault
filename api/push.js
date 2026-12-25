@@ -3,9 +3,12 @@
 // else Vercel Blob if BLOB_READ_WRITE_TOKEN set. Without either, subscribe
 // returns honest 503 setup-needed (client keeps the subscription locally and
 // retries). Sender is protected by PUSH_ADMIN_SECRET (header only) + VAPID.
-// Policy: ONLY "daily-ready" and "entered" (won) notifications. Cut/lost
-// alerts are rejected here and in the service worker. Record page still
-// shows losers transparently for that day.
+// Policy (owner 2026-12-25): "daily-ready", "goal" (a goal in a match on
+// today's public slips/pool) and "slip-won" (celebration) notifications
+// only. Lost slips NEVER push; settlement marks stay public/honest on
+// the site. The watcher (action=watch, secret header) polls the live
+// feed + daily payload, dedupes via stored state, aggregates bursts and
+// caps pushes per day so opted-in users are never spammed.
 // Security: subscription endpoints are server-fetched by web-push, so they
 // are allowlisted to known push-service hosts (SSRF guard), length/key
 // checked, and only {endpoint, keys:{p256dh,auth}} is ever stored.
@@ -131,6 +134,270 @@ function safePushUrl(raw) {
   } catch (_) { return fallback; }
 }
 
+
+const PUSH_TYPES = ["daily-ready", "goal", "slip-won"];
+const WATCH_STATE_PATH = "oddsvault-push-watch.json";
+const DAILY_PATH = "oddsvault-daily.json";
+const GOAL_CAP_DAY = 20;
+const WIN_CAP_DAY = 6;
+
+async function stateRead() {
+  if (storageKind() === "kv") {
+    const raw = await kv(["GET", "ov:push:watch"]).catch(() => null);
+    try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+  }
+  const { get } = require("@vercel/blob");
+  const r = await get(WATCH_STATE_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
+}
+async function stateWrite(state) {
+  if (storageKind() === "kv") { await kv(["SET", "ov:push:watch", JSON.stringify(state)]); return; }
+  const { put } = require("@vercel/blob");
+  await put(WATCH_STATE_PATH, JSON.stringify(state), {
+    access: "private", contentType: "application/json",
+    addRandomSuffix: false, allowOverwrite: true,
+    abortSignal: AbortSignal.timeout(10000),
+  });
+}
+async function dailyRead() {
+  const { get } = require("@vercel/blob");
+  const r = await get(DAILY_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
+}
+
+// Send one payload to every subscriber. Returns counts; prunes dead subs.
+async function sendToAll(payloadObj) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    const e = new Error("VAPID keys not set"); e.code = "SETUP"; throw e;
+  }
+  if (!storageKind()) { const e = new Error("Push storage not set up"); e.code = "SETUP"; throw e; }
+  const webpush = require("web-push");
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:oddsvault@example.com",
+    process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const payload = JSON.stringify(payloadObj);
+  const subs = await allSubs();
+  let sent = 0, failed = 0, pruned = 0, skippedInvalid = 0, notAttempted = 0;
+  const deadline = Date.now() + SEND_DEADLINE_MS;
+  let idx = 0;
+  async function worker() {
+    while (idx < subs.length) {
+      if (Date.now() > deadline) { notAttempted += subs.length - idx; idx = subs.length; break; }
+      const raw = subs[idx++];
+      const sub = sanitizeSub(raw);
+      if (!sub) {
+        skippedInvalid++;
+        if (raw && typeof raw.endpoint === "string") { await deleteSub(raw.endpoint).catch(() => {}); pruned++; }
+        continue;
+      }
+      try {
+        await Promise.race([
+          webpush.sendNotification(sub, payload, { timeout: SEND_TIMEOUT_MS, TTL: 3600 }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("push timeout")), SEND_TIMEOUT_MS + 2000)),
+        ]);
+        sent++;
+      } catch (e) {
+        failed++;
+        if (e.statusCode === 404 || e.statusCode === 410) { await deleteSub(sub.endpoint).catch(() => {}); pruned++; }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(SEND_CONCURRENCY, subs.length || 1) }, worker));
+  return { subscribers: subs.length, sent, failed, pruned, skippedInvalid,
+    ...(notAttempted ? { partial: true, notAttempted } : {}) };
+}
+
+function lagosDay() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+}
+function trackedEventIds(daily) {
+  const ids = new Set();
+  const addLegs = (legs) => { for (const l of legs || []) if (l && l.eventId) ids.add(String(l.eventId)); };
+  addLegs(daily && daily.pool);
+  for (const s of (daily && daily.ladder) || []) addLegs(s && s.legs);
+  for (const s of (daily && daily.slips) || []) addLegs(s && s.legs);
+  return ids;
+}
+function wonSlips(daily) {
+  // One entry per code (shared codes across ladder sizes celebrate once).
+  const byCode = new Map();
+  const scan = (arr, date) => {
+    for (const s of arr || []) {
+      if (!s || s.result !== "won" || !s.code) continue;
+      const key = String(date || "") + "|" + s.code;
+      const prev = byCode.get(key);
+      if (!prev || (s.target || 0) > (prev.target || 0)) {
+        byCode.set(key, { key, code: s.code, target: s.target || null,
+          combined: typeof s.combined === "number" ? s.combined : null });
+      }
+    }
+  };
+  scan(daily && daily.ladder, daily && daily.ladderDate);
+  scan(daily && daily.slips, daily && daily.ladderDate);
+  scan(daily && daily.yesterday, daily && daily.yesterdayDate);
+  return [...byCode.values()];
+}
+
+// Pure detection step (exported for tests): given previous state, live
+// scores and daily payload, returns {events, nextState, active}.
+// First ever run seeds baselines and emits nothing, so deploying never
+// blasts old goals/wins. A score first seen mid-match is a baseline,
+// not a goal. Lost slips are never events.
+function detectEvents(state, scores, daily, now) {
+  const day = lagosDay();
+  const seeded = !!(state && state.seededAt);
+  const next = {
+    v: 1,
+    seededAt: seeded ? state.seededAt : new Date(now).toISOString(),
+    scores: { ...((state && state.scores) || {}) },
+    won: { ...((state && state.won) || {}) },
+    day: state && state.day && state.day.date === day
+      ? { ...state.day } : { date: day, goalPushes: 0, winPushes: 0 },
+    lastRun: new Date(now).toISOString(),
+    lastEvents: (state && state.lastEvents) || [],
+  };
+  const tracked = trackedEventIds(daily);
+  const goals = [];
+  let active = false;
+  for (const m of scores || []) {
+    if (!m || !tracked.has(String(m.eventId))) continue;
+    if (m.live) active = true;
+    const h = typeof m.homeScore === "number" ? m.homeScore : null;
+    const a = typeof m.awayScore === "number" ? m.awayScore : null;
+    if (h === null || a === null) continue;
+    const prev = next.scores[m.eventId];
+    if (seeded && prev && (h > prev.h || a > prev.a) && (m.live || m.finished)) {
+      goals.push({ eventId: m.eventId, home: m.home, away: m.away,
+        league: m.league || null, minute: m.minuteLabel || null, h, a });
+    }
+    if (!prev || h !== prev.h || a !== prev.a) {
+      next.scores[m.eventId] = { h, a, at: now };
+    }
+  }
+  // Prune score baselines older than 2 days.
+  for (const [k, v] of Object.entries(next.scores)) {
+    if (!v || now - (v.at || 0) > 2 * 864e5) delete next.scores[k];
+  }
+  const wins = [];
+  for (const w of wonSlips(daily)) {
+    if (next.won[w.key]) continue;
+    next.won[w.key] = now;
+    if (seeded) wins.push(w);
+  }
+  for (const [k, v] of Object.entries(next.won)) {
+    if (now - v > 7 * 864e5) delete next.won[k];
+  }
+  // Pending slip with every leg kicked off: settlement may land any
+  // minute, so keep loop-checking at seconds pace.
+  if (!active) {
+    for (const s of [...((daily && daily.ladder) || []), ...((daily && daily.slips) || [])]) {
+      if (!s || s.result === "won" || s.result === "lost") continue;
+      const legs = s.legs || [];
+      if (legs.length && legs.every((l) => l && l.kickoff && l.kickoff < now)) { active = true; break; }
+    }
+  }
+  return { seeded, goals, wins, nextState: next, active };
+}
+
+function goalPayload(goals) {
+  if (goals.length === 1) {
+    const g = goals[0];
+    return { type: "goal",
+      title: ("GOAL — " + g.home + " " + g.h + "-" + g.a + " " + g.away).slice(0, 80),
+      body: [g.league, g.minute, "In today's OddsVault games. 18+"].filter(Boolean).join(" · ").slice(0, 180),
+      url: "/#live", tag: "oddsvault-goal-" + g.eventId + "-" + g.h + "-" + g.a };
+  }
+  return { type: "goal", title: goals.length + " goals in today's games",
+    body: goals.map((g) => g.home + " " + g.h + "-" + g.a + " " + g.away).join(" · ").slice(0, 160) + " · 18+",
+    url: "/#live", tag: "oddsvault-goal-" + Date.now() };
+}
+function winPayload(wins) {
+  if (wins.length === 1) {
+    const w = wins[0];
+    return { type: "slip-won", title: "Slip won",
+      body: (w.code + (w.combined ? " (" + w.combined.toFixed(2) + " odds)" : "") +
+        " landed. See it on OddsVault. 18+ only — nothing is sure.").slice(0, 180),
+      url: "/#picks", tag: "oddsvault-won-" + w.code };
+  }
+  return { type: "slip-won", title: wins.length + " slips won",
+    body: (wins.map((w) => w.code).join(", ") + " landed. See them on OddsVault. 18+ only — nothing is sure.").slice(0, 180),
+    url: "/#picks", tag: "oddsvault-won-" + Date.now() };
+}
+
+async function watchOnce(body) {
+  const dryRun = !!(body && body.dryRun);
+  const simulate = body && body.simulate && typeof body.simulate === "object" ? body.simulate : null;
+  const loopSecs = Math.min(50, Math.max(0, Number(body && body.loopSecs) || 0));
+  const checkSecs = Math.min(15, Math.max(3, Number(body && body.checkSecs) || 5));
+  const started = Date.now();
+  const deadline = started + loopSecs * 1000;
+  const report = { ok: true, dryRun, simulated: !!simulate, checks: 0,
+    seeded: false, goalEvents: 0, winEvents: 0, pushes: [], active: false };
+  let state = simulate ? (simulate.state || null) : await stateRead().catch(() => null);
+  for (;;) {
+    const checkStart = Date.now();
+    let scores, daily;
+    if (simulate) {
+      scores = simulate.scores || [];
+      daily = simulate.daily || {};
+    } else {
+      daily = await dailyRead().catch(() => null);
+      const live = require("./live");
+      try { scores = await live._sportyLive("football"); }
+      catch (_) {
+        try { scores = await live._sportscoreLive("football") || []; }
+        catch (_) { scores = []; }
+      }
+    }
+    const detectedAt = Date.now();
+    const det = detectEvents(state, scores, daily, detectedAt);
+    report.checks++;
+    report.seeded = det.seeded;
+    report.active = det.active;
+    const toSend = [];
+    if (det.goals.length && det.nextState.day.goalPushes < GOAL_CAP_DAY) {
+      toSend.push({ kind: "goal", count: det.goals.length, payload: goalPayload(det.goals) });
+      det.nextState.day.goalPushes++;
+    }
+    if (det.wins.length && det.nextState.day.winPushes < WIN_CAP_DAY) {
+      toSend.push({ kind: "slip-won", count: det.wins.length, payload: winPayload(det.wins) });
+      det.nextState.day.winPushes++;
+    }
+    report.goalEvents += det.goals.length;
+    report.winEvents += det.wins.length;
+    state = det.nextState;
+    if (toSend.length && !dryRun && !simulate) {
+      // Claim in state BEFORE sending: an overlapping run then cannot
+      // duplicate the push. Worst case a crash loses one celebration,
+      // never spams twice.
+      state.lastEvents = toSend.map((t) => ({ kind: t.kind, count: t.count,
+        title: t.payload.title, detectedAt: new Date(detectedAt).toISOString() }))
+        .concat(state.lastEvents || []).slice(0, 20);
+      await stateWrite(state).catch(() => {});
+    }
+    for (const t of toSend) {
+      if (dryRun || simulate) {
+        report.pushes.push({ kind: t.kind, count: t.count, wouldSend: t.payload,
+          detectToPushMs: Date.now() - detectedAt });
+      } else {
+        const sentAt = Date.now();
+        const r = await sendToAll(t.payload).catch((e) => ({ error: e.code || "send failed" }));
+        report.pushes.push({ kind: t.kind, count: t.count, title: t.payload.title,
+          detectToPushMs: sentAt - detectedAt, ...r });
+      }
+    }
+    if (simulate || dryRun) break;
+    if (!det.active || Date.now() + checkSecs * 1000 > deadline) break;
+    const wait = Math.max(0, checkSecs * 1000 - (Date.now() - checkStart));
+    await new Promise((r) => setTimeout(r, wait));
+  }
+  if (!dryRun && !simulate) await stateWrite(state).catch(() => {});
+  report.elapsedMs = Date.now() - started;
+  report.day = state && state.day;
+  return report;
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, "https://oddsvault.local");
   const action = url.searchParams.get("action") || "";
@@ -140,8 +407,8 @@ async function handler(req, res) {
       vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null,
       storage: storageKind(),
       ready: !!(process.env.VAPID_PUBLIC_KEY && storageKind()),
-      types: ["daily-ready"],
-      note: "Only daily picks ready alerts.",
+      types: PUSH_TYPES,
+      note: "Daily picks ready, goals in today's slip games, and slip-won celebrations. Lost slips never push.",
     });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST only" });
@@ -167,7 +434,7 @@ async function handler(req, res) {
         const sub = sanitizeSub(body.subscription);
         if (!sub) return send(res, 400, { ok: false, error: "Invalid subscription." });
         await saveSub(sub);
-        return send(res, 200, { ok: true, subscribed: true, types: ["daily-ready"] });
+        return send(res, 200, { ok: true, subscribed: true, types: PUSH_TYPES });
       }
       // Delete is hash-only (no fetch), so a plain https/length check is
       // enough and legacy endpoints can still unsubscribe.
@@ -183,71 +450,51 @@ async function handler(req, res) {
     }
   }
 
+  if (action === "watch") {
+    const secretOk = secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")
+      || secretEqual(req.headers["x-ov-admin"], process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "");
+    if (!secretOk) return send(res, 401, { ok: false, error: "Unauthorized." });
+    if (!storageKind()) return send(res, 503, { ok: false, setupNeeded: true, error: "Push storage not set up." });
+    try {
+      const report = await watchOnce(body);
+      return send(res, 200, report);
+    } catch (e) {
+      return send(res, 502, { ok: false, error: "Watch failed: " + String(e && e.message || e).slice(0, 120) });
+    }
+  }
+
   if (action === "send") {
     // Header only — a secret in the JSON body would end up in logs/caches.
     if (!secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")) {
       return send(res, 401, { ok: false, error: "Unauthorized." });
     }
     const type = body.type || "";
-    if (type !== "daily-ready") {
-      return send(res, 400, { ok: false, error: "Only daily-ready notifications are allowed." });
+    if (!PUSH_TYPES.includes(type)) {
+      return send(res, 400, { ok: false, error: "Only daily-ready, goal and slip-won notifications are allowed. Lost slips never push." });
     }
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
-      return send(res, 503, { ok: false, setupNeeded: true, error: "VAPID keys not set in Vercel env." });
-    }
-    if (!storageKind()) return send(res, 503, { ok: false, setupNeeded: true, error: "Push storage not set up." });
-    let webpush;
-    try { webpush = require("web-push"); } catch (_) {
-      return send(res, 503, { ok: false, error: "web-push dependency missing." });
-    }
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:oddsvault@example.com",
-      process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-    const payload = JSON.stringify({
+    const payload = {
       type,
       title: String(body.title || "OddsVault — today's picks ready").slice(0, 80),
       body: String(body.body || "").slice(0, 180),
       url: safePushUrl(body.url),
       tag: "oddsvault-" + type + "-" + new Date().toISOString().slice(0, 10),
-    });
-    let subs;
-    try { subs = await allSubs(); } catch (_) {
+    };
+    try {
+      const r = await sendToAll(payload);
+      return send(res, 200, { ok: true, type, ...r });
+    } catch (e) {
+      if (e && e.code === "SETUP") return send(res, 503, { ok: false, setupNeeded: true, error: e.message });
       return send(res, 502, { ok: false, error: "Could not load subscriptions." });
     }
-    let sent = 0, failed = 0, pruned = 0, skippedInvalid = 0, notAttempted = 0;
-    const deadline = Date.now() + SEND_DEADLINE_MS;
-    let idx = 0;
-    async function worker() {
-      while (idx < subs.length) {
-        if (Date.now() > deadline) { notAttempted += subs.length - idx; idx = subs.length; break; }
-        const raw = subs[idx++];
-        const sub = sanitizeSub(raw); // re-validate stored rows (legacy/junk)
-        if (!sub) {
-          skippedInvalid++;
-          if (raw && typeof raw.endpoint === "string") { await deleteSub(raw.endpoint).catch(() => {}); pruned++; }
-          continue;
-        }
-        try {
-          await Promise.race([
-            webpush.sendNotification(sub, payload, { timeout: SEND_TIMEOUT_MS, TTL: 3600 }),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("push timeout")), SEND_TIMEOUT_MS + 2000)),
-          ]);
-          sent++;
-        } catch (e) {
-          failed++;
-          if (e.statusCode === 404 || e.statusCode === 410) { await deleteSub(sub.endpoint).catch(() => {}); pruned++; }
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(SEND_CONCURRENCY, subs.length || 1) }, worker));
-    return send(res, 200, {
-      ok: true, type, subscribers: subs.length, sent, failed, pruned, skippedInvalid,
-      ...(notAttempted ? { partial: true, notAttempted, warning: "Send deadline reached; some subscribers were not attempted." } : {}),
-    });
   }
-  return send(res, 400, { ok: false, error: "action must be config, subscribe, unsubscribe or send." });
+  return send(res, 400, { ok: false, error: "action must be config, subscribe, unsubscribe, send or watch." });
 }
 module.exports = handler;
 module.exports.validSub = validSub;
 module.exports.sanitizeSub = sanitizeSub;
 module.exports.validEndpoint = validEndpoint;
 module.exports.safePushUrl = safePushUrl;
+
+module.exports._detectEvents = detectEvents;
+module.exports._goalPayload = goalPayload;
+module.exports._winPayload = winPayload;

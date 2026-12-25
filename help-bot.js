@@ -231,7 +231,7 @@ function answer(raw){
   h+="<p>Set <b>My bookie</b> at the top of the page and slips switch to your bookie automatically.</p>";
   return {html:h+acts([act("Open Picks","go","picks")])}}
  if(/notif|notify|alerts/.test(q))
-  return {html:"<p>Notifications send <b>daily picks ready</b> alerts.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home. On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
+  return {html:"<p>Notifications send <b>picks ready, goal and slip-won</b> alerts. Lost slips never buzz you.</p><p>Tap <b>Notify me</b> in the Phone notifications card on Home, just under the quick actions (also at the bottom of My Slips). On iPhone, first add OddsVault to your Home Screen, open it from the new icon, then tap Notify me.</p>"+acts([act("Open Home","go","home"),act("Open Guide","go","guide")])};
  if(/live|score/.test(q))
   return {html:"<p><b>Live scores</b> shows scores and minutes, and marks your slip legs green or red as games play.</p>"+acts([act("Open Live scores","go","live")])};
  if(/match|fixture|game.*today|all markets/.test(q))

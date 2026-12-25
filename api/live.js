@@ -16,7 +16,7 @@
 // score is labelled with its source(s); nothing is invented.
 // Virtual/SRL/simulated events excluded.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet, sharedCache, singleflight, capture } = require("./_lib/bookie");
-const LIVE_CACHE = sharedCache(45, 180, 600); // CDN-shared: 1 fetch / 45s serves every user
+const LIVE_CACHE = sharedCache(12, 60, 600); // CDN-shared: 1 upstream merge / 12s serves every user (owner 2026-12-25 faster live)
 
 const SPORT_IDS = { football: 1, basketball: 2, tennis: 5, hockey: 4, darts: 22 };
 const ESPN = {
@@ -282,7 +282,7 @@ async function liveHandler(req, res) {
   const sport = (url.searchParams.get("sport") || "football").toLowerCase();
   if (!Object.hasOwn(SPORT_IDS, sport)) return send(res, 400, { ok: false, error: "Unknown sport." });
   const hit = mem.get(sport);
-  if (hit && Date.now() - hit.at < 45000) {
+  if (hit && Date.now() - hit.at < 12000) {
     return send(res, 200, hit.body, LIVE_CACHE);
   }
   const settled = await Promise.allSettled([
@@ -335,7 +335,7 @@ module.exports = async (req, res) => {
   const sport = (new URL(req.url, "https://oddsvault.local").searchParams.get("sport") || "football").toLowerCase();
   if (!Object.hasOwn(SPORT_IDS, sport)) return liveHandler(req, res);
   const hit = mem.get(sport);
-  if (hit && Date.now() - hit.at < 45000) return send(res, 200, hit.body, LIVE_CACHE);
+  if (hit && Date.now() - hit.at < 12000) return send(res, 200, hit.body, LIVE_CACHE);
   const out = await singleflight("live:" + sport, () => capture(liveHandler, req));
   if (out.status >= 400 && hit) return send(res, 200, { ...hit.body, stale: true }, LIVE_CACHE);
   return send(res, out.status, out.body, out.cache || undefined);

@@ -15,7 +15,7 @@
 // odds; SofaScore/Flashscore/LiveScore/Sky have no legal free data route.
 const { send, bookieFetch, isRateLimitPayload, rateLimited, clientKey, cacheSet, sharedCache, singleflight, capture } = require("./_lib/bookie");
 const FIX_CACHE = sharedCache(900, 3600, 86400); // CDN-shared 15min, stale served on upstream failure
-const FIX_PARTIAL_CACHE = sharedCache(60, 120, 3600);
+const FIX_PARTIAL_CACHE = sharedCache(300, 600, 3600); // partial list still served 5min: cold rebuilds are the slow path
 
 const WAT = 60 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +56,7 @@ const pageMem = new Map(); // sport|timeline|page -> {at, json|null} shared acro
 async function fetchPage(sport, timelineHours, pageNum, deadline) {
   const pk = sport + "|" + timelineHours + "|" + pageNum;
   const ph = pageMem.get(pk);
-  if (ph && Date.now() - ph.at < (ph.json ? 300000 : 30000)) return ph.json; // success 5min, failure 30s (no hammering a rate limit)
+  if (ph && Date.now() - ph.at < (ph.json ? 720000 : 30000)) return ph.json; // success 12min (aligns CDN 15min), failure 30s
   const json = await singleflight("fixpage:" + pk, () => fetchPageUpstream(sport, timelineHours, pageNum, deadline));
   cacheSet(pageMem, pk, { at: Date.now(), json }, 60);
   return json;
@@ -126,7 +126,7 @@ function mapFixture(e, sport, lite) {
     markets: picked.map((m) => ({
       id: m.id,
       desc: m.desc,
-      specifier: m.specifier || null,
+      ...(m.specifier ? { specifier: m.specifier } : {}), // omit null specifier: smaller payload, client reads specifier||null
       outcomes: (m.outcomes || [])
         .filter((o) => o.isActive !== 0 && Number(o.odds) > 1)
         .map((o) => ({ id: o.id, desc: o.desc, odds: Number(o.odds) })),
@@ -370,7 +370,7 @@ module.exports = async (req, res) => {
     u.searchParams.get("lite") || "", u.searchParams.get("date") || "",
     u.searchParams.get("days") || "", watDayKey(Date.now())].join("|");
   const hit = bodyMem.get(key);
-  const ttl = hit && hit.body && hit.body.partial ? 60000 : 600000;
+  const ttl = hit && hit.body && hit.body.partial ? 300000 : 600000;
   if (hit && Date.now() - hit.at < ttl) return send(res, 200, hit.body, hit.cache);
   const out = await singleflight(key, () => capture(fixturesHandler, req));
   if (out.status === 200 && out.body && out.body.ok) {

@@ -196,6 +196,7 @@ function uniqueHash(u) {
   return crypto.createHmac("sha256", secret).update("ov-uid:" + u).digest("hex").slice(0, 24);
 }
 async function flushUsage() {
+  if (blobDown()) return; // keep counts in memory, burn no ops while suspended
   if (!usagePendingCount && !uniquePending.size) return;
   const batch = usagePending; usagePending = {}; usagePendingCount = 0; usageLastFlush = Date.now();
   const uBatch = [...uniquePending]; uniquePending = new Set();
@@ -422,6 +423,7 @@ async function saveAssistStats(stats, force) {
   // Batch: one Blob put per chat message burns the 2,000/month advanced
   // -op Hobby allowance. Aggregate stats tolerate a few minutes' delay.
   assistStatsPending = stats; assistStatsDirty++;
+  if (blobDown()) return;
   if (!force && assistStatsDirty < 20 && Date.now() - assistStatsLastSave < 5 * 60 * 1000) return;
   stats.updatedAt = new Date().toISOString();
   if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_STATS, stats);

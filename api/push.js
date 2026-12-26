@@ -141,30 +141,62 @@ const DAILY_PATH = "oddsvault-daily.json";
 const GOAL_CAP_DAY = 20;
 const WIN_CAP_DAY = 6;
 
+// Blob circuit breaker (2026-12-26): the watcher used to put() watch
+// state on EVERY 30s run = ~2,880 advanced ops/day vs the Hobby Blob
+// allowance of 2,000/month, which suspended the store. Now: write only
+// on material change, cache daily reads, and back off when suspended.
+let blobDownUntil = 0;
+function noteBlobError(e) {
+  if (/BlobStoreSuspended|suspended|store is blocked/i.test(String((e && (e.name + " " + e.message)) || e || "")))
+    blobDownUntil = Date.now() + 10 * 60 * 1000;
+  return e;
+}
+function blobDown() { return storageKind() === "blob" && Date.now() < blobDownUntil; }
 async function stateRead() {
   if (storageKind() === "kv") {
     const raw = await kv(["GET", "ov:push:watch"]).catch(() => null);
     try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
   }
+  if (blobDown()) { const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
   const { get } = require("@vercel/blob");
-  const r = await get(WATCH_STATE_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
+  const r = await get(WATCH_STATE_PATH, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(10000) })
+    .catch((e) => { throw noteBlobError(e); });
   if (!r || r.statusCode !== 200 || !r.stream) return null;
   try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
 }
 async function stateWrite(state) {
   if (storageKind() === "kv") { await kv(["SET", "ov:push:watch", JSON.stringify(state)]); return; }
+  if (blobDown()) return;
   const { put } = require("@vercel/blob");
-  await put(WATCH_STATE_PATH, JSON.stringify(state), {
-    access: "private", contentType: "application/json",
-    addRandomSuffix: false, allowOverwrite: true,
-    abortSignal: AbortSignal.timeout(10000),
-  });
+  try {
+    await put(WATCH_STATE_PATH, JSON.stringify(state), {
+      access: "private", contentType: "application/json",
+      addRandomSuffix: false, allowOverwrite: true,
+      abortSignal: AbortSignal.timeout(10000),
+    });
+  } catch (e) { throw noteBlobError(e); }
 }
+function stateMaterial(state) {
+  if (!state) return "";
+  const { lastRun, ...rest } = state;
+  return JSON.stringify(rest);
+}
+let dailyCache = { at: 0, data: null };
 async function dailyRead() {
+  if (dailyCache.data && Date.now() - dailyCache.at < 60000) return dailyCache.data;
+  if (blobDown()) {
+    try { const f = require("./_lib/fallback-daily.json");
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+      if (f && f.validForLagosDay === today) return f.data;
+    } catch (_) {}
+    return null;
+  }
   const { get } = require("@vercel/blob");
-  const r = await get(DAILY_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
-  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
+  const r = await get(DAILY_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) })
+    .catch((e) => { noteBlobError(e); return null; });
+  if (!r || r.statusCode !== 200 || !r.stream) return blobDown() ? dailyRead() : null;
+  try { const d = JSON.parse(await new Response(r.stream).text());
+    dailyCache = { at: Date.now(), data: d }; return d; } catch (_) { return null; }
 }
 
 // Send one payload to every subscriber. Returns counts; prunes dead subs.
@@ -343,6 +375,50 @@ function winPayload(wins) {
     url: "/#picks", tag: "oddsvault-won-" + Date.now() };
 }
 
+// Atomic per-event claim (fix 2026-12-25 duplicate goal pushes): the
+// shared watch-state file is last-write-wins and Blob reads can serve a
+// stale copy for up to ~60s, so overlapping watcher runs re-detected the
+// same goal and each sent. A create-only claim object per event is the
+// gate: exactly one run wins it, others skip. Claim failure = no send
+// (fail closed: lose a celebration, never spam duplicates).
+function claimPath(key) {
+  return "oddsvault-push-claims/" + crypto.createHash("sha256").update(key).digest("hex") + ".json";
+}
+async function claimEvent(key) {
+  if (storageKind() === "kv") {
+    const r = await kv(["SET", "ov:push:claim:" + key, String(Date.now()), "NX", "EX", 7 * 86400]);
+    return r === "OK";
+  }
+  const { put } = require("@vercel/blob");
+  try {
+    await put(claimPath(key), JSON.stringify({ key, at: new Date().toISOString() }), {
+      access: "private", contentType: "application/json",
+      addRandomSuffix: false, allowOverwrite: false,
+      abortSignal: AbortSignal.timeout(10000),
+    });
+    return true;
+  } catch (e) {
+    if (/already exists|allowOverwrite/i.test(String(e && e.message || e))) return false;
+    throw noteBlobError(e);
+  }
+}
+const simulateClaims = new Set();
+function claimSimulated(key) {
+  if (simulateClaims.has(key)) return false;
+  simulateClaims.add(key); return true;
+}
+async function filterClaimed(items, keyOf, simulate, report) {
+  const kept = [];
+  for (const item of items) {
+    const key = keyOf(item);
+    try {
+      const won = simulate ? claimSimulated(key) : await claimEvent(key);
+      if (won) kept.push(item); else report.deduped = (report.deduped || 0) + 1;
+    } catch (_) { report.claimErrors = (report.claimErrors || 0) + 1; }
+  }
+  return kept;
+}
+
 async function watchOnce(body) {
   const dryRun = !!(body && body.dryRun);
   const simulate = body && body.simulate && typeof body.simulate === "object" ? body.simulate : null;
@@ -352,7 +428,16 @@ async function watchOnce(body) {
   const deadline = started + loopSecs * 1000;
   const report = { ok: true, dryRun, simulated: !!simulate, checks: 0,
     seeded: false, goalEvents: 0, winEvents: 0, pushes: [], active: false };
-  let state = simulate ? (simulate.state || null) : await stateRead().catch(() => null);
+  let state;
+  if (simulate) state = simulate.state || null;
+  else {
+    try { state = await stateRead(); }
+    catch (e) { // never seed fresh + blast duplicates when storage is down
+      return { ...report, ok: false, storageUnavailable: true,
+        error: "Push storage unavailable; watcher paused, no pushes sent." };
+    }
+  }
+  const stateAtStart = stateMaterial(state);
   for (;;) {
     const checkStart = Date.now();
     let scores, daily;
@@ -373,6 +458,12 @@ async function watchOnce(body) {
     report.checks++;
     report.seeded = det.seeded;
     report.active = det.active;
+    if (!dryRun) {
+      det.goals = await filterClaimed(det.goals,
+        (g) => "goal|" + g.eventId + "|" + g.h + "-" + g.a, simulate, report);
+      det.wins = await filterClaimed(det.wins,
+        (w) => "won|" + w.key, simulate, report);
+    }
     const toSend = [];
     if (det.goals.length && det.nextState.day.goalPushes < GOAL_CAP_DAY) {
       toSend.push({ kind: "goal", count: det.goals.length,
@@ -411,7 +502,8 @@ async function watchOnce(body) {
     const wait = Math.max(0, checkSecs * 1000 - (Date.now() - checkStart));
     await new Promise((r) => setTimeout(r, wait));
   }
-  if (!dryRun && !simulate) await stateWrite(state).catch(() => {});
+  if (!dryRun && !simulate && stateMaterial(state) !== stateAtStart)
+    await stateWrite(state).catch(() => {});
   report.elapsedMs = Date.now() - started;
   report.day = state && state.day;
   return report;
@@ -518,3 +610,5 @@ module.exports._detectEvents = detectEvents;
 module.exports._goalPayload = goalPayload;
 module.exports._winPayload = winPayload;
 module.exports._addCrestIcon = addCrestIcon;
+module.exports._claimSimulated = claimSimulated;
+module.exports._watchOnce = watchOnce;

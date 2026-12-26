@@ -15,17 +15,50 @@ const PREV = "oddsvault-daily-prev.json";
 const MAX_BODY = 4400 * 1024;
 const BANNED = /calledmayor|mayorxzn|getoddsvault|pulsearsenal|duck\.com/i;
 
+// Blob circuit breaker (2026-12-26 suspension): Hobby Blob advanced ops
+// (put/list) are only 2,000/month. Once the store reports suspended,
+// stop touching it for 10 minutes per instance instead of burning ops
+// on doomed calls, and serve the dated static fallback for public data.
+let blobDownUntil = 0, blobDownReason = null;
+function noteBlobError(e) {
+  const msg = String((e && (e.name + " " + e.message)) || e || "");
+  if (/BlobStoreSuspended|suspended|store is blocked/i.test(msg)) {
+    blobDownUntil = Date.now() + 10 * 60 * 1000;
+    blobDownReason = "suspended";
+  }
+  return e;
+}
+function blobDown() { return Date.now() < blobDownUntil; }
 async function blobGet(path) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  if (blobDown()) return undefined;
   const { get } = require("@vercel/blob");
-  const r = await get(path, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
-  if (!r || r.statusCode !== 200 || !r.stream) return undefined; // configured, absent
+  const r = await get(path, { access: "private", abortSignal: AbortSignal.timeout(10000) })
+    .catch((e) => { noteBlobError(e); return null; });
+  if (!r || r.statusCode !== 200 || !r.stream) return undefined; // configured, absent/down
   try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return undefined; }
 }
 async function blobPut(path, obj) {
+  if (blobDown()) { const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
   const { put } = require("@vercel/blob");
-  await put(path, JSON.stringify(obj), { access: "private", contentType: "application/json",
-    addRandomSuffix: false, allowOverwrite: true, abortSignal: AbortSignal.timeout(15000) });
+  try {
+    await put(path, JSON.stringify(obj), { access: "private", contentType: "application/json",
+      addRandomSuffix: false, allowOverwrite: true, abortSignal: AbortSignal.timeout(15000) });
+  } catch (e) { throw noteBlobError(e); }
+}
+// Dated static fallback: last-good PUBLIC daily payload baked into the
+// deploy. Served only when Blob is down/absent/stale AND only on its
+// valid Africa/Lagos day, so an old ladder is never shown as fresh.
+// Live Blob data with a higher version always wins when storage returns.
+let fallbackCache = undefined;
+function fallbackDaily() {
+  if (fallbackCache === undefined) {
+    try { fallbackCache = require("./_lib/fallback-daily.json"); }
+    catch (_) { fallbackCache = null; }
+  }
+  const f = fallbackCache;
+  if (!f || !f.data || f.validForLagosDay !== lagosDay()) return null;
+  return f.data;
 }
 function clean(v, depth) {
   if (depth > 8) return undefined;
@@ -182,7 +215,10 @@ async function flushUsage() {
     for (const [g, arr] of Object.entries(tBatch)) { toolUniquePending[g] = toolUniquePending[g] || new Set(); for (const h of arr) toolUniquePending[g].add(h); }
   }
 }
+let usageAggCache = { at: 0, data: null };
 async function usageDays() {
+  if (usageAggCache.data && Date.now() - usageAggCache.at < 10 * 60 * 1000)
+    return usageAggCache.data;
   const data = await blobGet(USAGE_PATH);
   const days = data && data.days ? JSON.parse(JSON.stringify(data.days)) : {};
   let shards = 0, truncated = false;
@@ -235,11 +271,13 @@ async function usageDays() {
     toolsToday: Object.fromEntries(Object.entries(toolUniquesToday).map(([g, set]) => [g, set.size])),
     since: dayKeys[0] || null,
   };
-  return { days, shards, truncated, uniques, legacyUpdatedAt: (data && data.updatedAt) || null };
+  const agg = { days, shards, truncated, uniques, legacyUpdatedAt: (data && data.updatedAt) || null };
+  usageAggCache = { at: Date.now(), data: agg };
+  return agg;
 }
 function scheduleUsageFlush() {
   if (usageTimer) return;
-  usageTimer = setTimeout(() => { usageTimer = null; flushUsage().catch(() => {}); }, 10000);
+  usageTimer = setTimeout(() => { usageTimer = null; flushUsage().catch(() => {}); }, 5 * 60 * 1000);
   if (usageTimer.unref) usageTimer.unref();
 }
 // Cloudflare Web Analytics report (owner 2026-12-24): like the Cloudflare
@@ -338,7 +376,7 @@ async function usageHandler(req, res) {
       toolUniquePending[g].add(h);
     }
   }
-  if (usagePendingCount >= 50 || Date.now() - usageLastFlush > 10000) await flushUsage();
+  if (usagePendingCount >= 200 || Date.now() - usageLastFlush > 5 * 60 * 1000) await flushUsage();
   else scheduleUsageFlush();
   return send(res, 200, { ok: true });
 }
@@ -378,9 +416,15 @@ async function loadAssistStats() {
   const raw = await blobGet(ASSIST_STATS).catch(() => null);
   return { ...emptyAssistStats(), ...(raw && typeof raw === "object" ? raw : {}) };
 }
-async function saveAssistStats(stats) {
+let assistStatsPending = null, assistStatsDirty = 0, assistStatsLastSave = 0;
+async function saveAssistStats(stats, force) {
+  // Batch: one Blob put per chat message burns the 2,000/month advanced
+  // -op Hobby allowance. Aggregate stats tolerate a few minutes' delay.
+  assistStatsPending = stats; assistStatsDirty++;
+  if (!force && assistStatsDirty < 20 && Date.now() - assistStatsLastSave < 5 * 60 * 1000) return;
   stats.updatedAt = new Date().toISOString();
   if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_STATS, stats);
+  assistStatsDirty = 0; assistStatsLastSave = Date.now(); assistStatsPending = null;
 }
 async function loadSyncedDocs(force) {
   if (!force && assistKnowledgeMem.docs && Date.now() - assistKnowledgeMem.at < 5 * 60 * 1000)
@@ -620,8 +664,14 @@ async function adminAuthHandler(req, res, mode) {
     if (rateLimited("admin-auth-status:" + clientKey(req), 30))
       return send(res, 429, { ok: false, error: "Too many requests" });
     const account = await loadAdminAccount();
-    const setupOpen = !account && Date.now() < Date.parse(SETUP_EXPIRES);
-    return send(res, 200, { ok: true, setupRequired: !account, setupOpen,
+    const storageUnavailable = !account && blobDown();
+    const setupOpen = !account && !storageUnavailable && Date.now() < Date.parse(SETUP_EXPIRES);
+    return send(res, 200, { ok: true,
+      // Storage down != never set up: never tell the owner to re-setup
+      // (that would also be a security downgrade path). Login stays
+      // locked until the account record is readable again.
+      setupRequired: !account && !storageUnavailable, setupOpen,
+      storageUnavailable,
       setupExpires: setupOpen ? SETUP_EXPIRES : null,
       loggedIn: await adminAuthed(req) });
   }
@@ -688,6 +738,7 @@ async function cloudflareSnapshotHandler(req, res) {
   if (!snap || snap.connected !== true || !snap.today || !snap.last7
       || typeof snap.today.visits !== "number" || typeof snap.last7.visits !== "number")
     return send(res, 400, { ok: false, error: "Snapshot needs connected/today/last7" });
+  if (blobDown()) return send(res, 503, { ok: false, error: "Blob storage suspended", storageUnavailable: true });
   snap.source = "cloudflare-snapshot";
   snap.checkedAt = typeof snap.checkedAt === "string" ? snap.checkedAt : new Date().toISOString();
   await blobPut(CF_SNAPSHOT_PATH, snap);
@@ -740,6 +791,7 @@ async function managerHandler(req, res, mode) {
   const snap = clean(j, 0);
   if (!snap || !Array.isArray(snap.agents))
     return send(res, 400, { ok: false, error: "Snapshot failed sanitisation" });
+  if (blobDown()) return send(res, 503, { ok: false, error: "Blob storage suspended", storageUnavailable: true });
   snap.source = "manager-snapshot";
   snap.updatedAt = typeof snap.updatedAt === "string" ? snap.updatedAt
     : (typeof snap.generatedAt === "string" ? snap.generatedAt : new Date().toISOString());
@@ -754,7 +806,13 @@ async function adminRecordHandler(req, res) {
   if (!(await adminAuthed(req)))
     return send(res, 401, { ok: false, error: "Unauthorized" });
   const cur = await blobGet(CUR);
-  if (!cur) return send(res, 200, { ok: true, found: false });
+  if (!cur) {
+    const fb = fallbackDaily();
+    if (fb) return send(res, 200, { ok: true, found: true, storageUnavailable: true,
+      note: "Blob storage suspended: showing today's public ladder from the dated fallback. Yesterday/record returns when storage does.",
+      counts: adminCounts({ ...fb, yesterday: [] }), data: { ...fb, yesterday: [] } });
+    return send(res, 200, { ok: true, found: false, storageUnavailable: blobDown() });
+  }
   return send(res, 200, { ok: true, found: true, counts: adminCounts(cur), data: cur });
 }
 let dailyMem = { at: 0, body: null };
@@ -769,9 +827,14 @@ async function handler(req, res) {
     if (dailyMem.body && Date.now() - dailyMem.at < 60000)
       return send(res, 200, dailyMem.body, sharedCache(60, 300, 86400));
     const cur = await singleflight("daily-get", () => blobGet(CUR));
-    if (cur === null) return send(res, 200, { ok: true, configured: false, found: false });
-    if (!cur) return send(res, 200, { ok: true, configured: true, found: false });
-    const body = { ok: true, configured: true, found: true, data: publicDaily(cur) };
+    const fb = fallbackDaily();
+    const useFb = fb && (!cur || (fb.version || 0) > (cur.version || 0));
+    if (cur === null && !useFb) return send(res, 200, { ok: true, configured: false, found: false });
+    if (!cur && !useFb) return send(res, 200, { ok: true, configured: true, found: false,
+      storageUnavailable: blobDown() });
+    const body = { ok: true, configured: true, found: true,
+      ...(useFb ? { fallback: true, storageUnavailable: true } : {}),
+      data: publicDaily(useFb ? fb : cur) };
     dailyMem = { at: Date.now(), body };
     return send(res, 200, body, sharedCache(60, 300, 86400));
   }
@@ -784,6 +847,8 @@ async function handler(req, res) {
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
   if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 4400KB)." });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
+  if (blobDown()) return send(res, 503, { ok: false, storageUnavailable: true,
+    error: "Blob storage suspended: publish queued, public site serving dated fallback. Republish when storage returns." });
   const cur = await blobGet(CUR);
   if (j && j.rollback === true) {
     const prev = await blobGet(PREV);
@@ -815,7 +880,13 @@ async function handler(req, res) {
   return send(res, 200, { ok: true, version: payload.version, ladderDate: payload.ladderDate,
     pool: payload.pool.length, ladder: payload.ladder.length, sha256: payload.sha256, readBack });
 }
-module.exports = handler;
+module.exports = async (req, res) => {
+  try { await handler(req, res); }
+  catch (e) { noteBlobError(e); console.error("daily handler", e && e.message);
+    if (!res.headersSent) send(res, blobDown() ? 503 : 500,
+      { ok: false, storageUnavailable: blobDown(),
+        error: blobDown() ? "Storage temporarily unavailable" : "Server error" }); }
+};
 module.exports.validate = validate;
 module.exports.appendOnlyError = appendOnlyError;
 module.exports.clean = clean;

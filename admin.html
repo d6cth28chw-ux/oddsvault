@@ -592,6 +592,7 @@ document.getElementById("logout").onclick=function(){
  .then(function(){location.reload()})};
 fetch("/api/daily?admin=auth-status",{cache:"no-store",credentials:"same-origin"})
 .then(function(r){return r.json()}).then(function(d){
+ if(d.storageUnavailable){document.getElementById("err").textContent="Admin storage is temporarily unavailable, so login is paused. Your account is safe and setup is not needed again. Public picks are still showing on the site.";}
  if(d.setupRequired&&d.setupOpen){
   document.getElementById("setup").hidden=false;
   document.getElementById("login").hidden=true;

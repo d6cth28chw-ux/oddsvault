@@ -1227,12 +1227,19 @@ input,select,textarea{font-size:16px;max-width:100%}
 .cmptable{min-width:0;table-layout:fixed}
 .cmptable td,.cmptable th{overflow-wrap:anywhere;padding:6px 5px}
 @media(max-width:430px){.xtile b{font-size:12.5px}.xtile small{font-size:10.5px}}
-.jkleg{border:1.5px solid var(--border);border-radius:14px;padding:10px;margin:8px 0;background:#fff}.jkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.jkpick button{min-height:52px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font:inherit;font-weight:800;color:var(--text);cursor:pointer}.jkpick button.on{background:#2340e8;color:#fff;border-color:#2340e8}.jkpick small{display:block;font-weight:600;font-size:12px}.jkwarn{background:#fff7e0;border:1.5px solid #d9b45b;border-radius:14px;padding:11px 12px;margin:9px 0}</style></head><body>
+.jkleg{border:1.5px solid var(--border);border-radius:14px;padding:10px;margin:8px 0;background:#fff}.jkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.jkpick button{min-height:52px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font:inherit;font-weight:800;color:var(--text);cursor:pointer}.jkpick button.on{background:#2340e8;color:#fff;border-color:#2340e8}.jkpick small{display:block;font-weight:600;font-size:12px}.jkwarn{background:#fff7e0;border:1.5px solid #d9b45b;border-radius:14px;padding:11px 12px;margin:9px 0}</style><style>.navin{grid-template-columns:repeat(5,1fr)!important}
+.xgroup{margin:14px 0 6px;font-size:13px;font-weight:900;letter-spacing:.02em;color:var(--text)}
+.xgroup:first-of-type{margin-top:4px}
+.startchoices{display:grid;gap:8px;margin:0 0 12px}
+.startchoices button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:58px;padding:10px 14px;border:1.5px solid var(--border);border-radius:14px;background:#fff;color:var(--text);font:inherit;cursor:pointer}
+.startchoices b{font-size:15px}.startchoices span{display:block;font-size:12.5px;color:var(--dim);font-weight:600;margin-top:1px}
+.startchoices .go{margin-left:auto;font-weight:900;color:var(--accent-text)}
+.brandbtn{background:none;border:0;font:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:8px;color:inherit}
+</style></head><body>
 <div class="wrap">
 <header>
- <div class="logo"><img src="/logo.webp?v=1" alt="OddsVault logo" width="66" height="44"></div>
- <div class="brand">Odds<span>Vault</span></div>
- <button class="circle" style="margin-left:auto" aria-label="Menu" aria-expanded="false" id="menubtn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+ <button class="brandbtn" onclick="go('home')" aria-label="OddsVault home"><span class="logo"><img src="/logo.webp?v=1" alt="" width="66" height="44"></span><span class="brand">Odds<span>Vault</span></span></button>
+ <button class="circle" style="margin-left:auto" aria-label="More — all sections" aria-expanded="false" id="menubtn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </header>
 <div id="banner" class="banner" role="alert"></div>
 <div id="menu"></div><div id="bookie"></div>
@@ -1242,7 +1249,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227aa";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227ab";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1609,27 +1616,34 @@ function renderShell(){
  var mKey=S.menu?("1|"+(mLive?mLive.length:"-")+"|"+(mFirst?mFirst.home+mFirst.homeScore+mFirst.awayScore:"")+"|"+mSaved+"|"+mTop.length+"|"+mSafest):"0";
  if(shellKeys.menu!==mKey){shellKeys.menu=mKey;
   function xT(icon,cls,title,sub,onclick,extra){return '<button class="xtile '+cls+'" '+(extra||"")+' onclick="'+onclick+'"><span class="xic"><svg viewBox="0 0 24 24" aria-hidden="true">'+mIcons[icon]+'</svg></span><b>'+title+'</b><small>'+sub+'</small></button>'}
-  $("menu").innerHTML=S.menu?'<section class="explore" aria-label="Explore OddsVault"><div class="xhead"><h3>Explore</h3><span>Everything useful. One tap.</span></div><div class="xgrid">'+
-  xT("picks","xb xfeat","Today's picks","1.5\u2013100 odds \u00b7 real codes","go('picks')")+
-  xT("bankers","xl","Least-risk","Safest first","go('bankers')")+
-  xT("convert","xi","Convert","I have a code","go('convert')")+
-  xT("doctor","xw","Check &amp; cut","Drop weak legs","go('doctor')")+
-  xT("compare","xb","Compare","Side by side","compare4Go('ladder',2)")+
-  xT("builder","xl","Builder","Build your odds","go('builder')")+
-  xT("matches","xi","Matches","All games","go('matches')")+
-  xT("live","xw","Live scores","Scores now","go('live')")+
+  $("menu").innerHTML=S.menu?'<section class="explore" aria-label="More — all OddsVault sections"><div class="xhead"><h3>More</h3><span>Everything, grouped. One tap.</span></div>'+
+  '<h4 class="xgroup">Start here</h4><div class="xgrid">'+
+  xT("picks","xb xfeat","Today's picks","Codes 1.5\u2013100 odds","go('picks')")+
+  xT("bankers","xl","Safest games","Least-risk first","go('bankers')")+
+  xT("jackpot","xb","Jackpot","Lottery \u00b7 honest chance","go('jackpot')")+
+  '</div><h4 class="xgroup">I have a code</h4><div class="xgrid">'+
+  xT("convert","xi","Convert code","Use on another bookie","go('convert')")+
+  xT("doctor","xw","Check &amp; cut","Make my slip safer","go('doctor')")+
+  xT("compare","xb","Compare bookies","Which pays most","compare4Go('ladder',2)")+
+  '</div><h4 class="xgroup">Build &amp; browse</h4><div class="xgrid">'+
+  xT("builder","xl","Build my slip","Pick my own odds","go('builder')")+
+  xT("matches","xi","Matches","Games &amp; fixtures","go('matches')")+
+  xT("live","xw","Live scores","Games in play","go('live')")+
   xT("search","xb","Search","Find a team","go('search')")+
-  xT("myslips","xl","My Slips","Saved slips","go('myslips')")+
-  xT("guide","xb","Guide","Learn how","go('guide')")+
-  xT("tools","xi","Tools","Calculators","go('tools')")+
+  '</div><h4 class="xgroup">My stuff &amp; help</h4><div class="xgrid">'+
+  xT("myslips","xl","My slips","Saved on this phone","go('myslips')")+
+  xT("tools","xi","Calculators","Odds &amp; stake tools","go('tools')")+
   xT("intelligence","xw","League history","Past results","go('intelligence')")+
-  xT("jackpot","xb","Jackpot lottery","Honest chances","go('jackpot')")+
+  xT("guide","xb","Help &amp; guide","How OddsVault works","go('guide')")+
+  xT("chat","xw","Ask for help","Chat with us","ovOpenChat()")+
   '</div><p class="xnote">Free, no sign-up. Nothing is sure \u00b7 18+</p></section>':"";}
  $("menubtn").setAttribute("aria-expanded",S.menu?"true":"false");syncThemeBtn();
- var icons={home:OV_ICONS.home,matches:OV_ICONS.trophy,builder:OV_ICONS.sliders,picks:OV_ICONS.target,tools:OV_ICONS.calc,chat:OV_ICONS.chat};
-var navParent=S.tab; /* exact section only: Record/Doctor/etc show no false active tab */
-  if(shellKeys.nav!==S.tab){shellKeys.nav=S.tab;$("nav").innerHTML=[["home","Home"],["matches","Matches"],["builder","Builder"],["picks","Picks"],["tools","Tools"],["chat","Chat"]].map(function(x){
-  if(x[0]==="chat")return '<button onclick="ovOpenChat()" aria-label="Open help chat"><svg viewBox="0 0 24 24">'+icons.chat+"</svg>Chat</button>";
+ var icons={picks:OV_ICONS.target,jackpot:OV_ICONS.trophy,tools:OV_ICONS.calc,live:OV_ICONS.live,more:OV_ICONS.menu};
+var MORE_TABS=["home","bankers","convert","doctor","builder","matches","search","myslips","intelligence","guide"];
+var navParent=MORE_TABS.indexOf(S.tab)>=0?"more":S.tab;
+  var navKey=S.tab+"|"+(S.menu?"1":"0");
+  if(shellKeys.nav!==navKey){shellKeys.nav=navKey;$("nav").innerHTML=[["picks","Picks"],["jackpot","Jackpot"],["tools","Tools"],["live","Live"],["more","More"]].map(function(x){
+  if(x[0]==="more")return '<button class="'+(S.menu||navParent==="more"?"on":"")+'" onclick="toggleMenu()" aria-expanded="'+(S.menu?"true":"false")+'" aria-label="More — all sections"><svg viewBox="0 0 24 24">'+icons.more+"</svg>More</button>";
   return '<button class="'+(navParent===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')" aria-current="'+(S.tab===x[0]?"page":"false")+'"><svg viewBox="0 0 24 24">'+icons[x[0]]+"</svg>"+x[1]+"</button>"}).join("");}
  if(shellKeys.footer!==LADDER_DATE){shellKeys.footer=LADDER_DATE;$("footer").innerHTML='<footer>'+
  '<div class="row"><div class="logo"><img src="/logo.webp?v=1" alt="OddsVault logo" width="66" height="44"></div><div class="brand">Odds<span>Vault</span></div></div>'+
@@ -1742,15 +1756,15 @@ function home(){
  var h='<section class="hero firstscreen"><div class="ovhero"><div><h1>One bad leg kills <span class="lime">the whole slip.</span></h1>'+
  '<p class="sub2">See your real chance — and the leg that costs you most.</p></div>'+
  '<svg class="ovslip" viewBox="0 0 320 300" role="img" aria-label="A paper slip with one weak leg circled"><g transform="rotate(6 150 140)"><path d="M70 20h170v240l-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-16 12z" fill="#fff"/><text x="92" y="66" font-family="Fira Sans,sans-serif" font-size="26" font-weight="900" fill="#0a0f1f">MY SLIP</text><text x="92" y="118" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text x="200" y="118" font-size="24" font-weight="900" fill="#0b6b3a">✓</text><text x="92" y="168" font-size="19" font-weight="600" fill="#0a0f1f">Home win</text><text x="200" y="168" font-size="24" font-weight="900" fill="#c2104f">✕</text><ellipse cx="155" cy="160" rx="82" ry="24" fill="none" stroke="#c2104f" stroke-width="4"/><text x="92" y="218" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text x="200" y="218" font-size="24" font-weight="900" fill="#0b6b3a">✓</text></g><g stroke="#c8f73c" stroke-width="7" stroke-linecap="round"><path d="M262 150v26M288 132l14 22M300 168h24"/></g><circle cx="258" cy="238" r="46" fill="#fff" stroke="#0a0f1f" stroke-width="5"/><polygon points="258,218 276,232 269,254 247,254 240,232" fill="#0a0f1f"/><path d="M258 218v-24M276 232l26-8M269 254l16 24M247 254l-16 24M240 232l-26-8" stroke="#0a0f1f" stroke-width="5"/></svg>'+
- '</div><div class="ovcta"><button class="limebtn" onclick="goTop(\'doctor\')">Check my slip</button><button class="ghostbtn" onclick="goTop(\'picks\')">'+(ladderDayDiff()===0?"Today's codes":ladderWeekday()+" codes")+'</button></div>'+
+ '</div><div class="ovcta"><button class="limebtn" onclick="goTop(\'picks\')">'+(ladderDayDiff()===0?"See today's picks":ladderWeekday()+" picks")+'</button><button class="ghostbtn" onclick="goTop(\'doctor\')">Check my slip</button></div>'+
  '<p class="ovtrust">Free · 18+ · nothing sure · chance on every slip</p></section>';
- h+=staleBanner();h+=ladderSummary();
- h+='<div class="firstactions" aria-label="Quick actions"><button onclick="goTop(\'convert\')">I have a code<span>Convert · check · compare</span></button><button onclick="goTop(\'builder\')">Build my odds<span>Custom slip + code</span></button><button onclick="goTop(\'live\')">Live scores<span>Games in play</span></button></div>';
- h+=installCard();h+=notifyCard(true);
+ h+=staleBanner();
+ h+='<nav class="startchoices" aria-label="Start here"><button onclick="goTop(\'picks\')"><span><b>Today\'s picks</b><span>Ready-made codes, safest first</span></span><span class="go">Open</span></button><button onclick="goTop(\'convert\')"><span><b>I have a code</b><span>Convert it, check it, make it safer</span></span><span class="go">Open</span></button><button onclick="goTop(\'builder\')"><span><b>Build my own slip</b><span>Choose your odds, get a code</span></span><span class="go">Open</span></button></nav>';
   var leastPick=freshLadder().filter(function(p){return p.target===1.5})[0]||freshLadder()[0];
   if(leastPick){var lpLegs=ladderLegs(leastPick),lpEst=slipChance(lpLegs,leastPick.combined,leastPick.legs.length);
    h+='<section class="leastcode" aria-label="Least-risk code"><div class="row"><strong class="grow">Least-risk code — '+esc(ladderDayWord())+' ('+esc(LADDER_DATE)+') · target '+leastPick.target+' · actual '+fmtO(leastPick.combined)+' odds</strong><span class="tag solid">Real code</span></div><p class="dim small" style="margin:6px 0">Est. '+pct(lpEst)+' chance · break-even '+pct(1/leastPick.combined)+' · still no proven edge. '+chanceStamp()+'.</p><div class="code">'+esc(leastPick.code)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+leastPick.code+'\',\'Code copied\',this)">Copy code</button><button class="btn" onclick="goTop(\'picks\')">All '+esc(ladderDayWord().toLowerCase())+'</button></div></section>'}
   else h+=builderCtaCard("Fresh codes are being prepared","Every published size has kicked off, so there is no dead code to copy here.  Build your own fresh slip from unstarted games, or check back for the next dated picks.");
+  h+=installCard();h+=notifyCard(true);
   h+=mySlipBar();
  return h}
 function vote(v){S.vote=v;lsSet("ov-vote",v);render(false);toast("Vote saved on this device")}

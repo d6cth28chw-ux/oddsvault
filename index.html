@@ -1227,7 +1227,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 .cmptable{min-width:0;table-layout:fixed}
 .cmptable td,.cmptable th{overflow-wrap:anywhere;padding:6px 5px}
 @media(max-width:430px){.xtile b{font-size:12.5px}.xtile small{font-size:10.5px}}
-</style></head><body>
+.jkleg{border:1.5px solid var(--border);border-radius:14px;padding:10px;margin:8px 0;background:#fff}.jkpick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.jkpick button{min-height:52px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font:inherit;font-weight:800;color:var(--text);cursor:pointer}.jkpick button.on{background:#2340e8;color:#fff;border-color:#2340e8}.jkpick small{display:block;font-weight:600;font-size:12px}.jkwarn{background:#fff7e0;border:1.5px solid #d9b45b;border-radius:14px;padding:11px 12px;margin:9px 0}</style></head><body>
 <div class="wrap">
 <header>
  <div class="logo"><img src="/logo.webp?v=1" alt="OddsVault logo" width="66" height="44"></div>
@@ -1242,7 +1242,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227x";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227y";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1604,7 +1604,7 @@ function renderShell(){
  var mTop=[];try{mTop=sortedPool()}catch(e){}
  var mSafest=mTop.filter(function(x){return legProb(x)>=.75&&dayKey(x.kickoff)===watToday()}).length;
  var mFeat=mTop[0]||null;
- var mIcons={home:OV_ICONS.home,picks:OV_ICONS.target,live:OV_ICONS.live,myslips:OV_ICONS.slips,search:OV_ICONS.search,matches:OV_ICONS.trophy,builder:OV_ICONS.sliders,bankers:OV_ICONS.shield,compare:OV_ICONS.compare,tools:OV_ICONS.calc,convert:OV_ICONS.swap,doctor:OV_ICONS.doctor,record:OV_ICONS.chart,intelligence:OV_ICONS.brain,guide:OV_ICONS.help,theme:OV_ICONS.moon,chat:OV_ICONS.chat};
+ var mIcons={home:OV_ICONS.home,picks:OV_ICONS.target,live:OV_ICONS.live,myslips:OV_ICONS.slips,search:OV_ICONS.search,matches:OV_ICONS.trophy,builder:OV_ICONS.sliders,bankers:OV_ICONS.shield,compare:OV_ICONS.compare,tools:OV_ICONS.calc,convert:OV_ICONS.swap,doctor:OV_ICONS.doctor,record:OV_ICONS.chart,intelligence:OV_ICONS.brain,jackpot:OV_ICONS.trophy,guide:OV_ICONS.help,theme:OV_ICONS.moon,chat:OV_ICONS.chat};
  function mTile(tab,cls,title,sub,extra,onclick){return '<button class="mtile" onclick="'+(onclick||("go('"+tab+"')"))+'"><span class="micon '+cls+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+mIcons[tab]+'</svg></span><b>'+title+'</b><span class="msub">'+sub+'</span>'+(extra||"")+'</button>'}
  var mKey=S.menu?("1|"+(mLive?mLive.length:"-")+"|"+(mFirst?mFirst.home+mFirst.homeScore+mFirst.awayScore:"")+"|"+mSaved+"|"+mTop.length+"|"+mSafest):"0";
  if(shellKeys.menu!==mKey){shellKeys.menu=mKey;
@@ -1623,6 +1623,7 @@ function renderShell(){
   xT("guide","xb","Guide","Learn how","go('guide')")+
   xT("tools","xi","Tools","Calculators","go('tools')")+
   xT("intelligence","xw","League history","Past results","go('intelligence')")+
+  xT("jackpot","xb","Jackpot lottery","Honest chances","go('jackpot')")+
   '</div><p class="xnote">Free, no sign-up. Nothing is sure \u00b7 18+</p></section>':"";}
  $("menubtn").setAttribute("aria-expanded",S.menu?"true":"false");syncThemeBtn();
  var icons={home:OV_ICONS.home,matches:OV_ICONS.trophy,builder:OV_ICONS.sliders,picks:OV_ICONS.target,tools:OV_ICONS.calc,chat:OV_ICONS.chat};
@@ -1640,18 +1641,18 @@ function ovOpenChat(){var f=document.getElementById("ovh-fab");if(f)f.click();el
 function currentTheme(){return "light"}
 function toggleTheme(){if(document.documentElement&&document.documentElement.dataset)document.documentElement.dataset.theme="light";lsSet("ov-theme","light")}
 function syncThemeBtn(){}
-var TABS=["home","picks","live","myslips","search","matches","builder","bankers","tools","convert","doctor","intelligence","guide"];
-var HASH_ALIAS={safest:"bankers",banker:"bankers",bankers:"bankers",today:"picks",daily:"picks",slips:"myslips",saved:"myslips",compare:"tools",calculators:"tools",check:"doctor",converter:"convert",convertcode:"convert",results:"picks",history:"picks",record:"picks",help:"guide",how:"guide",fixtures:"matches",games:"matches",build:"builder",scores:"live",intel:"intelligence"};function tabFromHash(){var t=location.hash.replace("#","").split("/")[0].toLowerCase();if(HASH_ALIAS[t])t=HASH_ALIAS[t];return TABS.indexOf(t)>=0?t:null}
+var TABS=["home","picks","live","myslips","search","matches","builder","bankers","tools","convert","doctor","intelligence","jackpot","guide"];
+var HASH_ALIAS={safest:"bankers",banker:"bankers",bankers:"bankers",today:"picks",daily:"picks",slips:"myslips",saved:"myslips",compare:"tools",calculators:"tools",check:"doctor",converter:"convert",convertcode:"convert",results:"picks",history:"picks",record:"picks",help:"guide",how:"guide",fixtures:"matches",games:"matches",build:"builder",scores:"live",intel:"intelligence",sporty12:"jackpot"};function tabFromHash(){var t=location.hash.replace("#","").split("/")[0].toLowerCase();if(HASH_ALIAS[t])t=HASH_ALIAS[t];return TABS.indexOf(t)>=0?t:null}
 function pane(tab){var el=$("pane-"+tab);if(!el){el=document.createElement("div");el.id="pane-"+tab;el.className="tabpane";$("screen").appendChild(el)}return el}
 function captureInputs(){document.querySelectorAll("#screen input[id],#screen select[id],#screen textarea[id],#screen details[id]").forEach(function(el){if(el.dataset&&el.dataset.auto==="1"&&el.dataset.edited!=="1")return;S.inputs[el.id]=el.tagName==="DETAILS"?el.open:(el.type==="checkbox"?el.checked:el.value)})}
 function restoreInputs(){Object.keys(S.inputs).forEach(function(id){if(id==="bmaxlegs"||id==="custom"||id==="bmintrust"||id==="chat")return;var el=$(id);if(!el)return;if(el.tagName==="DETAILS")el.open=!!S.inputs[id];else if(el.type==="checkbox")el.checked=!!S.inputs[id];else if(el.value!==String(S.inputs[id]))el.value=S.inputs[id]})}
 function restoreLivePanels(){Object.keys(S.livePanels).forEach(function(id){var el=$(id);if(el)el.innerHTML=S.livePanels[id]})}
 function clearLivePanels(){S.livePanels={}}
 function markDirty(){TABS.forEach(function(t){if(t!==S.tab)S.dirty[t]=1})}
-function renderTab(tab){captureInputs();var f;try{f={home:home,picks:picks,live:live,myslips:myslips,search:searchPage,matches:matches,builder:builder,bankers:bankers,tools:tools,convert:converter,doctor:doctor,intelligence:intelligence,guide:guide}[tab]||home}catch(e){f=home}var el=pane(tab);
+function renderTab(tab){captureInputs();var f;try{f={home:home,picks:picks,live:live,myslips:myslips,search:searchPage,matches:matches,builder:builder,bankers:bankers,tools:tools,convert:converter,doctor:doctor,intelligence:intelligence,jackpot:jackpot,guide:guide}[tab]||home}catch(e){f=home}var el=pane(tab);
  try{el.innerHTML=f()}catch(e){el.innerHTML='<section class="card"><h3>Something broke loading this page.</h3><p class="dim">Your bookie choice and slip are saved on this device. Try another tab below.</p></section>'}
  restoreInputs();restoreLivePanels();hydrateCrests();if(tab==="tools")calcAll();if(tab==="matches")renderMatchList();if(tab==="search")renderSearchResults();if(tab==="intelligence"){renderIntelLeagues();renderIntelTeams()}if(tab==="matches")loadModel();}
-var TAB_TITLES={home:"Home",picks:"Today's picks 1.5-100 odds",live:"Live scores",myslips:"My Slips",search:"Search",matches:"Matches",builder:"Builder",bankers:"Least-risk picks",tools:"Tools",convert:"Convert a code",doctor:"Check & cut",intelligence:"League history",guide:"Guide"};
+var TAB_TITLES={home:"Home",picks:"Today's picks 1.5-100 odds",live:"Live scores",myslips:"My Slips",search:"Search",matches:"Matches",builder:"Builder",bankers:"Least-risk picks",tools:"Tools",convert:"Convert a code",doctor:"Check & cut",intelligence:"League history",jackpot:"Jackpot lottery — honest chances",guide:"Guide"};
 function clearHeadingFocus(){try{var sel=window.getSelection&&window.getSelection();if(sel&&sel.rangeCount)sel.removeAllRanges()}catch(e){}try{var ae=document.activeElement;if(ae&&ae!==document.body&&!/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(ae.tagName))ae.blur()}catch(e){}}
 function ovScrollEl(){return document.querySelector(".wrap")}function ovScrollY(){var e=ovScrollEl();return e?e.scrollTop:window.scrollY}function ovScrollTo(y){var e=ovScrollEl();if(e)e.scrollTop=y;else window.scrollTo(0,y)}
 function showTab(tab,scrollPos,focusHeading){captureInputs();if(tab!==S.tab)S.scroll[S.tab]=ovScrollY();
@@ -3193,6 +3194,40 @@ function rolloverSim(){ovUse("tool_rollover_sim");
  $("out-roll").innerHTML='<p><strong>Answer:</strong> start '+money(start)+', win '+odds.toFixed(2)+' odds every day for '+days+' day'+(days===1?"":"s")+', and you end with <strong>'+money(pot)+'</strong>. But the chance of winning every day is only <strong>'+pct(streak)+'</strong>'+(streak>0?" (about 1 in "+Math.max(1,Math.round(1/streak)).toLocaleString("en-NG")+" tries)":"")+'. One losing day and the whole pot is gone — that is the real risk.</p>'+
  '<table class="rolltable"><thead><tr><th>Day</th><th class="num">You stake</th><th class="num">If it wins, you have</th></tr></thead><tbody>'+rows+"</tbody></table>"}
 /* Track Record removed from public 2026-12-24 (owner): full record is admin-only at /admin. Settlement marks on Picks/Live/My Slips stay public. */
+
+var ovJackpot=null,ovJackpotState="idle",ovJkSel={},ovJkCover={};
+function loadJackpot(){if(ovJackpotState!=="idle")return;ovJackpotState="loading";fetch("/jackpot.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(d){ovJackpot=d;ovJackpotState="ready";if(S.tab==="jackpot")render(false)}).catch(function(){ovJackpotState="error";if(S.tab==="jackpot")render(false)})}
+function jkPct(p){return (p*100).toFixed(p<0.01?3:1)+"%"}
+function jkOneIn(p){return "about 1 in "+Math.round(1/p).toLocaleString("en-NG")}
+function jkToggle(i,out){ovUse("jackpot_pick");ovJkSel[i]=out;render(false)}
+function jkCoverToggle(i){ovUse("jackpot_cover");ovJkCover[i]=!ovJkCover[i];render(false)}
+function jackpot(){
+ if(ovJackpotState==="idle")loadJackpot();
+ var h=secHead("trophy","blue","Jackpot lottery","Sporty 12, <span class=\"limeink\">honest chances.</span>","Separate from the safest-first ladder and the record. This is a lottery: most lines lose every week. Nothing here is sure. 18+ only.");
+ h+='<div class="jkwarn"><strong>Read this first.</strong> 12 exact results must all land. Even the most-likely line below is roughly 1 in 30,000 for 12/12. The prize is <strong>shared</strong> among all winners. Never chase it, never borrow for it, and skip it freely.</div>';
+ if(ovJackpotState==="loading"||ovJackpotState==="idle")return h+'<section class="card"><p class="dim">Loading this week\'s verified round…</p></section>';
+ if(ovJackpotState==="error"||!ovJackpot)return h+'<section class="card"><h3>No verified round right now</h3><p>We could not verify the current Sporty 12 fixtures, so no picks are shown rather than inventing them.</p><button class="btn" onclick="ovJackpotState=\'idle\';loadJackpot()">Retry</button></section>'+jkExplainer(null);
+ var d=ovJackpot,closed=Date.now()>Date.parse(d.deadlineIso);
+ h+='<section class="card">'+cardHead("trophy","blue","Round "+esc(d.round)+" · "+esc(d.label),esc(d.poolNote))+'<p><strong>Pool shown:</strong> ₦'+Number(d.poolNgn).toLocaleString("en-NG")+' shared · <strong>Ticket:</strong> ₦'+d.ticketNgn+' per combination</p><p><strong>Deadline:</strong> '+esc(d.deadlineWat)+(closed?' — <strong>entries closed for this round.</strong> Line below stays for honest scoring after results.':'')+'</p><p class="dim small">Verified '+esc(d.verifiedAt)+'. '+esc(d.method)+'</p></section>';
+ var c=d.combined;
+ h+='<section class="card">'+cardHead("chart","teal","Honest chance of the most-likely line","One ₦100 line, most-likely outcome in every game")+'<p><strong>12/12:</strong> '+jkPct(c.p12)+' ('+jkOneIn(c.p12)+')</p><p><strong>11/12:</strong> '+jkPct(c.p11)+' ('+jkOneIn(c.p11)+')</p><p><strong>10/12:</strong> '+jkPct(c.p10)+' ('+jkOneIn(c.p10)+')</p><p><strong>10 or more:</strong> '+jkPct(c.p10plus)+' — about '+(100*(1-c.p10plus)).toFixed(1)+'% of weeks this line wins nothing.</p></section>';
+ h+='<section class="card">'+cardHead("target","green","The 12 games","Tap 1, X or 2 to build your own line. Blue is the most-likely outcome, not a promise.");
+ d.legs.forEach(function(l,i){var sel=ovJkSel[i]||l.pick;h+='<div class="jkleg"><strong>'+(i+1)+'. '+esc(l.home)+' v '+esc(l.away)+'</strong><div class="dim small">'+esc(l.kickoff)+'</div><div class="jkpick" role="group" aria-label="Pick for '+esc(l.home)+' v '+esc(l.away)+'">'+["1","X","2"].map(function(o,j){return '<button class="'+(sel===o?"on":"")+'" aria-pressed="'+(sel===o)+'" onclick="jkToggle('+i+',\''+o+'\')">'+o+'<small>'+jkPct(l.probs[j])+' chance</small></button>'}).join("")+'</div><label class="dim small"><input type="checkbox" '+(ovJkCover[i]?"checked":"")+' onchange="jkCoverToggle('+i+')"> Cover a second outcome in this game (doubles combinations)</label></div>'});
+ var line=d.legs.map(function(l,i){return ovJkSel[i]||l.pick}).join(" · ");
+ var covers=Object.keys(ovJkCover).filter(function(k){return ovJkCover[k]}).length,combos=Math.pow(2,covers);
+ h+='<p><strong>Your line:</strong> '+line+'</p><p><strong>Cover calculator:</strong> '+covers+' covered game'+(covers===1?"":"s")+' = '+combos.toLocaleString("en-NG")+' combination'+(combos===1?"":"s")+' = <strong>₦'+(combos*d.ticketNgn).toLocaleString("en-NG")+'</strong>.</p><p class="dim">Spend cap: treat ₦100–₦800 as entertainment money you expect to lose. Covering all 12 games costs ₦409,600 and still shares the prize — do not do it.</p></section>';
+ h+=jkExplainer(d);
+ return h;
+}
+function jkExplainer(d){
+ var h='<section class="card">'+cardHead("help","orange","How Sporty 12 works","Plain rules, no hype")+'<ul>';
+ var rules=d?d.rules:["12 matches, exact 1/X/2 each, ₦100 per combination.","12/12 shares the Super Jackpot; 11 and 10 share smaller prizes.","Entries close Saturday 15:00 Nigeria time; no cancel or refund after submitting.","One void match cuts prizes to 30%/40%/50%; two or more voids cancel the round and refund stakes."];
+ rules.forEach(function(r){h+='<li>'+esc(r)+'</li>'});
+ h+='</ul><p>Random line maths: 12/12 is 1 in 531,441. Covering every combination costs ₦53,144,100 and still shares the prize. Expected value cannot be honestly claimed because entries and sharing are not public.</p></section>';
+ if(d&&d.history&&d.history.length){h+='<section class="card">'+cardHead("chart","blue","Past rounds, honestly","Losing weeks will be shown here too")+(d.history.map(function(x){return '<p><strong>Round '+esc(x.round)+':</strong> '+esc(x.note)+'</p>'}).join(""))+'<p class="dim">OddsVault jackpot lines are scored correct-out-of-12 every week, including 0–9 weeks. They never count in the ladder record or hit rate.</p></section>'}
+ h+='<section class="card"><p><strong>18+ only.</strong> Free information, no entry link, no affiliate link. OddsVault does not sell jackpot picks and does not promise income. If gambling stops being fun, stop.</p></section>';
+ return h;
+}
 function guide(){
  var secs=[
  ["start","1. Start here - the simple idea","OddsVault researches games, shows the honest chance of each slip, and gives you a real booking code to copy into your bookie. Free, no sign-up.","See today\'s picks","picks",
@@ -3651,7 +3686,7 @@ function renderSearchResults(){
  var q=normQ((S.searchQ||"").trim());
  if(q.length<2){el.innerHTML='<section class="card">'+cardHead("search","orange","Try a team or league","Tap an example, or type your own above.")+'<p class="dim">Examples: Arsenal, Premier League, Over 2.5, darts, safest, live, my slips.</p><div class="chips">'+
   ["Arsenal","Premier League","Over 2.5","Safest","Live","My Slips"].map(function(x){return '<button class="chip" onclick="S.searchQ='+jsq(x)+';var i=document.getElementById(\'gq\');if(i)i.value='+jsq(x)+';renderSearchResults()">'+x+"</button>"}).join("")+"</div></section>";return}ovUse("search_use");
- var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Least-risk picks"],["doctor","Check & cut — drop weak games"],["tools","Tools — compare bookies and calculators"],["intelligence","League history — past scoring and form"],["guide","Guide — how to use OddsVault"]];
+ var pages=[["home","Home — today's slips"],["picks","Today's picks — 1.5 to 100 odds"],["live","Live scores"],["myslips","My Slips — saved slips"],["matches","Matches — fixtures and markets"],["builder","Builder — make a slip"],["bankers","Least-risk picks"],["doctor","Check & cut — drop weak games"],["tools","Tools — compare bookies and calculators"],["intelligence","League history — past scoring and form"],["jackpot","Jackpot lottery — Sporty 12 honest chances"],["guide","Guide — how to use OddsVault"]];
  var pageHits=pages.filter(function(p){return normQ(p[1]).indexOf(q)>=0});
  var poolAll=POOL.filter(function(l){return normQ(l.home+" "+l.away+" "+l.league+" "+l.market+" "+backingText(l)).indexOf(q)>=0});var poolHits=poolAll.slice(0,20);
  var fixHits=[];

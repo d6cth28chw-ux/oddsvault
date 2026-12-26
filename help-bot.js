@@ -34,7 +34,11 @@ function acts(list){var seen={},out=[];list.forEach(function(x){if(x&&!seen[x]){
 function fmtOdds(o){var n=Number(o);return isFinite(n)?n.toFixed(2):esc(o)}
 function pickExpired(p){var legs=pickLegs(p);var expected=(p.legs||[]).length;if(expected>legs.length)return true;if(!legs.length)return true;var ks=legs.map(function(l){return l.kickoff}).filter(Boolean);if(ks.length<legs.length)return true;return Math.min.apply(null,ks)<=Date.now()}
 function codeLine(p){var legs=pickLegs(p);var first=legs.length?Math.min.apply(null,legs.map(function(l){return l.kickoff||Infinity})):null;var exp=pickExpired(p);
- return '<div class="ovh-code"><span><b>Target '+esc(p.target)+' · actual '+fmtOdds(p.combined)+' odds</b> · '+(p.legs||[]).length+' games · est. '+pct(estChance(p))+' chance'+(exp?' · <b>expired for new stakes — do not copy</b>':first?' · first game '+esc(kickLabel(first)):'')+'</span><b class="ovh-mono">'+esc(p.code)+'</b></div>'}
+ var _t=targetsFor(p);
+ return '<div class="ovh-code"><span><b>'+(_t.length>1?"Targets "+esc(_t.join("/")):"Target "+esc(p.target))+' \u00b7 actual '+fmtOdds(p.combined)+' odds</b>'+(_t.length>1?" \u00b7 one slip covers "+esc(_t.join("/"))+" targets"+(p.combined<Math.max.apply(null,_t)*0.92?", undershoot":"")+", shown once":"")+' \u00b7 '+(p.legs||[]).length+' games · est. '+pct(estChance(p))+' chance'+(exp?' · <b>expired for new stakes — do not copy</b>':first?' · first game '+esc(kickLabel(first)):'')+'</span><b class="ovh-mono">'+esc(p.code)+'</b></div>'}
+/* One code = one entry (owner 2026-12-26): shared code listed once. */
+function collapseByCode(arr){var seen={},out=[];(arr||[]).forEach(function(p){if(!p)return;var k=p.code||("__nocode"+out.length);if(seen[k]){if(p.target!=null&&seen[k].targets.indexOf(p.target)<0)seen[k].targets.push(p.target)}else{var e={p:p,targets:p.target!=null?[p.target]:[]};seen[k]=e;out.push(e)}});out.forEach(function(e){e.targets.sort(function(a,b){return a-b})});return out}
+function targetsFor(p){var t=[];ladder().forEach(function(x){if(x.code===p.code&&x.target!=null&&t.indexOf(x.target)<0)t.push(x.target)});return t.sort(function(a,b){return a-b})}
 function findPick(target){var L=ladder();for(var i=0;i<L.length;i++)if(Number(L[i].target)===Number(target))return L[i];return null}
 function watLabel(ms){try{return new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date(ms)).replace(/,/g,"")}catch(e){return ""}}
 function kickLabel(ms){try{return new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Africa/Lagos"}).format(new Date(ms)).replace(/,/g,"")+" WAT"}catch(e){return ""}}
@@ -117,10 +121,10 @@ function makeTwoAnswer(){
 function allCodesAnswer(){var L=ladder();
  if(!L.length)return {html:"<p>Today's codes are not loaded yet. Pull down to refresh, or check Picks in a moment.</p>"+acts([act("Open Picks","go","picks")])};
  var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Least risk first: <b>1.5 and 2 odds</b> have the highest chance, still below break-even with no proven edge. 30, 50 and 100 odds are high-risk lottery slips.</p>";
- h+=L.map(function(p){return codeLine(p)+'<p>SportyBet code: <b class="ovh-mono">'+esc(p.code)+'</b>'+(p.mscode?' · MSport code: <b class="ovh-mono">'+esc(p.mscode)+'</b>':' · MSport: no real code for this slip — copy-slip there, never a fake code')+' · Paripesa/22Bet: real code only where every leg matches in Converter, otherwise copy-slip.</p>'}).join("");
+ h+=collapseByCode(L).map(function(e){var p=e.p;return codeLine(p)+'<p>SportyBet code: <b class="ovh-mono">'+esc(p.code)+'</b>'+(p.mscode?' · MSport code: <b class="ovh-mono">'+esc(p.mscode)+'</b>':' · MSport: no real code for this slip — copy-slip there, never a fake code')+' · Paripesa/22Bet: real code only where every leg matches in Converter, otherwise copy-slip.</p>'}).join("");
  h+="<p>Chance checked "+esc(ladderDate())+" WAT — same estimate on Picks, Record and chat.</p>";
  h+="<p>Copy buttons are only shown for codes whose first game has not kicked off. Expired codes are labelled and cannot be copied here. Odds can move after a code is made, so check the price before you stake.</p>";
- var _acts=[];L.forEach(function(p){if(pickExpired(p))return;_acts.push(act("Copy SportyBet "+p.target+" code","copy",p.code));if(p.mscode)_acts.push(act("Copy MSport "+p.target+" code","copy",p.mscode))});h+=acts(_acts.concat([act("Open Picks","go","picks"),act("Open Code Converter","go","convert")]));
+ var _acts=[];collapseByCode(L).forEach(function(e){var p=e.p;if(pickExpired(p))return;_acts.push(act("Copy SportyBet "+e.targets.join("/")+" code","copy",p.code));if(p.mscode)_acts.push(act("Copy MSport "+e.targets.join("/")+" code","copy",p.mscode))});h+=acts(_acts.concat([act("Open Picks","go","picks"),act("Open Code Converter","go","convert")]));
  return {html:h}}
 function riskAnswer(target){var p=findPick(target);
  var comb=p?(p.combined||target):target,est=p?estChance(p):(1/target)/Math.pow(1.05,8);

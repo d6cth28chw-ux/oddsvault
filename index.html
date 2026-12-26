@@ -1242,7 +1242,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227v";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227w";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1690,7 +1690,7 @@ function ladderSlipsWord(){if(ladderDayDiff()===0)return "Today's slips";var w=l
    a wall of EXPIRED tiles. Kicked-off ladder slips are hidden here (they stay
    archived); fresh/next-day-dated sizes show, else Builder. */
 function freshLadder(){return LADDER.filter(function(p){return !slipExpiry(ladderLegs(p),p.legs.length).blocked})}
-function kickedOffNote(){var n=LADDER.length-freshLadder().length;return n?'<p class="dim small">'+n+' earlier size'+(n===1?"":"s")+' already kicked off and archived — fresh sizes only here.</p>':""}
+function kickedOffNote(){var n=collapseByCode(LADDER).length-collapseByCode(freshLadder()).length;return n?'<p class="dim small">'+n+' earlier slip'+(n===1?"":"s")+' already kicked off and archived \u2014 fresh slips only here.</p>':""}
 function builderCtaCard(title,msg){return '<section class="card"><h3>'+title+'</h3><p class="dim">'+msg+'</p><div class="row"><button class="btn blue" onclick="goTop(\'builder\')">Build my own fresh slip</button></div></section>'}
 function recEntryLegs(s){return ((s&&s.legData)||[]).map(function(l){if(Array.isArray(l))return{eventId:l[0],home:l[1],away:l[2],league:l[3],market:l[4],sel:l[5],odds:l[6],kickoff:l[7],sport:l[8],marketId:l[9],specifier:l[10]};return l}).filter(function(l){return l&&typeof l==="object"})}
 function slipBlocked(s){var legs=(s.legData&&s.legData.length)?recEntryLegs(s):(s.riskiest||[]);return slipExpiry(legs,Array.isArray(s.legs)?s.legs.length:s.legs).blocked}
@@ -2484,19 +2484,26 @@ function plainNote(t){return String(t||"")
  .replace(/combined ([0-9.]+) does not reach ([0-9.]+) target/gi,"this slip is $1 odds, below the $2 target")
  .replace(/cannot reach it without[^.]*\./gi,"we did not add weak games just to force the target.")
  .replace(/\s+/g," ").trim()}
-function ladderCard(p){
+/* One code = one entry (owner 2026-12-26): a code shared across target
+   sizes is ONE slip, shown/counted once with its actual odds and an honest
+   covers/undershoot note. Underlying data stays append-only. */
+function collapseByCode(arr){var seen={},out=[];(arr||[]).forEach(function(p){if(!p)return;var k=p.code||("__nocode"+out.length);if(seen[k]){if(p.target!=null&&seen[k].targets.indexOf(p.target)<0)seen[k].targets.push(p.target)}else{var e={p:p,targets:p.target!=null?[p.target]:[]};seen[k]=e;out.push(e)}});out.forEach(function(e){e.targets.sort(function(a,b){return a-b})});return out}
+function coversNote(targets,comb){if(!targets||targets.length<2)return"";var max=Math.max.apply(null,targets);return "One slip covers "+targets.join("/")+" targets \u2014 actual "+fmtO(comb)+" odds"+(comb<max*0.92?", undershoot":"")+", shown once."}
+function ladderCard(p,targets){
+ targets=targets&&targets.length?targets:[p.target];var maxT=Math.max.apply(null,targets);
  var legs=ladderLegs(p),comb=p.combined||(legs.length?combined(legs):1),est=slipChance(legs,comb,p.legs.length);
  var avgRisk=legs.length?Math.round(legs.reduce(function(a,l){return a+risk(l.odds)},0)/legs.length):0;
  var weak=legs.slice().sort(function(a,b){return b.odds-a.odds})[0];
  var first=legs.slice().sort(function(a,b){return a.kickoff-b.kickoff})[0];
- var copyStr=slipText(ladderDayWord().replace(/ picks$/,"")+" "+p.target+" odds pick ("+LADDER_DATE+")",legs,p.code);
- var h='<section class="card ovp-card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">Target '+p.target+' odds · actual '+fmtO(comb)+' odds</h3>'+tierTag(p.target)+'</div>';
+ var copyStr=slipText(ladderDayWord().replace(/ picks$/,"")+" "+targets.join("/")+" odds pick ("+LADDER_DATE+")",legs,p.code);
+ var h='<section class="card ovp-card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">'+(targets.length>1?"Targets "+targets.join("/")+" odds":"Target "+p.target+" odds")+' \u00b7 actual '+fmtO(comb)+' odds</h3>'+tierTag(maxT)+'</div>';
  if(legs.length<p.legs.length)h+='<p class="amber">Some games are missing or already started — check the code in your bookie before staking.</p>';
  h+=(slipExpiry(legs,p.legs.length).missing&&!slipExpiry(legs,p.legs.length).expired?'<div class="codestatus expired" role="alert">This code cannot be checked — some games are missing or already started. Do not stake it.</div>':codeStatus(legs));
  var summary=legs.length+" game"+(legs.length===1?"":"s")+". Nothing is sure.";
- if(comb<p.target*0.92)summary+=" Aimed "+p.target+", found "+fmtO(comb)+" safely — no weak games added.";
- if(p.target>=20)summary+=" High risk: stake very small or skip.";
- else if(p.target<=2)summary+=" Least-risk size.";
+ if(comb<maxT*0.92)summary+=" Aimed "+maxT+", found "+fmtO(comb)+" safely \u2014 no weak games added.";
+ var _cov=coversNote(targets,comb);if(_cov)summary+=" "+_cov;
+ if(maxT>=20)summary+=" High risk: stake very small or skip.";
+ else if(maxT<=2)summary+=" Least-risk size.";
  h+='<p class="dim" style="margin:6px 0">'+esc(summary)+'</p>';
  h+='<div class="row" style="align-items:flex-end;margin:8px 0"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(comb)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:24px">'+pct(est)+'</div></div></div>';
  h+=beLine(comb,est);
@@ -2515,10 +2522,11 @@ function ladderCard(p){
 function picks(){
  var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
  if(fresh.length){
-  h+='<div class="laddergrid">'+fresh.map(function(p){var legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>Target '+p.target+' odds</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' · '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance</span></button>'}).join("")+'</div>';
+  var freshC=collapseByCode(fresh);
+  h+='<div class="laddergrid">'+freshC.map(function(e){var p=e.p,legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance'+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+'</div>';
   h+=kickedOffNote();
   h+='<div class="chips ovp-actions" style="margin:8px 0"><button class="chip" onclick="go(\'bankers\')">Least-risk games only</button><button class="chip" onclick="go(\'builder\')">Build my own</button></div>';
-  h+=fresh.map(ladderCard).join("");
+  h+=freshC.map(function(e){return ladderCard(e.p,e.targets)}).join("");
  }else{
   h+=builderCtaCard("No fresh "+ladderDayWord().toLowerCase()+" to copy right now","Every published size has kicked off. Those slips are not deleted — they are archived. Fresh sizes replace them as soon as quality unstarted games allow; until then, build your own slip from unstarted games in Builder.");
  }
@@ -2533,7 +2541,7 @@ function ladderSummary(){
  if(!fresh.length)return builderCtaCard("Fresh picks are being prepared","Every published size has kicked off, so Home shows no dead codes.  Build your own fresh slip from unstarted games, or check back for the next dated picks.");
  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(ladderDayWord())+' — 1.5 to 100 odds</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
  '<p class="dim small" style="margin:4px 0 0"><strong>1.5–2</strong> least risk · 30/50/100 lottery · actual odds shown.</p>'+
- "<div class=\"laddergrid\">"+fresh.map(function(p){var legs=ladderLegs(p);var est=slipChance(legs,p.combined||1,p.legs.length);return '<button class="ladderchip" onclick="go(\'picks\')"><b>Target '+p.target+' odds</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' · '+pct(est)+' chance · SportyBet '+esc(p.code)+'</span></button>'}).join("")+"</div>"+
+ "<div class=\"laddergrid\">"+collapseByCode(fresh).map(function(e){var p=e.p,legs=ladderLegs(p);var est=slipChance(legs,p.combined||1,p.legs.length);return '<button class="ladderchip" onclick="go(\'picks\')"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(est)+' chance \u00b7 SportyBet '+esc(p.code)+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+"</div>"+
  kickedOffNote()+
  '<button class="btn blue full" onclick="go(\'picks\')">See '+esc(ladderDayWord().toLowerCase())+' and copy a code</button>'+
  '</section>'}
@@ -3020,7 +3028,7 @@ function txt(id,label,val,presets){var extra="";
 /* Compare 4 real-code bookies live. */
 function compareCard(){
  if(!S.cmpTarget)S.cmpTarget=2;if(!S.cmpSource)S.cmpSource="ladder";
- var opts=LADDER.map(function(p){var ex=slipExpiry(ladderLegs(p),p.legs.length);return '<option value="'+p.target+'"'+(S.cmpTarget===p.target?" selected":"")+(ex.blocked?' disabled':'')+'>'+ladderDayWord().replace(/ picks$/,"")+' target '+p.target+' odds pick'+(ex.blocked?' — kicked off, see Record':'')+'</option>'}).join("");
+ var opts=collapseByCode(LADDER).map(function(e){var p=e.p,ex=slipExpiry(ladderLegs(p),p.legs.length);return '<option value="'+p.target+'"'+(S.cmpTarget===p.target?" selected":"")+(ex.blocked?' disabled':'')+'>'+ladderDayWord().replace(/ picks$/,"")+' '+(e.targets.length>1?"targets "+e.targets.join("/"):"target "+p.target)+' odds pick'+(ex.blocked?' \u2014 kicked off, see Record':'')+'</option>'}).join("");
  return '<section class="card ovt-card" id="tool-compare">'+cardHead("compare","green","Which bookie pays most?","SportyBet · MSport · Paripesa · 22Bet")+
  plainSteps('Pick a slip','Tap Compare prices','Copy the best code')+'<p class="dim">Same games, four bookies. Higher odds = more back for the same stake.</p>'+
  '<label class="f">Slip to compare</label><div class="chips">'+[["ladder","Today's pick"],["builder","Builder slip"],["my","My slip ("+S.my.length+")"]].map(function(o){return '<button class="chip'+(S.cmpSource===o[0]?" on":"")+'" aria-pressed="'+(S.cmpSource===o[0])+'" onclick="S.cmpSource=\''+o[0]+'\';S.cmpTouched=1;render(false)">'+o[1]+'</button>'}).join("")+'</div><select id="cmp-source" hidden><option value="'+S.cmpSource+'" selected>'+S.cmpSource+'</option></select>'+
@@ -3075,8 +3083,8 @@ function tools(){
  var autoLegs=S.my.length?S.my.map(function(l){return l.odds.toFixed(2)}).join(", ")
    :(lad2Legs.length?lad2Legs.map(function(l){return l.odds.toFixed(2)}).join(", "):sortedPool().slice(0,3).map(function(l){return l.odds.toFixed(2)}).join(", "));
  var autoSrc=S.my.length?"your current slip ("+gameWord(S.my.length)+")":"today's target-2 least-risk pick"+(lad2.code?" (code "+lad2.code+")":"");
- var accaPresets=LADDER.filter(function(p){return [1.5,2,5,10,20,100].indexOf(p.target)>=0}).map(function(p){
-   var ls=ladderLegs(p);return ["Today target "+p.target+" odds"+(slipExpiry(ls,p.legs.length).blocked?" (expired — example only)":""),ls.length?ls.map(function(l){return l.odds.toFixed(2)}).join(", "):(+p.combined).toFixed(2)]});
+ var accaPresets=collapseByCode(LADDER).filter(function(e){return e.targets.some(function(t){return [1.5,2,5,10,20,100].indexOf(t)>=0})}).map(function(e){var p=e.p;
+   var ls=ladderLegs(p);return ["Today "+(e.targets.length>1?"targets "+e.targets.join("/"):"target "+p.target)+" odds"+(slipExpiry(ls,p.legs.length).blocked?" (expired \u2014 example only)":""),ls.length?ls.map(function(l){return l.odds.toFixed(2)}).join(", "):(+p.combined).toFixed(2)]});
  if(S.my.length)accaPresets.unshift(["My slip",autoLegs]);
  var h=secHead("calc","blue","Tools","Simple <span class=\"limeink\">calculators.</span>","Tap a tool. Numbers are already filled. Change them if you want.","");
  h+=toolCard("ret","What will I win?","Example: ₦100 at "+autoOdds+" odds. Tap a stake or odds to change it.",
@@ -3396,7 +3404,7 @@ function live(){
  h+='<div class="rail rail-sports">'+sports.map(function(sp){return '<button class="chip'+((S.liveSport||"football")===sp[0]?" on":"")+'" aria-pressed="'+((S.liveSport||"football")===sp[0])+'" onclick="setLiveSport(\''+sp[0]+'\')">'+chipIcon(sp[0])+"<span>"+sp[1]+"</span></button>"}).join("")+'</div>';
  h+='<div class="row"><button class="btn blue" onclick="fetchLiveScores(true)">Refresh scores</button><span class="dim small">'+(ovLiveScores&&ovLiveScores.fetchedAt?"Updated "+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Africa/Lagos"}).format(new Date(Date.parse(ovLiveScores.fetchedAt)))+" WAT · auto-refreshes about every 12 seconds while games are live":"")+"</span></div>";
  var tracked=[];
- LADDER.forEach(function(p){tracked.push({title:"Today's "+p.target+" odds pick",legs:ladderLegs(p),code:p.code,manualStatus:""})});
+ collapseByCode(LADDER).forEach(function(e){tracked.push({title:"Today's "+e.targets.join("/")+" odds pick",legs:ladderLegs(e.p),code:e.p.code,manualStatus:""})});
  savedSlips().forEach(function(s){tracked.push(s)});
  if(S.my.length)tracked.push({title:"My current slip",legs:S.my,code:"",manualStatus:""});
  var liveTracked=tracked.filter(function(s){return s.legs.some(function(l){var sc=scoreForLeg(l);return sc&&(sc.live||sc.finished)})});

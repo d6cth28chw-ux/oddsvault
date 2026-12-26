@@ -561,8 +561,13 @@ function publicDaily(cur) {
   return d;
 }
 function adminCounts(cur) {
-  const count = (arr) => { const c = { total: (arr || []).length, won: 0, lost: 0, void: 0, pending: 0 };
-    for (const e of arr || []) { const r = e && e.result;
+  // One code = one entry (owner 2026-12-26): a code shared across target
+  // sizes counts ONCE. Underlying record stays append-only; only the
+  // displayed/counted view collapses. Entries without a code count singly.
+  const count = (arr) => { const c = { total: 0, won: 0, lost: 0, void: 0, pending: 0 };
+    const seen = new Set();
+    for (const e of arr || []) { if (e && e.code) { if (seen.has(e.code)) continue; seen.add(e.code); }
+      c.total++; const r = e && e.result;
       if (r === "won") c.won++; else if (r === "lost") c.lost++;
       else if (r === "void") c.void++; else c.pending++; }
     const denom = c.won + c.lost;

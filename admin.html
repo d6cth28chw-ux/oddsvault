@@ -133,7 +133,7 @@ button.stat[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:inset 0
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
 <p>Your private room — Track Record, visits, Manager and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261227v</span></div>
+<span class="chip">Owner only · build 20261227w</span></div>
 </header>
 
 <section class="card" id="setup" hidden>
@@ -292,15 +292,22 @@ function legHtml(l){
   +'<div class="dim">Backing: '+esc(sel)+(odds?" @ "+(+odds).toFixed(2):"")+'</div></div>'
   +'<div class="score">'+(sc?esc(sc):"Score not stored")
   +(st?'<div><span class="tag '+esc(st)+'">'+esc(st)+'</span></div>':"")+'</div></div>'}
+/* One code = one entry (owner 2026-12-26): collapse shared codes to one
+   slip shown/counted once, targets listed, actual odds + undershoot note. */
+function collapseByCode(arr){var seen={},out=[];(arr||[]).forEach(function(e){if(!e)return;var k=e.code||("__nocode"+out.length);if(seen[k]){if(e.target!=null&&seen[k]._targets.indexOf(e.target)<0)seen[k]._targets.push(e.target)}else{var c={};for(var key in e)c[key]=e[key];c._targets=e.target!=null?[e.target]:[];seen[k]=c;out.push(c)}});out.forEach(function(c){c._targets.sort(function(a,b){return a-b})});return out}
 function slipHtml(e,date){
  var legs=legsOf(e);
- var title=e.title||(date+" "+(e.target?e.target+" odds pick":"slip"));
+ var targets=e._targets&&e._targets.length?e._targets:(e.target!=null?[e.target]:[]);
+ var actual=+(e.odds||e.combined)||0;
+ var title=targets.length>1?(date+" "+targets.join("/")+" odds targets"):(e.title||(date+" "+(e.target?e.target+" odds pick":"slip")));
+ var covers=targets.length>1?("One slip covers "+targets.join("/")+" targets"+(actual?" \u00b7 actual "+actual.toFixed(2)+" odds":"")+(actual&&actual<Math.max.apply(null,targets)*0.92?" \u2014 undershoot":"")+", shown once."):"";
  var n=legs.length||(+e.legs||0);
  var res=e.result||"pending";
  return '<details class="slip '+esc(res)+'"><summary><div class="row" style="justify-content:space-between">'
   +'<strong>'+esc(title)+'</strong><span class="tag '+esc(res)+'">'+esc(res)+'</span></div>'
   +'<div class="dim">'+esc(e.code||"")+' \u00b7 '+n+' legs'+((e.odds||e.combined)?" \u00b7 "+(+e.odds||+e.combined).toFixed(2)+" odds":"")
-  +' \u00b7 <span class="more">tap to open legs</span></div></summary>'
+  +' \u00b7 <span class="more">tap to open legs</span></div>'
+  +(covers?'<div class="dim">'+esc(covers)+'</div>':"")+'</summary>'
   +(e.killing?'<div class="kill">'+esc(e.killing)+'</div>':"")
   +(e.note?'<p class="dim">'+esc(e.note)+'</p>':"")
   +legs.map(legHtml).join("")+'</details>'}
@@ -557,11 +564,10 @@ function loadDash(){
   document.getElementById("meta").textContent="Data version "+data.version
    +" · ladder "+(data.ladderDate||"")+" · published "+(data.publishedAt||"");
   document.getElementById("yTitle").textContent="Track Record — yesterday — "+(data.yesterdayDate||"");
-  ySlips=data.yesterday||[];yDate=data.yesterdayDate||"";
+  ySlips=collapseByCode(data.yesterday||[]);yDate=data.yesterdayDate||"";
   document.getElementById("tTitle").textContent="Track Record — today — "+(data.ladderDate||"");
   var today=(data.ladder||[]).concat(data.slips||[]);
-  var seen={},uniq=today.filter(function(e){if(!e.code||seen[e.code])return false;seen[e.code]=1;return true});
-  tSlips=uniq;tDate=data.ladderDate||"";
+  tSlips=collapseByCode(today);tDate=data.ladderDate||"";
   renderFilters();renderSlips();
   showTab((location.hash||"").replace("#",""));
   loadUsage();

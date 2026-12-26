@@ -51,12 +51,12 @@ button.wide{width:100%;margin-top:16px}
 .stat.good{background:#eef9dc}.stat.bad{background:#fdecec}
 .slip{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;background:#fbfcff;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .slip.won{border-left-color:#57a81c}.slip.lost{border-left-color:#d64545}.slip.pending,.slip.running{border-left-color:var(--gold)}
-.tag{display:inline-block;padding:2px 11px;border-radius:999px;font-weight:800;font-size:12.5px;text-transform:capitalize}
+.tag{display:inline-block;padding:2px 11px;border-radius:999px;font-weight:800;font-size:12.5px;text-transform:capitalize;white-space:nowrap;flex:0 0 auto}
 .won{background:#dcf5c8}.lost{background:#ffe1e1}.pending,.running{background:#fff3cf}.void{background:#e8e8e8}
 .kill{color:var(--bad);font-weight:700;margin:7px 0}
 .leg{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eef1f8;min-width:0;max-width:100%}
 .leg>div:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.leg .score{flex:0 1 auto;min-width:0;max-width:60%;font-weight:800;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.leg .score{flex:0 0 auto;font-weight:800;white-space:nowrap;text-align:right}
 .dim{color:var(--dim);font-size:13px;line-height:1.5}.err{color:var(--bad);font-weight:700}
 a{color:var(--blue);font-weight:700}
 .linkcard{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);flex-wrap:wrap;min-height:56px}
@@ -133,7 +133,7 @@ button.stat[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:inset 0
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div><h1>Odds<span class="vault">Vault</span> Admin</h1>
 <p>Your private room — Track Record, visits, Manager and tool use. Only you see this.</p>
-<span class="chip">Owner only · build 20261227u</span></div>
+<span class="chip">Owner only · build 20261227v</span></div>
 </header>
 
 <section class="card" id="setup" hidden>

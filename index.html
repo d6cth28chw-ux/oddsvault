@@ -387,7 +387,7 @@ header .circle{width:44px;height:44px;min-height:44px;max-height:44px;align-self
 .rechead{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;align-items:start;padding:10px 0 8px}
 @media(max-width:360px){.rechead{grid-template-columns:minmax(0,1fr) 86px}}
 .recside{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center;min-width:0}
-.recside .tag{justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.recside .tag{justify-content:center;text-align:center;white-space:nowrap;line-height:1.25}
 .reccode{font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere}
 .recexpand{width:100%;min-height:44px}
 .recprogress{font-size:12px;font-weight:700;margin-top:4px}
@@ -397,7 +397,7 @@ header .circle{width:44px;height:44px;min-height:44px;max-height:44px;align-self
 .recleg.killing{background:rgba(255,59,59,.07);border-radius:10px;padding-left:8px;padding-right:8px}
 .recleg .grow{min-width:0}
 .reclegside{display:flex;flex-direction:column;gap:5px;align-items:stretch}
-.reclegside .tag{justify-content:center;text-align:center;padding:3px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.reclegside .tag{justify-content:center;text-align:center;padding:3px 6px;white-space:nowrap;line-height:1.25}
 .resulttag.void{background:rgba(140,140,160,.15);border-color:rgba(140,140,160,.55);color:var(--dim)}
 .tag.status-void{border-color:rgba(140,140,160,.7);color:var(--dim)}
 .tag.status-pending{border-color:rgba(240,140,0,.55);color:#d99a06}
@@ -1242,7 +1242,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227u";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227v";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},

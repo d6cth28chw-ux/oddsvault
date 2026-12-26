@@ -35,6 +35,7 @@ async function blobGet(path) {
   const { get } = require("@vercel/blob");
   const r = await get(path, { access: "private", abortSignal: AbortSignal.timeout(10000) })
     .catch((e) => { noteBlobError(e); return null; });
+  if (r && r.statusCode === 403) { blobDownUntil = Date.now() + 10 * 60 * 1000; blobDownReason = "suspended"; }
   if (!r || r.statusCode !== 200 || !r.stream) return undefined; // configured, absent/down
   try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return undefined; }
 }

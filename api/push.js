@@ -161,6 +161,8 @@ async function stateRead() {
   const { get } = require("@vercel/blob");
   const r = await get(WATCH_STATE_PATH, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(10000) })
     .catch((e) => { throw noteBlobError(e); });
+  if (r && r.statusCode === 403) { blobDownUntil = Date.now() + 10 * 60 * 1000;
+    const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
   if (!r || r.statusCode !== 200 || !r.stream) return null;
   try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
 }

@@ -2,7 +2,7 @@
 // POST /api/snapshots  header x-push-secret: $PUSH_ADMIN_SECRET (header only)
 //   body {snapshots:[{eventId,home,away,kickoff,book,market,specifier,odds:{home,draw,away}}]}
 // GET  /api/snapshots?eventId=  -> history for that event (movement), max 200 rows
-// Storage: private Vercel Blob (same store as push). Append-only list capped.
+// Storage: Cloudflare D1 via api/_lib/storage.js (Blob rollback). Append-only list capped.
 // All incoming fields are validated/coerced; junk rows are rejected, never stored raw.
 const { send, rateLimited, clientKey, secretEqual, originOk } = require("./_lib/bookie");
 const PATH = "oddsvault-odds-snapshots.json";
@@ -10,21 +10,14 @@ const MAX_BODY_BYTES = 256 * 1024;
 const MAX_ROWS = 5000;
 const MAX_GET_ROWS = 200;
 
+const storage = require("./_lib/storage");
 async function readAll() {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  const { get } = require("@vercel/blob");
-  const r = await get(PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) }).catch(() => null);
-  if (!r || r.statusCode !== 200 || !r.stream) return [];
-  try {
-    const v = JSON.parse(await new Response(r.stream).text());
-    return Array.isArray(v) ? v : [];
-  } catch (_) { return []; }
+  if (!storage.configured()) return null;
+  const v = await storage.getDoc(PATH);
+  return Array.isArray(v) ? v : [];
 }
 async function writeAll(all) {
-  const { put } = require("@vercel/blob");
-  await put(PATH, JSON.stringify(all.slice(-MAX_ROWS)), { access: "private",
-    contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
-    abortSignal: AbortSignal.timeout(10000) });
+  await storage.putDoc(PATH, all.slice(-MAX_ROWS));
 }
 
 const str = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
@@ -127,7 +120,7 @@ async function handler(req, res) {
   const cleaned = incoming.map((s) => cleanSnapshot(s, now)).filter(Boolean);
   if (!cleaned.length) return send(res, 400, { ok: false, error: "No valid snapshots in batch.", stored: 0, rejected: incoming.length });
   const all = await readAll();
-  if (all === null) return send(res, 503, { ok: false, error: "Blob storage not configured" });
+  if (all === null) return send(res, 503, { ok: false, error: "Storage not configured" });
   all.push(...cleaned);
   const trimmed = all.slice(-MAX_ROWS);
   await writeAll(trimmed);

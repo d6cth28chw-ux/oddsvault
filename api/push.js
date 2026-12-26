@@ -1,6 +1,7 @@
 // Web push: subscribe / unsubscribe / send.
-// Storage: Vercel KV (Upstash REST) if KV_REST_API_URL+KV_REST_API_TOKEN set,
-// else Vercel Blob if BLOB_READ_WRITE_TOKEN set. Without either, subscribe
+// Storage: Cloudflare D1 via api/_lib/storage.js when OV_D1_* env set,
+// else Vercel KV if KV_REST_API_* set, else Vercel Blob (rollback).
+// Without any, subscribe
 // returns honest 503 setup-needed (client keeps the subscription locally and
 // retries). Sender is protected by PUSH_ADMIN_SECRET (header only) + VAPID.
 // Policy (owner 2026-12-25): "daily-ready", "goal" (a goal in a match on
@@ -20,7 +21,9 @@ const SEND_CONCURRENCY = 10;
 const SEND_DEADLINE_MS = 45000; // stay inside the 60s function limit
 const SEND_TIMEOUT_MS = 10000;
 
+const storage = require("./_lib/storage");
 function storageKind() {
+  if (storage.d1Configured()) return "d1";
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) return "kv";
   if (process.env.BLOB_READ_WRITE_TOKEN) return "blob";
   return null;
@@ -36,22 +39,6 @@ async function kv(cmd) {
   if (!r.ok) throw new Error("kv " + r.status);
   return j.result;
 }
-const BLOB_PATH = "oddsvault-push-subscriptions.json";
-async function blobRead() {
-  const { get } = require("@vercel/blob");
-  const result = await get(BLOB_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) });
-  if (!result || result.statusCode !== 200 || !result.stream) return {};
-  const text = await new Response(result.stream).text();
-  try { const o = JSON.parse(text); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (_) { return {}; }
-}
-async function blobWrite(obj) {
-  const { put } = require("@vercel/blob");
-  await put(BLOB_PATH, JSON.stringify(obj), {
-    access: "private", contentType: "application/json",
-    addRandomSuffix: false, allowOverwrite: true,
-    abortSignal: AbortSignal.timeout(10000),
-  });
-}
 function subKey(endpoint) { return crypto.createHash("sha256").update(endpoint).digest("hex").slice(0, 32); }
 async function saveSub(sub) {
   const k = subKey(sub.endpoint);
@@ -62,18 +49,14 @@ async function saveSub(sub) {
     }
     await kv(["HSET", "ov:push:subs", k, JSON.stringify(sub)]);
   } else {
-    const all = await blobRead();
-    if (!Object.hasOwn(all, k) && Object.keys(all).length >= MAX_SUBS) {
-      const e = new Error("subscription cap reached"); e.code = "SUB_CAP"; throw e;
-    }
-    all[k] = sub; await blobWrite(all);
+    await storage.putSub(k, sub, MAX_SUBS);
   }
   return k;
 }
 async function deleteSub(endpoint) {
   const k = subKey(endpoint);
   if (storageKind() === "kv") await kv(["HDEL", "ov:push:subs", k]);
-  else { const all = await blobRead(); delete all[k]; await blobWrite(all); }
+  else await storage.deleteSub(k);
 }
 async function allSubs() {
   if (storageKind() === "kv") {
@@ -82,7 +65,7 @@ async function allSubs() {
     for (let i = 1; i < flat.length && out.length < MAX_SUBS; i += 2) { try { out.push(JSON.parse(flat[i])); } catch (_) {} }
     return out;
   }
-  return Object.values(await blobRead()).slice(0, MAX_SUBS);
+  return storage.allSubs(MAX_SUBS);
 }
 
 // Known Web Push service hosts (Chrome/FCM, Firefox/Mozilla autopush,
@@ -141,42 +124,26 @@ const DAILY_PATH = "oddsvault-daily.json";
 const GOAL_CAP_DAY = 20;
 const WIN_CAP_DAY = 6;
 
-// Blob circuit breaker (2026-12-26): the watcher used to put() watch
-// state on EVERY 30s run = ~2,880 advanced ops/day vs the Hobby Blob
-// allowance of 2,000/month, which suspended the store. Now: write only
-// on material change, cache daily reads, and back off when suspended.
-let blobDownUntil = 0;
-function noteBlobError(e) {
-  if (/BlobStoreSuspended|suspended|store is blocked/i.test(String((e && (e.name + " " + e.message)) || e || "")))
-    blobDownUntil = Date.now() + 10 * 60 * 1000;
-  return e;
-}
-function blobDown() { return storageKind() === "blob" && Date.now() < blobDownUntil; }
+// Storage circuit breaker lives in api/_lib/storage.js. Watch state
+// writes only on material change (the old every-30s put() suspended
+// Blob); D1 free allowance is 100k row writes/day.
+function blobDown() { return storage.down(); }
 async function stateRead() {
   if (storageKind() === "kv") {
     const raw = await kv(["GET", "ov:push:watch"]).catch(() => null);
     try { return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
   }
-  if (blobDown()) { const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
-  const { get } = require("@vercel/blob");
-  const r = await get(WATCH_STATE_PATH, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(10000) })
-    .catch((e) => { throw noteBlobError(e); });
-  if (r && r.statusCode === 403) { blobDownUntil = Date.now() + 10 * 60 * 1000;
-    const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
-  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return null; }
+  if (blobDown()) { const e = new Error("Push storage unavailable"); e.code = "STORAGE_DOWN"; throw e; }
+  const state = await storage.getDoc(WATCH_STATE_PATH);
+  if (state === undefined && blobDown()) {
+    const e = new Error("Push storage unavailable"); e.code = "STORAGE_DOWN"; throw e;
+  }
+  return state || null;
 }
 async function stateWrite(state) {
   if (storageKind() === "kv") { await kv(["SET", "ov:push:watch", JSON.stringify(state)]); return; }
   if (blobDown()) return;
-  const { put } = require("@vercel/blob");
-  try {
-    await put(WATCH_STATE_PATH, JSON.stringify(state), {
-      access: "private", contentType: "application/json",
-      addRandomSuffix: false, allowOverwrite: true,
-      abortSignal: AbortSignal.timeout(10000),
-    });
-  } catch (e) { throw noteBlobError(e); }
+  await storage.putDoc(WATCH_STATE_PATH, state);
 }
 function stateMaterial(state) {
   if (!state) return "";
@@ -186,19 +153,13 @@ function stateMaterial(state) {
 let dailyCache = { at: 0, data: null };
 async function dailyRead() {
   if (dailyCache.data && Date.now() - dailyCache.at < 60000) return dailyCache.data;
-  if (blobDown()) {
-    try { const f = require("./_lib/fallback-daily.json");
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
-      if (f && f.validForLagosDay === today) return f.data;
-    } catch (_) {}
-    return null;
-  }
-  const { get } = require("@vercel/blob");
-  const r = await get(DAILY_PATH, { access: "private", abortSignal: AbortSignal.timeout(10000) })
-    .catch((e) => { noteBlobError(e); return null; });
-  if (!r || r.statusCode !== 200 || !r.stream) return blobDown() ? dailyRead() : null;
-  try { const d = JSON.parse(await new Response(r.stream).text());
-    dailyCache = { at: Date.now(), data: d }; return d; } catch (_) { return null; }
+  const d = blobDown() ? undefined : await storage.getDoc(DAILY_PATH).catch(() => undefined);
+  if (d) { dailyCache = { at: Date.now(), data: d }; return d; }
+  try { const f = require("./_lib/fallback-daily.json");
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+    if (f && f.validForLagosDay === today) return f.data;
+  } catch (_) {}
+  return null;
 }
 
 // Send one payload to every subscriber. Returns counts; prunes dead subs.
@@ -383,26 +344,14 @@ function winPayload(wins) {
 // same goal and each sent. A create-only claim object per event is the
 // gate: exactly one run wins it, others skip. Claim failure = no send
 // (fail closed: lose a celebration, never spam duplicates).
-function claimPath(key) {
-  return "oddsvault-push-claims/" + crypto.createHash("sha256").update(key).digest("hex") + ".json";
-}
 async function claimEvent(key) {
   if (storageKind() === "kv") {
     const r = await kv(["SET", "ov:push:claim:" + key, String(Date.now()), "NX", "EX", 7 * 86400]);
     return r === "OK";
   }
-  const { put } = require("@vercel/blob");
-  try {
-    await put(claimPath(key), JSON.stringify({ key, at: new Date().toISOString() }), {
-      access: "private", contentType: "application/json",
-      addRandomSuffix: false, allowOverwrite: false,
-      abortSignal: AbortSignal.timeout(10000),
-    });
-    return true;
-  } catch (e) {
-    if (/already exists|allowOverwrite/i.test(String(e && e.message || e))) return false;
-    throw noteBlobError(e);
-  }
+  // D1: atomic INSERT OR IGNORE on ov_claims PK. Blob rollback:
+  // create-only claim object. Either way exactly one run wins.
+  return storage.claim(key);
 }
 const simulateClaims = new Set();
 function claimSimulated(key) {

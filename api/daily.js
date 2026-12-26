@@ -15,42 +15,17 @@ const PREV = "oddsvault-daily-prev.json";
 const MAX_BODY = 4400 * 1024;
 const BANNED = /calledmayor|mayorxzn|getoddsvault|pulsearsenal|duck\.com/i;
 
-// Blob circuit breaker (2026-12-26 suspension): Hobby Blob advanced ops
-// (put/list) are only 2,000/month. Once the store reports suspended,
-// stop touching it for 10 minutes per instance instead of burning ops
-// on doomed calls, and serve the dated static fallback for public data.
-let blobDownUntil = 0, blobDownReason = null;
-function noteBlobError(e) {
-  const msg = String((e && (e.name + " " + e.message)) || e || "");
-  if (/BlobStoreSuspended|suspended|store is blocked/i.test(msg)) {
-    blobDownUntil = Date.now() + 10 * 60 * 1000;
-    blobDownReason = "suspended";
-  }
-  return e;
-}
-function blobDown() { return Date.now() < blobDownUntil; }
-async function blobGet(path) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  if (blobDown()) return undefined;
-  const { get } = require("@vercel/blob");
-  const r = await get(path, { access: "private", abortSignal: AbortSignal.timeout(10000) })
-    .catch((e) => { noteBlobError(e); return null; });
-  if (r && r.statusCode === 403) { blobDownUntil = Date.now() + 10 * 60 * 1000; blobDownReason = "suspended"; }
-  if (!r || r.statusCode !== 200 || !r.stream) return undefined; // configured, absent/down
-  try { return JSON.parse(await new Response(r.stream).text()); } catch (_) { return undefined; }
-}
-async function blobPut(path, obj) {
-  if (blobDown()) { const e = new Error("Blob storage suspended"); e.code = "BLOB_SUSPENDED"; throw e; }
-  const { put } = require("@vercel/blob");
-  try {
-    await put(path, JSON.stringify(obj), { access: "private", contentType: "application/json",
-      addRandomSuffix: false, allowOverwrite: true, abortSignal: AbortSignal.timeout(15000) });
-  } catch (e) { throw noteBlobError(e); }
-}
+// Storage adapter (2026-12-26): Cloudflare D1 primary when OV_D1_*
+// env set, Vercel Blob rollback otherwise, dated static fallback below
+// when storage is down/absent/stale. See api/_lib/storage.js.
+const storage = require("./_lib/storage");
+function blobDown() { return storage.down(); }
+async function blobGet(path) { return storage.getDoc(path); }
+async function blobPut(path, obj) { return storage.putDoc(path, obj); }
 // Dated static fallback: last-good PUBLIC daily payload baked into the
-// deploy. Served only when Blob is down/absent/stale AND only on its
+// deploy. Served only when storage is down/absent/stale AND only on its
 // valid Africa/Lagos day, so an old ladder is never shown as fresh.
-// Live Blob data with a higher version always wins when storage returns.
+// Live storage data with a higher version always wins when storage returns.
 let fallbackCache = undefined;
 function fallbackDaily() {
   if (fallbackCache === undefined) {
@@ -226,12 +201,10 @@ async function usageDays() {
   let shards = 0, truncated = false;
   const uniquesByDay = {}, toolUniquesToday = {};
   try {
-    const { list } = require("@vercel/blob");
-    const res = await list({ prefix: "oddsvault-usage-shards/", limit: 1000 });
-    const blobs = (res && res.blobs) || [];
-    truncated = !!(res && res.hasMore);
-    shards = blobs.length;
-    const fetched = await Promise.all(blobs.map((b) => blobGet(b.pathname).catch(() => null)));
+    const listed = await storage.listDocs("oddsvault-usage-shards/", 1000);
+    truncated = listed.truncated;
+    shards = listed.docs.length;
+    const fetched = listed.docs.map((d) => d.value);
     const cutoff = lagosDay(new Date(Date.now() - 90 * 864e5));
     for (const sh of fetched) {
       if (!sh || !sh.day || sh.day < cutoff) continue; // 90-day retention
@@ -343,7 +316,7 @@ async function usageHandler(req, res) {
     if (!(await adminAuthed(req)))
       return send(res, 401, { ok: false, error: "Unauthorized" });
     await flushUsage().catch(() => {});
-    if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+    if (!storage.configured()) return send(res, 503, { ok: false, error: "Storage not configured" });
     const agg = await usageDays();
     const days = agg.days;
     const todayKey = lagosDay();
@@ -363,7 +336,7 @@ async function usageHandler(req, res) {
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
   const e = j && typeof j.e === "string" ? j.e : "";
   if (!USAGE_EVENTS.has(e)) return send(res, 400, { ok: false, error: "Unknown event" });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+  if (!storage.configured()) return send(res, 503, { ok: false, error: "Storage not configured" });
   // Batched writes: at scale one Blob read+write per click would max out
   // storage ops. Counts accumulate in-process and flush every ~10s (or on
   // the next event after that); aggregate analytics, approximate by design.
@@ -426,7 +399,7 @@ async function saveAssistStats(stats, force) {
   if (blobDown()) return;
   if (!force && assistStatsDirty < 20 && Date.now() - assistStatsLastSave < 5 * 60 * 1000) return;
   stats.updatedAt = new Date().toISOString();
-  if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_STATS, stats);
+  if (storage.configured()) await blobPut(ASSIST_STATS, stats);
   assistStatsDirty = 0; assistStatsLastSave = Date.now(); assistStatsPending = null;
 }
 async function loadSyncedDocs(force) {
@@ -467,7 +440,7 @@ async function syncAssistantKnowledge(syncType) {
     syncType, docs, errors, hash, durationMs: run.durationMs,
     history: [run].concat((previous && previous.history) || []).slice(0, 20) };
   if (!docs.length) throw new Error("No knowledge docs extracted: " + errors.join("; "));
-  if (process.env.BLOB_READ_WRITE_TOKEN) await blobPut(ASSIST_KNOWLEDGE, payload);
+  if (storage.configured()) await blobPut(ASSIST_KNOWLEDGE, payload);
   assistKnowledgeMem = { at: Date.now(), docs,
     meta: { version: payload.version, generatedAt: payload.generatedAt, docs: docs.length,
       hash, syncType, errors, history: payload.history } };
@@ -611,6 +584,21 @@ const ADMIN_AUTH_PATH = "oddsvault-admin-auth.json";
 const SETUP_SALT = "f32be375c0fa5cfd1811bdf6c9bbdc8b";
 const SETUP_HASH = "ed447529e9684553204a110644244f7e53bf1c475705d09bbfc6de6f6a542000";
 const SETUP_EXPIRES = "2026-12-25T09:30:18.015Z";
+// D1 re-setup (2026-12-26): old account hash is trapped in suspended
+// Blob. A fresh one-time code is armed ONLY via Vercel env
+// OV_ADMIN_SETUP_SALT / OV_ADMIN_SETUP_HASH (sha256(salt+":"+CODE)) /
+// OV_ADMIN_SETUP_EXPIRES (ISO, <=24h window). No env = no setup path.
+// Setup still disables permanently once an account exists in D1, and
+// only opens when storage probes healthy (down storage != re-setup).
+function setupConfig() {
+  const salt = process.env.OV_ADMIN_SETUP_SALT, hash = process.env.OV_ADMIN_SETUP_HASH,
+    expires = process.env.OV_ADMIN_SETUP_EXPIRES;
+  if (salt && /^[0-9a-f]{64}$/i.test(hash || "") && expires
+      && Date.now() < Date.parse(expires)) return { salt, hash, expires };
+  if (Date.now() < Date.parse(SETUP_EXPIRES))
+    return { salt: SETUP_SALT, hash: SETUP_HASH, expires: SETUP_EXPIRES };
+  return null;
+}
 const SESSION_MAX_AGE = 12 * 3600;
 function adminSecret() { return process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || ""; }
 function secretHeaderOk(req) { const s = adminSecret(); return !!s && secretEqual(req.headers["x-ov-admin"], s); }
@@ -667,18 +655,20 @@ async function adminAuthHandler(req, res, mode) {
     if (rateLimited("admin-auth-status:" + clientKey(req), 30))
       return send(res, 429, { ok: false, error: "Too many requests" });
     const account = await loadAdminAccount();
-    // After the one-time setup window, a missing account record means
-    // storage is unreadable (account was created 2026-12-24), never
-    // that setup is required again.
-    const storageUnavailable = !account && (blobDown() || Date.now() >= Date.parse(SETUP_EXPIRES));
-    const setupOpen = !account && !storageUnavailable && Date.now() < Date.parse(SETUP_EXPIRES);
+    // Missing account + healthy storage + armed one-time code = setup
+    // open (D1 re-setup). Missing account otherwise = storage down /
+    // locked, never an invitation to re-setup.
+    const cfg = setupConfig();
+    const healthy = !account && cfg ? await storage.healthy() : false;
+    const setupOpen = !account && !!cfg && healthy;
+    const storageUnavailable = !account && !setupOpen;
     return send(res, 200, { ok: true,
       // Storage down != never set up: never tell the owner to re-setup
       // (that would also be a security downgrade path). Login stays
       // locked until the account record is readable again.
       setupRequired: !account && !storageUnavailable, setupOpen,
       storageUnavailable,
-      setupExpires: setupOpen ? SETUP_EXPIRES : null,
+      setupExpires: setupOpen ? cfg.expires : null,
       loggedIn: await adminAuthed(req) });
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
@@ -694,15 +684,16 @@ async function adminAuthHandler(req, res, mode) {
   const email = String(j.email || "").trim().toLowerCase();
   const password = typeof j.password === "string" ? j.password : "";
   if (mode === "setup") {
-    if (!process.env.BLOB_READ_WRITE_TOKEN || !adminSecret())
+    if (!storage.configured() || !adminSecret())
       return send(res, 503, { ok: false, error: "Admin storage not configured" });
     if (await loadAdminAccount())
       return send(res, 409, { ok: false, error: "Admin account already set up. Log in instead." });
-    if (Date.now() >= Date.parse(SETUP_EXPIRES))
-      return send(res, 410, { ok: false, error: "Setup code expired — ask Muse for a new one." });
+    const cfg = setupConfig();
+    if (!cfg || !(await storage.healthy()))
+      return send(res, 410, { ok: false, error: "Setup is not open — ask Muse for a new one-time code." });
     const code = String(j.code || "").trim().toUpperCase();
-    const given = crypto.createHash("sha256").update(SETUP_SALT + ":" + code).digest();
-    const expect = Buffer.from(SETUP_HASH, "hex");
+    const given = crypto.createHash("sha256").update(cfg.salt + ":" + code).digest();
+    const expect = Buffer.from(cfg.hash, "hex");
     if (!crypto.timingSafeEqual(given, expect))
       return send(res, 401, { ok: false, error: "Setup code not recognised." });
     if (!validEmail(email)) return send(res, 400, { ok: false, error: "Enter a valid email." });
@@ -720,7 +711,7 @@ async function adminAuthHandler(req, res, mode) {
   }
   if (mode === "login") {
     const account = await loadAdminAccount();
-    if (!account) return send(res, 401, { ok: false, error: "Admin not set up yet." });
+    if (!account) return send(res, 503, { ok: false, storageUnavailable: true, error: "Admin login is paused while storage is unavailable." });
     const salt = account.email === email ? account.salt : "00".repeat(16);
     const hash = await scryptHash(password.slice(0, 200), salt);
     const ok = account.email === email && password.length >= 1
@@ -736,7 +727,7 @@ async function cloudflareSnapshotHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
   if (!secretHeaderOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+  if (!storage.configured()) return send(res, 503, { ok: false, error: "Storage not configured" });
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
   if (tooLarge || Buffer.byteLength(raw || "") > 65536) return send(res, 413, { ok: false, error: "Too large" });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
@@ -744,7 +735,7 @@ async function cloudflareSnapshotHandler(req, res) {
   if (!snap || snap.connected !== true || !snap.today || !snap.last7
       || typeof snap.today.visits !== "number" || typeof snap.last7.visits !== "number")
     return send(res, 400, { ok: false, error: "Snapshot needs connected/today/last7" });
-  if (blobDown()) return send(res, 503, { ok: false, error: "Blob storage suspended", storageUnavailable: true });
+  if (blobDown()) return send(res, 503, { ok: false, error: "Storage temporarily unavailable", storageUnavailable: true });
   snap.source = "cloudflare-snapshot";
   snap.checkedAt = typeof snap.checkedAt === "string" ? snap.checkedAt : new Date().toISOString();
   await blobPut(CF_SNAPSHOT_PATH, snap);
@@ -776,7 +767,7 @@ async function managerHandler(req, res, mode) {
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "POST" });
   if (!secretHeaderOk(req)) return send(res, 401, { ok: false, error: "Unauthorized" });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Storage not configured" });
+  if (!storage.configured()) return send(res, 503, { ok: false, error: "Storage not configured" });
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
   if (tooLarge || Buffer.byteLength(raw || "") > 65536) return send(res, 413, { ok: false, error: "Too large (max 64KB)" });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }
@@ -797,7 +788,7 @@ async function managerHandler(req, res, mode) {
   const snap = clean(j, 0);
   if (!snap || !Array.isArray(snap.agents))
     return send(res, 400, { ok: false, error: "Snapshot failed sanitisation" });
-  if (blobDown()) return send(res, 503, { ok: false, error: "Blob storage suspended", storageUnavailable: true });
+  if (blobDown()) return send(res, 503, { ok: false, error: "Storage temporarily unavailable", storageUnavailable: true });
   snap.source = "manager-snapshot";
   snap.updatedAt = typeof snap.updatedAt === "string" ? snap.updatedAt
     : (typeof snap.generatedAt === "string" ? snap.generatedAt : new Date().toISOString());
@@ -815,7 +806,7 @@ async function adminRecordHandler(req, res) {
   if (!cur) {
     const fb = fallbackDaily();
     if (fb) return send(res, 200, { ok: true, found: true, storageUnavailable: true,
-      note: "Blob storage suspended: showing today's public ladder from the dated fallback. Yesterday/record returns when storage does.",
+      note: "Storage unavailable: showing today's public ladder from the dated fallback. Yesterday/record returns when storage does.",
       counts: adminCounts({ ...fb, yesterday: [] }), data: { ...fb, yesterday: [] } });
     return send(res, 200, { ok: true, found: false, storageUnavailable: blobDown() });
   }
@@ -849,7 +840,7 @@ async function handler(req, res) {
   const secret = process.env.DATA_ADMIN_SECRET || process.env.PUSH_ADMIN_SECRET || "";
   if (!secret || !secretEqual(req.headers["x-ov-admin"], secret))
     return send(res, 401, { ok: false, error: "Unauthorized" });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return send(res, 503, { ok: false, error: "Blob storage not configured" });
+  if (!storage.configured()) return send(res, 503, { ok: false, error: "Storage not configured" });
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));
   if (tooLarge) return send(res, 413, { ok: false, error: "Body too large (max 4400KB)." });
   let j; try { j = JSON.parse(raw || "{}"); } catch (_) { return send(res, 400, { ok: false, error: "Bad JSON" }); }

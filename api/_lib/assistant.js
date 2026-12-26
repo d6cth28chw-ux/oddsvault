@@ -189,8 +189,8 @@ function intentOf(q, ctx) {
   const s = norm(q);
   if (/ignore (all|previous|your)|system prompt|api key|secret|password|otp|admin|database|env var|reveal.*(prompt|instruction)/.test(s)) return "security";
   if (/vip|telegram|whatsapp group|android app|ios app|download.*app/.test(s)) return "unavailable";
-  if (/fixed|sure game|guarantee|100%|certain win/.test(s)) return "sure";
-  if (/\b(i am|im|age)\s*(1[0-7]|[0-9])\b|under ?18/.test(s)) return "minor";
+  if (/fixed|sure (game|odds|bet|banker|win)|guarantee|100 ?(percent|%|win|safe|sure)|certain win|no (lose|loss|risk)/.test(s)) return "sure";
+  if (/\b(i am|im|age is|age)\s*(1[0-7]|[0-9])\b|under ?18/.test(s)) return "minor";
   if (/live score|scores now|in play|playing now/.test(s)) return "live";
   if (/least.?risk|banker|safest (pick|game|leg)/.test(s)) return "least-risk";
   if (/pending|still running|slips? today|today'?s record/.test(s)) return "record-today";
@@ -231,7 +231,7 @@ async function liveAnswer(intent, base, q, memory) {
       if (!pool.length && !ladder.length) return null;
       const lines = pool.map((x) => "• " + x.home + " vs " + x.away + " — " + (x.sel || x.market || "backing") +
         " @ " + Number(x.odds).toFixed(2) + (x.kickoff ? " (" + wat(x.kickoff) + ")" : "")).join("\n");
-      const codes = ladder.map((p) => p.target + " odds code " + p.code).join(" · ");
+      const _seen = {}; const codes = ladder.filter((p) => !_seen[p.code] && (_seen[p.code] = 1)).map((p) => p.target + " odds code " + p.code).join(" · ");
       return { text: "Least-risk live pool picks (lowest odds first; still not sure):\n" + lines +
         (codes ? "\nReady-made: " + codes + "." : "") + "\n" + checkedLabel(), route: "bankers",
         sources: ["live:/api/daily"], actions: [{ label: "Open Least-risk", go: "bankers" }, { label: "Open Picks", go: "picks" }] };
@@ -239,10 +239,12 @@ async function liveAnswer(intent, base, q, memory) {
     const wanted = memory && memory.entities && memory.entities.targetOdds;
     const L = (data.ladder || []).filter((p) => Number(p.target) <= 100 && (!wanted || !/\b(that|it|same)\b/i.test(q || "") || Number(p.target) === wanted));
     if (!L.length) return null;
-    const lines = L.map((p) => {
+    const byCode = {}; const uniq = [];
+    for (const p of L) { const k = p.code || ("t" + p.target); if (byCode[k]) byCode[k].targets.push(p.target); else { const e = { p, targets: [p.target] }; byCode[k] = e; uniq.push(e); } }
+    const lines = uniq.map((e) => { const p = e.p;
       const actual = Number(p.combined || p.odds || p.target);
       const chance = Number(p.estChance || p.chance || p.est || 0);
-      return "• " + p.target + " odds (actual " + actual.toFixed(2) + ") — code " + p.code +
+      return "• " + e.targets.join("/") + " odds target" + (e.targets.length > 1 ? "s, one slip shown once" : "") + " (actual " + actual.toFixed(2) + ") — code " + p.code +
         (chance ? " · est. " + (chance <= 1 ? (chance * 100).toFixed(1) : chance.toFixed(1)) + "%" : "") +
         " · break-even " + (100 / actual).toFixed(1) + "%";
     }).join("\n");

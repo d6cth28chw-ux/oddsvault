@@ -68,7 +68,7 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .odds{background:var(--accent);color:var(--on-accent);border-radius:10px;min-width:64px;min-height:56px;padding:8px;font-weight:800;font-size:16px;display:grid;place-items:center;flex:none}
 .odds.added{outline:3px solid var(--amber)}
 .pct{font-family:"Bricolage Grotesque",sans-serif;font-size:17px;font-weight:800;text-align:right}
-.legrow{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--border);min-width:0}.legrow>.grow{flex:1 1 240px;min-width:min(240px,100%);overflow-wrap:break-word}.legrow>.btn,.legrow>.circle,.legrow>.odds,.legrow>.risk,.legrow>strong{flex:none}.legmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.mv{font-size:11px;font-weight:800}.mv.up{color:#3fae6a}.mv.down{color:var(--red)}.fxhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0 4px}.fxhead h3{margin:0}.fxmeta{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.legrow:first-of-type{border-top:0}
+.legrow{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--border);min-width:0}.legrow>.grow{flex:1 1 240px;min-width:min(240px,100%);overflow-wrap:break-word}.legrow>.btn,.legrow>.circle,.legrow>.odds,.legrow>.risk,.legrow>strong{flex:none}.legmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}.mv{font-size:11px;font-weight:800}.mv.up{color:#15803d}.mv.down{color:var(--red)}.fxhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0 4px}.fxhead h3{margin:0}.fxmeta{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.legrow:first-of-type{border-top:0}
 .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;flex:1;min-width:60px}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .panel{background:var(--panel);color:#f7fafd;border-radius:16px;padding:16px;margin:14px 0}.panel .dim{color:var(--panel-dim)}
 .code{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(24px,7.5vw,32px);font-weight:800;letter-spacing:.14em;line-height:1.15;word-break:break-all}
@@ -88,7 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;b
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(148px + env(safe-area-inset-bottom));background:var(--accent);color:var(--on-accent);font-weight:700;padding:12px 20px;border-radius:999px;z-index:30;display:none;max-width:92vw;text-align:center}
 .star{font-size:18px;color:var(--dim);min-width:44px;min-height:44px}.star.on{color:var(--amber)}
 .risk{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid var(--border)}
-.risk.lo{color:#3fae6a}.risk.mid{color:var(--amber)}.risk.hi{color:var(--red)}
+.risk.lo{color:#15803d}.risk.mid{color:var(--amber)}.risk.hi{color:var(--red)}
 .outcome{flex:1 1 90px;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;color:var(--text)}
 .outcome b{font-size:17px;line-height:1.25;display:block}.outcome.added{outline:3px solid var(--amber)}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.check input{width:20px;height:20px;accent-color:var(--accent)}
@@ -166,7 +166,7 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .laddergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .ladderchip{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;color:var(--text);min-height:64px}
 .ladderchip b{display:block;font-size:17px}.ladderchip span{font-size:11px;color:var(--dim);line-height:1.35;display:block}
-.resulttag{font-weight:800}.resulttag.won{color:#3fae6a}.resulttag.lost{color:var(--red)}
+.resulttag{font-weight:800}.resulttag.won{color:#15803d}.resulttag.lost{color:var(--red)}
 @media(max-width:480px){.laddergrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{box-shadow:0 10px 28px rgba(0,0,0,.18)}@media(prefers-color-scheme:light){.card{box-shadow:0 8px 24px rgba(10,30,80,.08)}}
 .btn,.chip,.menuitem,.ladderchip,.outcome{border-radius:12px}.btn{font-weight:700}
@@ -177,9 +177,9 @@ html{scrollbar-gutter:stable}body{overflow-anchor:none}
 .trackrow>.grow,.liverow>.grow{flex:1 1 220px;min-width:min(220px,100%)}
 .scorebox{min-width:76px;text-align:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:7px 8px}
 .scorebox b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.scorebox span{display:block;font-size:11px;color:var(--dim);font-weight:700}
-.scorebox.big{min-width:88px}.tag.status-won,.tag.status-winning{border-color:#3fae6a!important;color:#3fae6a!important}
+.scorebox.big{min-width:88px}.tag.status-won,.tag.status-winning{border-color:#15803d!important;color:#15803d!important}
 .tag.status-lost,.tag.status-losing{border-color:var(--red)!important;color:var(--red)!important}
-.trackrow.status-won,.trackrow.status-winning{box-shadow:inset 3px 0 0 #3fae6a;padding-left:10px}
+.trackrow.status-won,.trackrow.status-winning{box-shadow:inset 3px 0 0 #15803d;padding-left:10px}
 .trackrow.status-lost,.trackrow.status-losing{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
 .installcard,.onboard{border-color:var(--accent)}
 @media(max-width:560px){.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.scorebox{min-width:68px}}
@@ -198,7 +198,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .scorebox{min-width:62px;padding:5px 6px;border-radius:10px}
 .scorebox b{font-size:15px}.scorebox.big{min-width:62px}
 .star{min-width:38px;min-height:44px;font-size:17px;padding:0}
-.tag.status-won,.tag.status-winning{border-color:#3fae6a;color:#3fae6a}
+.tag.status-won,.tag.status-winning{border-color:#15803d;color:#15803d}
 .tag.status-lost,.tag.status-losing{border-color:var(--red);color:var(--red)}
 .trackrow.status-won,.trackrow.status-winning,.trackrow.status-lost,.trackrow.status-losing{box-shadow:none;padding-left:0;color:inherit}
 .fxhead{margin:14px 0 2px}.fxhead h3{font-size:15px}
@@ -207,8 +207,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .outcome{min-height:84px}
 .legrow{padding:10px 0}
 @keyframes ovLivePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,45,45,.45)}50%{opacity:.55;box-shadow:0 0 0 6px rgba(255,45,45,0)}}
-@keyframes ovScoreFlash{0%{background:rgba(63,174,106,.55);border-color:#3fae6a;transform:scale(1.12)}60%{background:rgba(63,174,106,.30);border-color:#3fae6a;transform:scale(1.05)}100%{background:var(--surface2);transform:scale(1)}}
-@keyframes ovMinFlash{0%{color:#fff;background:#d81f26;border-radius:6px;box-shadow:0 0 0 3px #d81f26}100%{color:#ff4d4d;background:transparent;box-shadow:0 0 0 3px transparent}}
+@keyframes ovScoreFlash{0%{background:rgba(63,174,106,.55);border-color:#15803d;transform:scale(1.12)}60%{background:rgba(63,174,106,.30);border-color:#15803d;transform:scale(1.05)}100%{background:var(--surface2);transform:scale(1)}}
+@keyframes ovMinFlash{0%{color:#fff;background:#d81f26;border-radius:6px;box-shadow:0 0 0 3px #d81f26}100%{color:#d92d20;background:transparent;box-shadow:0 0 0 3px transparent}}
 .livedot{animation:ovLivePulse 1.4s ease-in-out infinite}
 .livebadge .livedot{background:#fff}
 .scorebox.scoreflash{animation:ovScoreFlash 2.4s ease-out 1}
@@ -219,9 +219,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-width:2px}
 .liverow .teams{font-size:14px}
 .liverow .scorebox,.trackrow .scorebox{border-color:rgba(255,45,45,.45)}
 .liverow .scorebox b,.trackrow .scorebox b{font-size:17px;color:var(--text)}
-.liverow .scorebox span{color:#ff4d4d;font-size:11.5px}
-.livemin{color:#ff4d4d;font-weight:800}
-.fxhead .fxmeta.livecount{color:#ff4d4d}
+.liverow .scorebox span{color:#d92d20;font-size:11.5px}
+.livemin{color:#d92d20;font-weight:800}
+.fxhead .fxmeta.livecount{color:#d92d20}
 .quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:640px){.quickgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .quickbtn{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;text-align:center}
@@ -247,17 +247,17 @@ html,body{overscroll-behavior-y:auto}
 .scorebox .livelabel{display:flex;width:100%;margin-top:3px}
 .fxmeta.livecount{display:inline-flex;align-items:center;gap:6px;line-height:1}
 .fxhead{align-items:center}
-.quickbtn .qsub.livelabel{color:#ff4d4d}
+.quickbtn .qsub.livelabel{color:#d92d20}
 .livedot{vertical-align:middle}
 .scorebox{box-sizing:border-box;width:74px;min-width:74px;max-width:74px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
 .scorebox .sb-score{display:block;width:100%;text-align:center;font-size:16px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
 .scorebox .sb-sub{display:block;width:100%;text-align:center;font-size:11px;line-height:1.2;font-weight:700;color:var(--dim)}
-.scorebox .sb-live{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;line-height:1;color:#ff4d4d;font-size:11.5px;font-weight:800;letter-spacing:.04em}
+.scorebox .sb-live{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;line-height:1;color:#d92d20;font-size:11.5px;font-weight:800;letter-spacing:.04em}
 .livedot{display:block;width:8px;height:8px;flex:0 0 8px;margin:0;border-radius:50%}
 .livelabel{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;vertical-align:middle}
-.quickbtn .qsub .livelabel{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;font-size:11.5px;color:#ff4d4d}
+.quickbtn .qsub .livelabel{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1;font-size:11.5px;color:#d92d20}
 .fxhead{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.fxmeta.livecount{display:inline-flex;align-items:center;gap:5px;line-height:1;color:#ff4d4d}
+.fxmeta.livecount{display:inline-flex;align-items:center;gap:5px;line-height:1;color:#d92d20}
 .livebadge{display:inline-flex;align-items:center;gap:6px;line-height:1;vertical-align:middle}
 .liverow{grid-template-columns:minmax(0,1fr) 74px 38px;align-items:center}
 .trackrow{grid-template-columns:minmax(0,1fr) 74px;align-items:center}
@@ -285,11 +285,11 @@ html,body{overscroll-behavior-y:auto}
 .micon.c-green{color:#0e9f6e;background:rgba(14,159,110,.16)}
 .micon.c-teal{color:#0aa2a2;background:rgba(10,162,162,.16)}
 .micon.c-pink{color:#e64980;background:rgba(230,73,128,.15)}
-.micon.c-amber{color:#d99a06;background:rgba(217,154,6,.16)}
+.micon.c-amber{color:#b45309;background:rgba(217,154,6,.16)}
 .mtile .mchips{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
 .mtile .mchip{font-size:10.5px;font-weight:800;line-height:1;padding:3px 6px;border-radius:999px;background:rgba(139,92,246,.16);color:#8b5cf6}
 .mtile .mcrests{display:flex;gap:4px;align-items:center;margin-top:2px;min-height:20px}
-.mtile .msub .livelabel{color:#ff4d4d}
+.mtile .msub .livelabel{color:#d92d20}
 .menuhero{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
 .menuhero .micon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.22);color:#fff}
 .menuhero .micon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -305,16 +305,16 @@ html,body{overscroll-behavior-y:auto}
 .hchip .crest{border-width:1px;padding:1px}
 .hchip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1.25}
 .hchip.c-blue{color:#2f7bff;background:rgba(47,123,255,.15)}.hchip.c-violet{color:#8b5cf6;background:rgba(139,92,246,.15)}
-.hchip.c-red{color:#ff4d4d;background:rgba(255,59,59,.14)}.hchip.c-orange{color:#e8890c;background:rgba(240,140,0,.15)}
+.hchip.c-red{color:#d92d20;background:rgba(255,59,59,.14)}.hchip.c-orange{color:#e8890c;background:rgba(240,140,0,.15)}
 .hchip.c-green{color:#0e9f6e;background:rgba(14,159,110,.15)}.hchip.c-teal{color:#0aa2a2;background:rgba(10,162,162,.15)}
-.hchip.c-pink{color:#e64980;background:rgba(230,73,128,.14)}.hchip.c-amber{color:#d99a06;background:rgba(217,154,6,.15)}
+.hchip.c-pink{color:#e64980;background:rgba(230,73,128,.14)}.hchip.c-amber{color:#b45309;background:rgba(217,154,6,.15)}
 @media(prefers-color-scheme:light){.hchip.c-blue{color:#1d4ed8}.hchip.c-violet{color:#6d28d9}.hchip.c-red{color:#c81e1e}.hchip.c-orange{color:#b45309}.hchip.c-green{color:#047857}.hchip.c-teal{color:#0f766e}.hchip.c-pink{color:#be185d}.hchip.c-amber{color:#92400e}}
 .ticon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
 .ticon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ticon.c-blue{color:#2f7bff;background:rgba(47,123,255,.16)}.ticon.c-violet{color:#8b5cf6;background:rgba(139,92,246,.16)}
 .ticon.c-red{color:#ff3b3b;background:rgba(255,59,59,.15)}.ticon.c-orange{color:#f08c00;background:rgba(240,140,0,.16)}
 .ticon.c-green{color:#0e9f6e;background:rgba(14,159,110,.16)}.ticon.c-teal{color:#0aa2a2;background:rgba(10,162,162,.16)}
-.ticon.c-pink{color:#e64980;background:rgba(230,73,128,.15)}.ticon.c-amber{color:#d99a06;background:rgba(217,154,6,.16)}
+.ticon.c-pink{color:#e64980;background:rgba(230,73,128,.15)}.ticon.c-amber{color:#b45309;background:rgba(217,154,6,.16)}
 .cardhead{display:flex;gap:11px;align-items:center;margin:0 0 8px;min-width:0}
 .cardhead h3{margin:0}.cardhead .chsub{font-size:12px;line-height:1.4;color:var(--dim);font-weight:600}
 .cardhead .ticon{width:38px;height:38px}
@@ -335,8 +335,8 @@ html,body{overscroll-behavior-y:auto}
 .searchwrap .searchic{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--dim);pointer-events:none;display:grid;place-items:center}
 .searchwrap .searchic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .searchwrap input[type=search]{padding-left:42px}
-.favh{display:flex;align-items:center;gap:7px}.favh .chipic{color:#d99a06}
-.check .chipic{color:#d99a06;vertical-align:-3px}
+.favh{display:flex;align-items:center;gap:7px}.favh .chipic{color:#b45309}
+.check .chipic{color:#b45309;vertical-align:-3px}
 .chips .chip:nth-child(6n+1){border-color:rgba(47,123,255,.5)}.chips .chip:nth-child(6n+2){border-color:rgba(14,159,110,.5)}
 .chips .chip:nth-child(6n+3){border-color:rgba(240,140,0,.55)}.chips .chip:nth-child(6n+4){border-color:rgba(230,73,128,.5)}
 .chips .chip:nth-child(6n+5){border-color:rgba(139,92,246,.5)}.chips .chip:nth-child(6n+6){border-color:rgba(10,162,162,.5)}
@@ -350,7 +350,7 @@ html,body{overscroll-behavior-y:auto}
 .emptybox{text-align:center;padding:8px 4px}.emptybox .ticon{margin:0 auto 8px;width:48px;height:48px}
 .resulttag.won{background:rgba(14,159,110,.15);border-color:rgba(14,159,110,.5)}
 .resulttag.lost{background:rgba(255,59,59,.13);border-color:rgba(255,59,59,.45)}
-.resulttag.running{background:rgba(47,123,255,.13);border-color:rgba(47,123,255,.5);color:#6aa6ff}.resulttag.pending{background:rgba(240,140,0,.13);border-color:rgba(240,140,0,.5);color:#d99a06}
+.resulttag.running{background:rgba(47,123,255,.13);border-color:rgba(47,123,255,.5);color:#6aa6ff}.resulttag.pending{background:rgba(240,140,0,.13);border-color:rgba(240,140,0,.5);color:#b45309}
 @media(prefers-color-scheme:light){.resulttag.pending{color:#92400e}}
 .nav button.on svg{stroke:#2f7bff}.fxhead h3{display:inline-flex;align-items:center;gap:8px}
 .fxhead h3::before{content:"";width:9px;height:9px;border-radius:50%;background:#0aa2a2;flex:none}
@@ -400,7 +400,7 @@ header .circle{width:44px;height:44px;min-height:44px;max-height:44px;align-self
 .reclegside .tag{justify-content:center;text-align:center;padding:3px 6px;white-space:nowrap;line-height:1.25}
 .resulttag.void{background:rgba(140,140,160,.15);border-color:rgba(140,140,160,.55);color:var(--dim)}
 .tag.status-void{border-color:rgba(140,140,160,.7);color:var(--dim)}
-.tag.status-pending{border-color:rgba(240,140,0,.55);color:#d99a06}
+.tag.status-pending{border-color:rgba(240,140,0,.55);color:#b45309}
 @media(prefers-color-scheme:light){.tag.status-pending{color:#92400e}}
 .recscorebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .recscorebar .btn{flex:1 1 160px;min-height:44px}
@@ -904,7 +904,7 @@ details.bookiecard .bookiebody{padding:14px;color:var(--text)}
 .chipic.sportic{background:#fff!important;border:1.5px solid #0a0f1f}
 .chipic.sportic svg{width:18px;height:18px}
 .rail .chip .chipic{width:22px;height:22px}
-.star .chipic{background:transparent!important;color:#d99a06;width:22px;height:22px}
+.star .chipic{background:transparent!important;color:#b45309;width:22px;height:22px}
 .star .chipic svg{width:20px;height:20px}
 .favh .chipic{background:transparent!important}
 .searchic{color:#2340e8}
@@ -1242,7 +1242,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227w";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227x";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1350,7 +1350,7 @@ function combined(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
 function legProb(l){if(l.userProb>0&&l.userProb<1)return l.userProb;if(l.est>0&&l.est<1)return l.est;return prob(l.odds)}
 function legTrust(l){return Math.max(1,Math.min(10,Math.round(legProb(l)*10)))}
 function legRisk(l){return Math.round((1-legProb(l))*100)}
-function estProb(legs){return legs.reduce(function(a,l){return a*legProb(l)},1)}
+function estProb(legs){if(!legs||!legs.length)return 0;return legs.reduce(function(a,l){return a*legProb(l)},1)}
 function slipEst(n,odds){return (1/odds)/Math.pow(1.05,n)}
 /* ONE chance source of truth: leg estimates when legs are known, else margin formula. Picks/Record/Chat/Home all use this. */
 function slipChance(legs,odds,legsCount){legs=(legs||[]).filter(function(l){return l&&l.odds>1});if(legs.length)return estProb(legs);var n=legsCount||0;return (odds>1&&n)?slipEst(n,odds):0}
@@ -1500,7 +1500,7 @@ function codePanel(code,msKey,copyStr,oddsNote,msCode,legs,expected){
  var summary=copyStr.indexOf("Summary only")>=0;
  var note=summary?("This copies a summary plus the SportyBet/MSport code — the full leg list is inside that code. Load it there or use Check &amp; cut to read the legs, then add them on "+esc(b.name)+". No fake "+esc(b.name)+" code."):
   b.name==="MSport"?("No real MSport code exists for this slip, so no fake code — copy the slip and add the legs on MSport."+(code?" The SportyBet code for this slip is "+code+" (SportyBet only — it will not load on MSport).":"")):"OddsVault can't create a real "+esc(b.name)+" code yet, so no fake codes — copy this slip and add the legs on "+esc(b.name)+".";
- if(b.mode==="xfamily"&&legs&&legs.length){var pid="xfcode-"+stableHash(b.name+"|"+legs.map(function(l){return l.eventId+"|"+l.marketId+"|"+(l.specifier||"")+"|"+l.outcomeId}).join(","));XF_LEGS[pid]=legs;return '<div class="panel"><div class="row"><span class="dim small grow">Real '+esc(b.name)+' booking code</span><span class="tag solid">Real code</span></div><p class="dim">Tap generate — we match these games on '+esc(b.name)+', mint a real code and verify it loads before showing it. If a game cannot be matched, copy the slip instead.</p><div id="'+pid+'"></div><div class="row"><button class="btn blue" onclick="liveCode(XF_LEGS[\''+pid+'\'],\''+pid+'\')">Generate '+esc(b.name)+' code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip</button></div></div>'}
+ if(b.mode==="xfamily"&&legs&&legs.length){var pid="xfcode-"+(++codePanelSeq)+"-"+stableHash(b.name+"|"+legs.map(function(l){return l.eventId+"|"+l.marketId+"|"+(l.specifier||"")+"|"+l.outcomeId}).join(","));XF_LEGS[pid]=legs;return '<div class="panel"><div class="row"><span class="dim small grow">Real '+esc(b.name)+' booking code</span><span class="tag solid">Real code</span></div><p class="dim">Tap generate — we match these games on '+esc(b.name)+', mint a real code and verify it loads before showing it. If a game cannot be matched, copy the slip instead.</p><div id="'+pid+'"></div><div class="row"><button class="btn blue" onclick="liveCode(XF_LEGS[\''+pid+'\'],\''+pid+'\')">Generate '+esc(b.name)+' code</button><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip</button></div></div>'}
  var stepsHtml='<ol class="dim small" style="margin:8px 0;padding-left:20px">'+bookieSteps(b.name).map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ol>';
  var legBtns=(legs&&legs.length)?'<p class="dim small">Per game: copy the search term, open '+esc(b.name)+', paste in search, tap the exact market odds.</p><div class="row" style="flex-wrap:wrap">'+legs.map(function(l,i){return '<button class="btn" data-copy="'+esc(l.home+" vs "+l.away)+'">Copy search '+(i+1)+': '+esc(l.home)+'</button>'}).join("")+'</div>':"";
  return '<div class="panel"><div class="row"><span class="dim small grow">Copy slip for '+esc(b.name)+'</span><span class="tag">Copy slip</span></div><p class="dim">'+note+'</p>'+stepsHtml+legBtns+'<div class="row"><button class="btn blue" data-copy="'+esc(copyStr)+'">Copy slip for '+esc(b.name)+'</button><a class="btn" target="_blank" rel="noopener" href="'+b.url+'">Open '+esc(b.name)+'</a></div></div>'}
@@ -2358,9 +2358,9 @@ function chatBuild(){ovUse("builder_chat");var q=($("chat")?$("chat").value:"").
  var allowed={today:1,tonight:1,odds:1,odd:1,safe:1,safest:1,banker:1,bankers:1,balanced:1,bold:1,risky:1,long:1,football:1,basketball:1,tennis:1,hockey:1,darts:1,acca:1,max:1,legs:1,leg:1,games:1,game:1,only:1,please:1,build:1,make:1,me:1,a:1,an:1,the:1,slip:1,ticket:1,with:1,and:1,for:1,to:1,k:1,m:1,million:1,thousand:1,x:1};
  var unknown=q.replace(/[0-9][0-9,.]*/g," ").split(/[^a-z]+/).filter(function(w){return w&&!allowed[w]});
  if(!q||unknown.length){S.b.result={error:"I didn\u2019t understand that"+(unknown.length?" (\u201c"+unknown.join(", ")+"\u201d)":"")+". Tell me a target like \u201c3 odds safe, max 5 legs\u201d or \u201c10k safe\u201d. Nothing was built and your settings were not changed."};render(false);return}
- if(/(^|\s)-\s*\d/.test(q)){S.b.result={error:"Negative odds do not exist — tell me a positive target like \"3 odds safe\" or \"10k safe\"."};render(false);return}
+ if(/(^|\s)-\s*\d/.test(q)){S.b.result={error:"Negative odds do not exist — tell me a positive target like \"3 odds safe\" or \"50 odds safe\"."};render(false);return}
  var target=parseChatTarget(q);
- if(!(target>1)&&!/safe|banker|bold|risky|long|balanced|football|acca/.test(q)){S.b.result={error:"Tell me the odds you want, like \"10 odds safe, max 8\", \"10k safe\" or \"1m safe\"."};render(false);return}
+ if(!(target>1)&&!/safe|banker|bold|risky|long|balanced|football|acca/.test(q)){S.b.result={error:"Tell me the odds you want, like \"10 odds safe, max 8\", \"50 odds safe\" or \"100 odds lottery\"."};render(false);return}
  S.b.league="all";S.b.types=[];S.b.minTrust=7;S.b.window=/\b(today|tonight)\b/.test(q)?"today":"today";S.b.perPick="any";S.b.kickoff="any";S.b.important=false;S.b.fewest=false;
  S.b.sport="football";S.b.strategy="safest";S.b.risk="safe";ovBuilderPool=null;ovBuilderPoolAt=0;ovBuilderPoolState="";ovBuilderPoolGen++;
  var l=q.match(/max\s*(\d+)(?:\s*(?:legs|games))?/);
@@ -2487,7 +2487,7 @@ function plainNote(t){return String(t||"")
 /* One code = one entry (owner 2026-12-26): a code shared across target
    sizes is ONE slip, shown/counted once with its actual odds and an honest
    covers/undershoot note. Underlying data stays append-only. */
-function collapseByCode(arr){var seen={},out=[];(arr||[]).forEach(function(p){if(!p)return;var k=p.code||("__nocode"+out.length);if(seen[k]){if(p.target!=null&&seen[k].targets.indexOf(p.target)<0)seen[k].targets.push(p.target)}else{var e={p:p,targets:p.target!=null?[p.target]:[]};seen[k]=e;out.push(e)}});out.forEach(function(e){e.targets.sort(function(a,b){return a-b})});return out}
+function collapseByCode(arr){var seen={},out=[];(arr||[]).forEach(function(p){if(!p)return;var k=p.code||("__nocode"+out.length);if(seen[k]){if(p.target!=null&&seen[k].targets.indexOf(p.target)<0)seen[k].targets.push(p.target);var _st=function(x){return x&&(x.result||x.status||x.outcome)};if(_st(p)&&!_st(seen[k].p))seen[k].p=p}else{var e={p:p,targets:p.target!=null?[p.target]:[]};seen[k]=e;out.push(e)}});out.forEach(function(e){e.targets.sort(function(a,b){return a-b})});return out}
 function coversNote(targets,comb){if(!targets||targets.length<2)return"";var max=Math.max.apply(null,targets);return "One slip covers "+targets.join("/")+" targets \u2014 actual "+fmtO(comb)+" odds"+(comb<max*0.92?", undershoot":"")+", shown once."}
 function ladderCard(p,targets){
  targets=targets&&targets.length?targets:[p.target];var maxT=Math.max.apply(null,targets);
@@ -2519,12 +2519,14 @@ function ladderCard(p,targets){
  h+='</div></details>';
  h+='</section>';
  return h}
+function concentrationNote(freshC){if(!freshC||freshC.length<3)return"";var counts={},names={};freshC.forEach(function(e){var seen={};ladderLegs(e.p).forEach(function(l){var k=l.eventId||((l.home||"")+"|"+(l.away||""));if(seen[k])return;seen[k]=1;counts[k]=(counts[k]||0)+1;names[k]=(l.home&&l.away)?l.home+" v "+l.away:(l.match||"one game")})});var worst=null;Object.keys(counts).forEach(function(k){if(!worst||counts[k]>counts[worst])worst=k});if(!worst||counts[worst]<freshC.length)return"";return '<p class="amber"><strong>Same-game warning:</strong> '+esc(names[worst])+' is in <strong>every size</strong> today. If that one game fails, every slip loses together. Copying several sizes does not spread risk.</p>'}
 function picks(){
  var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
  if(fresh.length){
   var freshC=collapseByCode(fresh);
   h+='<div class="laddergrid">'+freshC.map(function(e){var p=e.p,legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance'+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+'</div>';
   h+=kickedOffNote();
+  h+=concentrationNote(freshC);
   h+='<div class="chips ovp-actions" style="margin:8px 0"><button class="chip" onclick="go(\'bankers\')">Least-risk games only</button><button class="chip" onclick="go(\'builder\')">Build my own</button></div>';
   h+=freshC.map(function(e){return ladderCard(e.p,e.targets)}).join("");
  }else{
@@ -3101,7 +3103,7 @@ function tools(){
    num("cv-dec","Decimal odds (auto-filled)",autoOdds),true);
 
  h+=toolCard("kelly","How much should I stake?","Advanced. Tells you a safe stake size from how sure you are. If it says ₦0, skip the bet. Never stake money you need.",
-   num("ke-bank","Example: all your betting money (₦)",1000)+num("ke-odds","Odds offered (auto-filled)",autoOdds)+num("ke-prob","How sure are you? % chance it wins",autoProb)+num("ke-frac","How careful? Safe / Normal / Bold",0.25),true);
+   num("ke-bank","Example: all your betting money (₦)",1000)+num("ke-odds","Odds offered (auto-filled)",autoOdds)+num("ke-prob","How sure are you? % chance it wins",autoProb)+num("ke-frac","Careful level: 0.25 careful, 0.5 normal, 1 bold",0.25),true);
  h+=toolCard("hedge","Already placed a bet? Protect it","Advanced. You already bet, and now you can bet the opposite result to balance win and lose. Needs a betting exchange — most Nigerian bookies do not offer this.",
    num("hg-stake","Money you already staked (₦)",100)+num("hg-back","Odds you got",autoOdds)+num("hg-lay","Odds now for the opposite result",Math.max(1.05,+(autoOdds*0.95).toFixed(2)))+num("hg-comm","Example exchange fee %",5),true);
  h+=toolCard("dutch","Split money across every result","Advanced. Split one stake so you get the same return whichever result wins. Usually that return is less than you staked — the answer tells you plainly.",
@@ -3214,7 +3216,7 @@ function guide(){
   ["Pick a <strong>day</strong> at the top. Times are Nigeria time (WAT).","Each <strong>league</strong> has its own section, big leagues first.","Tap <strong>odds</strong> to add a game to your slip. One pick per match.","<strong>Our prediction</strong> on every match shows who we back, why, estimated chance and break-even. Extra picks that fit are listed under it. <strong>No confident prediction</strong> means skip that match.",
 "<strong>More markets</strong> = other bet types like Over/Under goals, Double Chance, Both Teams Score.","Search a team, star favourites, and watch arrows for odds movement since your last visit.","Your slip bar at the bottom shows your games and total odds. Tap it to check or get a code."]],
  ["builder","7. Builder - make your own slip","Tell us the total odds you want. We build from researched games plus safest-gated live markets - one pick per match, football, basketball, tennis, hockey and darts.","Build a slip","builder",
-  ["Easy way: type it, like \"10 odds safe, max 8 legs\".","<strong>Researched games</strong> = games we checked today. Every one is <strong>ready for a real code</strong> on SportyBet, MSport, Paripesa and 22Bet.","<strong>Target odds:</strong> 2, 5, 10 normal. 100 hard. <strong>10,000+ works</strong> - it needs about 24-36 games, chance is tiny, stake very small.","<strong>Strategy:</strong> Safest, Balanced, Value Hunter or Banker Led. <strong>Minimum strength</strong> removes weaker games.","We stop instead of adding weak games to reach a target. Quality over quantity.","Tap <strong>Generate code</strong>, copy it, paste in your bookie, check the games."]],
+  ["Easy way: type it, like \"10 odds safe, max 8 legs\".","<strong>Researched games</strong> = games we checked today. Every one is <strong>ready for a real code</strong> on SportyBet, MSport, Paripesa and 22Bet.","<strong>Target odds:</strong> 2, 5, 10 normal. 50-100 hard, lottery only. <strong>Max is 100 odds</strong> - thousand-odds slips are scrapped from OddsVault.","<strong>Strategy:</strong> Safest, Balanced, Value Hunter or Banker Led. <strong>Minimum strength</strong> removes weaker games.","We stop instead of adding weak games to reach a target. Quality over quantity.","Tap <strong>Generate code</strong>, copy it, paste in your bookie, check the games."]],
  ["bankers","8. Least-risk picks","The strongest favourites we researched, ranked by estimated chance. Best place to start building your own slip.","See least-risk picks","bankers",
   ["Percent and odds sit on the same line as both clubs, so rows are quick to read.","Tap odds to add. One pick per match.","A banker is not guaranteed. A 90% pick still loses about 1 time in 10.","Use the filters: Strength 8+, Double chance (safer), or Straight win. Every blue odds button adds that game."]],
  ["doctor","9. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
@@ -3380,6 +3382,7 @@ function trackedLegRows(legs){
   '<div class="scorebox'+flashCls(sc)+'"><div class="sb-score">'+(sc&&sc.homeScore!=null?(sc.homeScore>99||sc.awayScore>99?sc.homeScore+"-"+sc.awayScore:sc.homeScore+" - "+sc.awayScore):"—")+'</div><div class="sb-sub">'+esc(sc?(sc.minuteLabel||sc.status||""):(l.kickoff&&l.kickoff<=Date.now()?"Started \u00b7 awaiting score":"Not started"))+'</div></div></div>'}).join("")}
 function fetchLiveScores(force){
  var sport=S.liveSport||"football";
+ if(!force&&ovLiveScores==="error"&&Date.now()-ovLiveScoresAt<30000)return;
  if(!force&&ovLiveScores&&ovLiveScores.sport===sport&&Date.now()-ovLiveScoresAt<10000)return;
  if(ovLiveScores==="loading")return;
 var prev=ovLiveScores;ovLiveScores="loading";
@@ -3392,9 +3395,9 @@ var prev=ovLiveScores;ovLiveScores="loading";
     if((o.minuteLabel||"")!==(x.minuteLabel||""))ovMinFlash[scoreKey(x)]=Date.now()+2600})}
   ovLiveScores=d.ok?d:"error";ovLiveScoresAt=Date.now();
   if(S.menu||S.tab==="live"||S.tab==="myslips"||S.tab==="home")render(false);else markDirty();
- }).catch(function(){if(timer)clearTimeout(timer);ovLiveScores=prev&&prev!=="loading"?prev:"error";if(S.tab==="live"||S.tab==="myslips")render(false)})}
+ }).catch(function(){if(timer)clearTimeout(timer);ovLiveScores=prev&&prev!=="loading"?prev:"error";ovLiveScoresAt=Date.now();if(S.tab==="live"||S.tab==="myslips")render(false)})}
 function setLiveSport(v){ovUse("live_sport_switch");S.liveSport=v;ovLiveScores=null;ovScoreFlash={};ovMinFlash={};render(false);fetchLiveScores(true)}
-setInterval(function(){if(document.hidden)return;if(S.tab!=="live"&&S.tab!=="myslips"&&S.tab!=="home")return;var inPlay=ovLiveScores&&ovLiveScores.scores&&ovLiveScores.scores.some(function(x){return x.live});var gap=inPlay?12000:50000;if(Date.now()-ovLiveScoresAt>=gap)fetchLiveScores(true);},4000); // 12s in-play, 50s quiet
+setInterval(function(){if(document.hidden)return;if(S.tab!=="live"&&S.tab!=="myslips"&&S.tab!=="home")return;var inPlay=ovLiveScores&&ovLiveScores.scores&&ovLiveScores.scores.some(function(x){return x.live});var gap=ovLiveScores==="error"?30000:(inPlay?12000:50000);if(Date.now()-ovLiveScoresAt>=gap)fetchLiveScores(true);},4000); // 12s in-play, 50s quiet
 function periodLabel(sc){var p=String(sc.period||"");if(!/^[1-5]$/.test(p))return"";var ml=String(sc.minuteLabel||"");if(/half|quarter|set|period|\bQ[1-4]\b|^HT$/i.test(ml.trim()))return"";var unit={football:"half",basketball:"quarter",hockey:"period",tennis:"set"}[S.liveSport||"football"];if(!unit)return"";var ord=["1st","2nd","3rd","4th","5th"][+p-1];return ord?" · "+ord+" "+unit:""}
 function live(){
  fetchLiveScores(false);
@@ -3773,7 +3776,7 @@ function notifyCard(compact){
  (on?'<button class="btn pill" onclick="ovUnsubscribe()">Turn off notifications</button> <span class="dim small"><strong>Notifications are ON</strong> for this device.</span>'
     :'<button class="btn pill solid" onclick="ovSubscribe()">Turn on notifications</button> <span class="dim small"><strong>Notifications are OFF.</strong></span>')+
  '<p class="dim small pushstatus" id="pushstatus-'+(++notifySeq)+'" role="status"></p></section>'}
-function pushStatus(t){document.querySelectorAll(".pushstatus").forEach(function(el){el.textContent=t})}
+var ovPushStatus="";function pushStatus(t){ovPushStatus=t;document.querySelectorAll(".pushstatus").forEach(function(el){el.textContent=t})}
 function urlB64ToU8(b64){var pad="=".repeat((4-b64.length%4)%4);var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
 function ovSubscribe(){ovUse("notifications_on");
  if(!("serviceWorker" in navigator)||!("PushManager" in window)){pushStatus("This browser cannot do push notifications. On iPhone, add OddsVault to your Home Screen first, then open it from there.");return}

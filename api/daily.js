@@ -78,12 +78,17 @@ function validate(j) {
   // Owner 2026-12-24: thousand-odds slips scrapped from public site.
   // Public slips/yesterday/ladder max 100 odds; personal thousand-odds
   // slips stay private and must never be published here.
-  for (const arr of [j.slips || [], j.yesterday]) {
-    for (const s of arr) {
-      if (!s || typeof s !== "object") continue;
-      if (s.kind === "longodds") return "public cap 100 odds: longodds slips scrapped";
-      if (s.odds > 1000 || s.combined > 1000) return "public cap 100 odds: thousand-odds slip rejected";
-    }
+  for (const s of j.slips || []) {
+    if (!s || typeof s !== "object") continue;
+    if (s.kind === "longodds") return "public cap 100 odds: longodds slips scrapped";
+    if (s.odds > 100 || s.combined > 100) return "public cap 100 odds: slips above 100 rejected";
+  }
+  // yesterday[] is admin-only record (stripped from public payload); keep
+  // thousand-odds rejection so personal slips never enter the record.
+  for (const s of j.yesterday) {
+    if (!s || typeof s !== "object") continue;
+    if (s.kind === "longodds") return "public cap 100 odds: longodds slips scrapped";
+    if (s.odds > 1000 || s.combined > 1000) return "public cap 100 odds: thousand-odds slip rejected";
   }
   const raw = JSON.stringify(j);
   if (BANNED.test(raw)) return "privacy scan failed";

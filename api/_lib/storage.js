@@ -19,9 +19,10 @@ const CHUNK = 800000;
 let downUntil = 0;
 let downReason = null;
 
+function envTrim(k) { return String(process.env[k] || "").trim(); }
 function d1Configured() {
-  return !!(process.env.OV_D1_ACCOUNT_ID && process.env.OV_D1_DATABASE_ID
-    && process.env.OV_D1_API_TOKEN);
+  return !!(envTrim("OV_D1_ACCOUNT_ID") && envTrim("OV_D1_DATABASE_ID")
+    && envTrim("OV_D1_API_TOKEN"));
 }
 function blobConfigured() { return !!process.env.BLOB_READ_WRITE_TOKEN; }
 function configured() { return d1Configured() || blobConfigured(); }
@@ -46,13 +47,13 @@ function downError() {
 async function d1Query(sql, params) {
   if (down()) throw downError();
   const url = "https://api.cloudflare.com/client/v4/accounts/"
-    + encodeURIComponent(process.env.OV_D1_ACCOUNT_ID)
-    + "/d1/database/" + encodeURIComponent(process.env.OV_D1_DATABASE_ID) + "/query";
+    + encodeURIComponent(envTrim("OV_D1_ACCOUNT_ID"))
+    + "/d1/database/" + encodeURIComponent(envTrim("OV_D1_DATABASE_ID")) + "/query";
   let r;
   try {
     r = await fetch(url, {
       method: "POST",
-      headers: { Authorization: "Bearer " + process.env.OV_D1_API_TOKEN,
+      headers: { Authorization: "Bearer " + envTrim("OV_D1_API_TOKEN"),
         "Content-Type": "application/json" },
       body: JSON.stringify({ sql, params: params || [] }),
       signal: AbortSignal.timeout(15000),

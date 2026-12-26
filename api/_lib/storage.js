@@ -136,7 +136,7 @@ async function getDoc(key) {
       return JSON.parse(parts.join(""));
     }
     return parsed;
-  } catch (_) { return undefined; }
+  } catch (e) { console.error("storage getDoc", e && e.message); return undefined; }
 }
 async function putDoc(key, obj) {
   if (!configured()) throw downError();
@@ -262,7 +262,7 @@ async function healthy() {
   try {
     if (d1Configured()) { await ensureSchema(); await d1Query("SELECT 1 AS ok"); ok = true; }
     else ok = !down();
-  } catch (_) { ok = false; }
+  } catch (e) { console.error("storage healthy", e && e.message); ok = false; }
   healthCache = { at: Date.now(), ok };
   return ok;
 }

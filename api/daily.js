@@ -667,7 +667,10 @@ async function adminAuthHandler(req, res, mode) {
     if (rateLimited("admin-auth-status:" + clientKey(req), 30))
       return send(res, 429, { ok: false, error: "Too many requests" });
     const account = await loadAdminAccount();
-    const storageUnavailable = !account && blobDown();
+    // After the one-time setup window, a missing account record means
+    // storage is unreadable (account was created 2026-12-24), never
+    // that setup is required again.
+    const storageUnavailable = !account && (blobDown() || Date.now() >= Date.parse(SETUP_EXPIRES));
     const setupOpen = !account && !storageUnavailable && Date.now() < Date.parse(SETUP_EXPIRES);
     return send(res, 200, { ok: true,
       // Storage down != never set up: never tell the owner to re-setup

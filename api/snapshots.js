@@ -1,5 +1,7 @@
 // Odds snapshot store (line movement + stale detection + CLV).
-// POST /api/snapshots  header x-push-secret: $PUSH_ADMIN_SECRET (header only)
+// POST /api/snapshots  header x-push-secret: $PUSH_ADMIN_SECRET, or
+//   x-ov-admin: $DATA_ADMIN_SECRET / $CRON_SECRET / $PUSH_ADMIN_SECRET
+//   (same secret set as api/daily.js + api/push.js; header only)
 //   body {snapshots:[{eventId,home,away,kickoff,book,market,specifier,odds:{home,draw,away}}]}
 // GET  /api/snapshots?eventId=  -> history for that event (movement), max 200 rows
 // Storage: Cloudflare D1 via api/_lib/storage.js (Blob rollback). Append-only list capped.
@@ -106,7 +108,15 @@ async function handler(req, res) {
   }
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "GET or POST" });
   if (!originOk(req)) return send(res, 403, { ok: false, error: "Cross-origin requests are not allowed." });
-  if (!secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")) {
+  // Same accepted secret set/headers as api/daily.js (assistantAdminOk) and
+  // api/push.js (watch): x-push-secret=PUSH_ADMIN_SECRET, or x-ov-admin in
+  // {DATA_ADMIN_SECRET, CRON_SECRET, PUSH_ADMIN_SECRET}. secretEqual is
+  // constant-time (SHA-256 + timingSafeEqual) and fails closed when unset.
+  const adminSecrets = [process.env.DATA_ADMIN_SECRET, process.env.CRON_SECRET,
+    process.env.PUSH_ADMIN_SECRET].filter(Boolean);
+  const secretOk = secretEqual(req.headers["x-push-secret"], process.env.PUSH_ADMIN_SECRET || "")
+    || adminSecrets.some((secret) => secretEqual(req.headers["x-ov-admin"], secret));
+  if (!secretOk) {
     return send(res, 401, { ok: false, error: "Unauthorized" });
   }
   const { raw, tooLarge } = await readBody(req).catch(() => ({ raw: "" }));

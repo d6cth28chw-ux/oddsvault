@@ -603,7 +603,7 @@ header .circle{width:40px;height:40px;flex:none}
 .toast{top:calc(72px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:min(92vw,420px);text-align:center;border-radius:999px}
 @media(max-width:430px){#custom{max-width:150px!important}}
 .ticon svg,.chipic svg,.micon svg,.nav svg,header .circle svg{fill:none;stroke:none}.themebtn{display:inline-flex;align-items:center;gap:5px}
-.firstscreen{padding:14px;margin-bottom:10px}.firstscreen h1{font-size:22px;margin:0 0 4px}.firstscreen .herocopy{margin:0 0 10px;font-size:13px}.firstactions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.firstactions button{min-height:52px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:13px;padding:8px 4px}.firstactions span{display:block;font-weight:400;font-size:11px;color:var(--dim);margin-top:2px}@media(max-width:380px){.firstscreen h1{font-size:20px}.firstactions button{font-size:12px}}
+.firstscreen{margin-bottom:10px}.firstactions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.firstactions button{min-height:52px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;font-size:13px;padding:8px 4px}.firstactions span{display:block;font-weight:400;font-size:11px;color:var(--dim);margin-top:2px}@media(max-width:380px){.firstactions button{font-size:12px}}
 .btn,.chip,a.chip,.menuitem,.help,.themebtn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .btn .chipic,.chip .chipic,a.chip .chipic{width:19px;height:19px;flex:none}
 .btn .chipic svg,.chip .chipic svg{width:19px;height:19px}
@@ -661,7 +661,7 @@ h3{font-weight:800;letter-spacing:-.01em}
 .ovcta .ghostbtn{background:transparent;color:#fff;border:1.5px solid #9db0ff;border-radius:8px;min-height:52px;padding:12px 20px;font-weight:700;font-size:16px}
 .ovslip{width:100%;max-width:340px;justify-self:center}
 .ovtrust{color:#cdd8ff;font-size:13px;margin:16px 0 0}
-@media(max-width:640px){.ovhero{grid-template-columns:1fr}.ovslip{max-width:250px;justify-self:start}.hero{padding:24px 20px}}
+@media(max-width:640px){.hero{padding:24px 20px}}
 :root{--lime:#c8f73c;--ink:#0a0f1f;--blue:#2340e8}
 body{background:var(--bg);color:var(--text)}
 .wrap{padding-bottom:calc(156px + env(safe-area-inset-bottom));scroll-padding-bottom:156px}
@@ -721,7 +721,7 @@ html[data-theme="dark"] .limeink{color:var(--lime)}
 input,select,textarea{border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:16px;min-height:52px}
 input:focus,select:focus,textarea:focus{outline:3px solid var(--lime);outline-offset:1px;border-color:var(--ink)}
 .hero{background:var(--blue)!important;border-radius:20px;border:0}
-@media(max-width:640px){.hero{padding:22px 18px}.ovhero h1{font-size:clamp(36px,10vw,48px)}.ovslip{max-width:210px}}
+@media(max-width:640px){.hero{padding:22px 18px}}
 .toast{left:12px!important;right:76px!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;top:auto!important;transform:none!important;max-width:none;text-align:left;border-radius:12px;background:var(--ink);color:#fff;z-index:60;pointer-events:none}
 h1,h2,h3,h4,p,button,.chip,.btn,.ladderchip,.outcome,.menuitem{overflow-wrap:break-word;min-width:0}
 .row{flex-wrap:wrap}
@@ -745,16 +745,20 @@ details.bookiecard{border-width:1.5px;border-radius:12px;margin-bottom:8px}
 details.bookiecard>summary{min-height:40px;padding:2px 12px;font-size:13px}
 header{padding:6px 0 4px}
 .hero{padding:18px;border-radius:18px;margin-bottom:12px}
-.ovhero{grid-template-columns:minmax(0,1fr) 118px;gap:12px;align-items:center}
-.ovhero h1{color:#fff;font-size:clamp(29px,7.6vw,38px);line-height:1.04;margin:0 0 8px;letter-spacing:-.03em}
-.ovhero .lime{color:#c8f73c}
-.ovhero .sub2{font-size:14.5px;line-height:1.45;margin:0 0 14px;color:#e6ebff}
-.ovcta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;max-width:560px}
-.ovcta .limebtn,.ovcta .ghostbtn{flex:1 1 160px;min-width:0;min-height:48px;padding:10px 16px;font-size:15px;border-radius:10px;white-space:normal;text-align:center;line-height:1.25}
-.ovtrust{font-size:12px;margin:12px 0 0;color:#cdd8ff}
-.ovslip{max-width:118px;width:118px;justify-self:end}
-@media(min-width:700px){.ovhero{grid-template-columns:1.2fr .8fr}.ovhero h1{font-size:54px}.ovslip{max-width:250px;width:250px}.hero{padding:28px}}
-@media(max-width:380px){.ovhero{grid-template-columns:minmax(0,1fr) 92px}.ovslip{width:92px;max-width:92px}.ovcta .limebtn,.ovcta .ghostbtn{padding:10px 12px;font-size:14px}}
+/* Homepage banner (restored 2026-12-27): headline full width, slip large beside the sub-copy.
+   This block is the single source for banner sizing; later compact rules exclude .ovbanner. */
+.hero.ovbanner{padding:22px 20px 20px;border-radius:20px;margin-bottom:12px;overflow:hidden}
+.ovbanner .ovhero{display:grid;grid-template-columns:minmax(0,1fr) min(168px,42vw);grid-template-areas:"head head" "sub slip";column-gap:14px;row-gap:12px;align-items:center;padding:0}
+.ovbanner .ovhero>div{display:contents}
+.ovbanner .ovhero h1{grid-area:head;color:#fff;font-size:clamp(33px,9.5vw,44px);line-height:1.05;margin:0;letter-spacing:-.03em;font-weight:900;overflow-wrap:break-word}
+.ovbanner .ovhero .lime{color:#c8f73c}
+.ovbanner .ovhero .sub2{grid-area:sub;font-size:16px;line-height:1.45;margin:0;color:#e6ebff;max-width:24ch}
+.ovbanner .ovslip{grid-area:slip;width:min(168px,42vw);max-width:168px;justify-self:end;display:block}
+.ovbanner .ovcta{display:flex;gap:10px;flex-wrap:nowrap;margin-top:16px;max-width:560px}
+.ovbanner .ovcta .limebtn,.ovbanner .ovcta .ghostbtn{flex:1 1 0;min-width:0;min-height:52px;padding:10px 12px;font-size:15.5px;border-radius:10px;white-space:normal;text-align:center;line-height:1.25;cursor:pointer}
+.ovbanner .ovtrust{font-size:13px;line-height:1.45;margin:12px 0 0;color:#e6ebff}
+@media(min-width:700px){.hero.ovbanner{padding:32px}.ovbanner .ovhero{grid-template-columns:1.2fr .8fr;grid-template-areas:none;column-gap:24px}.ovbanner .ovhero>div{display:block}.ovbanner .ovhero h1{grid-area:auto;font-size:56px;margin:0 0 14px}.ovbanner .ovhero .sub2{grid-area:auto;font-size:18px}.ovbanner .ovslip{grid-area:auto;width:260px;max-width:260px;justify-self:center}.ovbanner .ovcta{margin-top:22px}}
+@media(max-width:380px){.hero.ovbanner{padding:20px 18px 18px}.ovbanner .ovhero{column-gap:12px}.ovbanner .ovcta .limebtn,.ovbanner .ovcta .ghostbtn{padding:10px 8px;font-size:15px}}
 .sechead{gap:11px;padding:6px 0 10px;margin:0}
 .sechead .label{font-size:12px;font-weight:700;color:var(--dim);margin:0 0 2px}
 h2.screen{font-size:clamp(25px,6vw,32px);line-height:1.08;margin:0 0 4px}
@@ -825,7 +829,7 @@ details.bookiecard>summary{min-height:44px}
 .nav button{min-width:0;padding-left:2px;padding-right:2px;line-height:1.1;overflow-wrap:break-word}
 .toast{pointer-events:none;text-align:center;max-height:30dvh;overflow:auto}
 @media(max-width:560px){.cmptable{min-width:0;font-size:12px}.cmptable th,.cmptable td{padding:7px 4px}.cmptable td:first-child,.cmptable th:first-child{min-width:96px}.swipehint{display:none!important}}
-@media(max-width:380px){.ovhero{gap:10px}.ovhero h1{font-size:27px}.outcome{padding:8px 4px}.outcome b{font-size:15px}}
+@media(max-width:380px){.outcome{padding:8px 4px}.outcome b{font-size:15px}}
 :root{--r-card:16px;--r-btn:8px;--r-input:10px;--r-chip:999px;--sp:8px;--sp2:16px;--sp3:24px;--fs-body:15px;--fs-small:13px;--fs-tiny:12px;--fs-card:17px;--fs-sec:clamp(25px,6vw,32px)}
 body{font-size:var(--fs-body);line-height:1.55}
 .card,.panel,.toolcard,.pickcard,.matchcard{border-radius:var(--r-card)}
@@ -1175,9 +1179,9 @@ body{font-size:14.5px;line-height:1.45}
 main,.wrap,.screen{max-width:100%}
 h2.screen{font-size:21px!important;line-height:1.2;margin:10px 0 4px}
 h3{font-size:15.5px;line-height:1.3}
-.hero h1,.ovhero h1,.firstscreen h1{font-size:23px!important;line-height:1.18;margin:6px 0}
+.hero:not(.ovbanner) h1{font-size:23px!important;line-height:1.18;margin:6px 0}
 .hero h2{font-size:16px}
-.hero,.ovhero,.firstscreen{padding:14px 12px!important;margin-bottom:10px}
+.hero:not(.ovbanner){padding:14px 12px!important;margin-bottom:10px}
 p{margin:6px 0}
 .card,.panel,.out,.banner{padding:11px 12px;margin-bottom:9px;max-width:100%;overflow-wrap:break-word}
 .card p,.panel p,.out p,li{font-size:14px;line-height:1.45}
@@ -1208,7 +1212,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 @media(max-width:430px){
  body{font-size:14px}
  h2.screen{font-size:20px!important}
- .hero h1,.ovhero h1,.firstscreen h1{font-size:21px!important}
+ .hero:not(.ovbanner) h1{font-size:21px!important}
  .card,.panel,.out{padding:10px 11px}
  .btn{flex:1 1 128px}
 }
@@ -1235,6 +1239,34 @@ input,select,textarea{font-size:16px;max-width:100%}
 .startchoices b{font-size:15px}.startchoices span{display:block;font-size:12.5px;color:var(--dim);font-weight:600;margin-top:1px}
 .startchoices .go{margin-left:auto;font-weight:900;color:var(--accent-text)}
 .brandbtn{background:none;border:0;font:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:8px;color:inherit}
+/* Banner motion: slip floats gently; ticks/cross pop in sequence, then the weak leg is circled.
+   One short sequence plus a slow float. Fully disabled for reduced-motion users. */
+@keyframes ovFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes ovPop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.18)}100%{opacity:1;transform:scale(1)}}
+@keyframes ovCircle{from{stroke-dashoffset:360}to{stroke-dashoffset:0}}
+@keyframes ovSpark{0%,100%{opacity:.35}50%{opacity:1}}
+.ovbanner .ovslip{animation:ovFloat 5s ease-in-out infinite}
+.ovbanner .ovmark{transform-box:fill-box;transform-origin:center;animation:ovPop .45s ease both}
+.ovbanner .ovmark1{animation-delay:.35s}.ovbanner .ovmark2{animation-delay:.8s}.ovbanner .ovmark3{animation-delay:1.25s}
+.ovbanner .ovcircle{stroke-dasharray:360;animation:ovCircle .9s ease .95s both}
+.ovbanner .ovspark{animation:ovSpark 2.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.ovbanner .ovslip,.ovbanner .ovmark,.ovbanner .ovcircle,.ovbanner .ovspark{animation:none}.ovbanner .ovmark{opacity:1;transform:none}.ovbanner .ovcircle{stroke-dashoffset:0}.ovbanner .ovspark{opacity:1}}
+<style>/* Audit-fix 2026-12-27: 12px informational floor, 44px taps, rail fade. Final layer on purpose (no dark-CSS consolidation this pass). */
+.nav button{font-size:12.5px}
+.tiny,footer p.tiny,.buildstamp,footer .buildstamp{font-size:12px}
+.risk{font-size:12px}
+.ladderchip span{font-size:12px}
+.scorebox span,.scorebox .sb-sub,.scorebox .sb-live,.liverow .scorebox span{font-size:12px;overflow-wrap:anywhere}
+.mtile .mchip{font-size:12px;color:#6d28d9!important}
+.xtile small{font-size:12px;overflow-wrap:anywhere}
+.mv,.predhead,.tag.small,.livebadge,.quickbtn .qsub,.codenav span,.mtile .msub,.vs,.sechead .label,.hchip,details.bookiecard>summary .tag{font-size:12px}
+.chip,.rail .chip{min-height:44px}
+.check{min-height:44px}
+header .circle{width:44px;height:44px;min-width:44px;min-height:44px}
+.rail:not(.rail-guide){-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)!important;mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)!important;padding-right:22px}
+.jkpick button:disabled{opacity:.55;cursor:not-allowed}
+.jkleg input[type="checkbox"]{width:20px;height:20px;accent-color:#2340e8;vertical-align:middle}
+.jkleg input[type="checkbox"]:disabled{opacity:.55}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1249,7 +1281,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227ab";var OV_DATA_VERSION=0;
+var OV_BUILD="20261227ac";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1354,7 +1386,7 @@ function trust(o){return Math.max(1,Math.min(10,Math.round(prob(o)*10)))}
 function risk(o){return Math.round((1-prob(o))*100)}
 function riskChip(o){var r=risk(o);return '<span class="risk '+(r<=25?"lo":r<=45?"mid":"hi")+'">Risk '+r+'</span>'}
 function combined(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
-function legProb(l){if(l.userProb>0&&l.userProb<1)return l.userProb;if(l.est>0&&l.est<1)return l.est;return prob(l.odds)}
+function legProb(l){if(l.userProb>0&&l.userProb<1)return l.userProb;if(l.p_final>0&&l.p_final<1)return l.p_final;if(l.est>0&&l.est<1)return l.est;return prob(l.odds)}
 function legTrust(l){return Math.max(1,Math.min(10,Math.round(legProb(l)*10)))}
 function legRisk(l){return Math.round((1-legProb(l))*100)}
 function estProb(legs){if(!legs||!legs.length)return 0;return legs.reduce(function(a,l){return a*legProb(l)},1)}
@@ -1367,8 +1399,8 @@ function chanceStamp(){return "Chance checked "+LADDER_DATE+" WAT · same estima
 function legWord(n){n=Array.isArray(n)?n.length:(+n||0);return n+" leg"+(n===1?"":"s")}function gameWord(n){n=Array.isArray(n)?n.length:(+n||0);return n+" game"+(n===1?"":"s")}function expiryTxt(legs){var ks=(legs||[]).map(function(l){return l.kickoff}).filter(Boolean);if(!ks.length)return "";var first=Math.min.apply(null,ks);var mins=Math.round((first-Date.now())/60000);if(mins<=0)return "First game has started — this code may no longer load.";var when=mins<60?mins+" min":mins<1440?Math.floor(mins/60)+"h "+(mins%60)+"m":Math.floor(mins/1440)+"d "+Math.floor((mins%1440)/60)+"h";return "Code expires at first kickoff: "+kick(first)+" (in about "+when+")."}function editDist(a,b){a=String(a);b=String(b);var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;var d=[];for(var i=0;i<=m;i++){d[i]=[i]}for(var j=0;j<=n;j++)d[0][j]=j;for(var i2=1;i2<=m;i2++)for(var j2=1;j2<=n;j2++)d[i2][j2]=Math.min(d[i2-1][j2]+1,d[i2][j2-1]+1,d[i2-1][j2-1]+(a[i2-1]===b[j2-1]?0:1));return d[m][n]}function pct(p){if(!isFinite(p)||p<=0)return "0%";function trim(v,d){return v.toFixed(d).replace(/0+$/,"").replace(/\.$/,"")}var v=p*100;if(p>=.01)return trim(v,1)+"%";if(p>=.001)return trim(v,2)+"%";if(p>=.0001)return trim(v,3)+"%";if(p>=.00001)return trim(v,4)+"%";return "under 0.001%"}
 /* Transparency: break-even = 1/combined odds. "Value" is only claimed if our
    estimated chance beats break-even by a 10% safety margin (est >= 1.10 x break-even).
-   Estimated chance here comes from the bookmaker price with ~5% margin removed per
-   game, so it normally sits BELOW break-even: no proven edge is the honest label.
+   Estimated chance here is the final model chance per game (p_final, the lower
+   figure we hold), so it normally sits BELOW break-even: no proven edge is the honest label.
    We do not invent a consensus/reference price we have not checked. */
 function pts(x){if(!isFinite(x))return "— pts";var v=x*100;return (v>0?"+":"")+(Math.abs(v)>=1?v.toFixed(1):v.toFixed(3).replace(/0+$/,"").replace(/\.$/,""))+" pts"}
 function beInfo(odds,est){var be=odds>1?1/odds:0;return{be:be,edge:est-be,value:be>0&&est>=be*1.10}}
@@ -1597,6 +1629,9 @@ function hchip(text,color,onclick){return onclick?'<button class="hchip c-'+colo
 function secHead(icon,color,label,title,sub,chips){return '<section class="sechead'+(chips?"":" compact")+'">'+ovIcon(icon,color)+'<div class="shbody"><div class="label">'+label+'</div><h2 class="screen">'+title+'</h2><p class="sub">'+sub+'</p>'+(chips?'<div class="hchips">'+chips+'</div>':"")+'</div></section>'}
 function cardHead(icon,color,title,sub){return '<div class="cardhead">'+ovIcon(icon,color)+'<div class="grow"><h3>'+title+'</h3>'+(sub?'<div class="chsub">'+sub+'</div>':"")+'</div></div>'}
 function renderShell(){
+ /* Bookie card only where codes are copied: Picks, Convert, Check & cut, Builder, Compare (inside Tools via compare4Go flag). Hidden on Home/Jackpot/Tools/Live/More/Matches/Guide/Search/MySlips/League/Least-risk. */
+ var _bkShow=!S.menu&&(["picks","convert","doctor","builder"].indexOf(S.tab)>=0||(S.tab==="tools"&&S.cmpOpen));
+ var _bkEl=$("bookie");if(_bkEl)_bkEl.style.display=_bkShow?"":"none";
  var b=bk();S.bookie=b.name;var real=b.mode!=="copy";
  var expl=b.name==="SportyBet"?"Today\'s slips carry real SportyBet codes, and custom slips can generate a live code. Pick another bookie and slips switch to one-tap copy for that bookie. We remember your choice on this device."
   :b.name==="MSport"?"OddsVault has real MSport booking codes for today\'s slips and builder presets. For custom slips with no MSport code, every slip gets a one-tap \"Copy slip for MSport\" plus a direct link — never a fake code. We remember your choice on this device."
@@ -1669,7 +1704,7 @@ function renderTab(tab){captureInputs();var f;try{f={home:home,picks:picks,live:
 var TAB_TITLES={home:"Home",picks:"Today's picks 1.5-100 odds",live:"Live scores",myslips:"My Slips",search:"Search",matches:"Matches",builder:"Builder",bankers:"Least-risk picks",tools:"Tools",convert:"Convert a code",doctor:"Check & cut",intelligence:"League history",jackpot:"Jackpot lottery — honest chances",guide:"Guide"};
 function clearHeadingFocus(){try{var sel=window.getSelection&&window.getSelection();if(sel&&sel.rangeCount)sel.removeAllRanges()}catch(e){}try{var ae=document.activeElement;if(ae&&ae!==document.body&&!/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(ae.tagName))ae.blur()}catch(e){}}
 function ovScrollEl(){return document.querySelector(".wrap")}function ovScrollY(){var e=ovScrollEl();return e?e.scrollTop:window.scrollY}function ovScrollTo(y){var e=ovScrollEl();if(e)e.scrollTop=y;else window.scrollTo(0,y)}
-function showTab(tab,scrollPos,focusHeading){captureInputs();if(tab!==S.tab)S.scroll[S.tab]=ovScrollY();
+function showTab(tab,scrollPos,focusHeading){captureInputs();if(tab!=="tools")S.cmpOpen=false;if(tab!==S.tab)S.scroll[S.tab]=ovScrollY();
  TABS.forEach(function(t){pane(t).hidden=t!==tab});S.tab=tab;renderShell();
  if(!pane(tab).innerHTML||S.dirty[tab])renderTab(tab);
  document.title=(TAB_TITLES[tab]||"OddsVault")+" — OddsVault";
@@ -1750,14 +1785,14 @@ function home(){
   ["Copy the slip for "+S.bookie,"Tap \"Copy slip for "+S.bookie+"\" on any slip. No fake codes — builder and custom slips copy the full leg list; today\'s slips copy a summary plus the code to read the legs."],
   ["Add the legs in "+S.bookie,"Open "+S.bookie+" and add each leg from the copied list, then check the combined odds still match before you stake."]]:[
   ["Pick a slip","Choose from today\'s researched slips below, or build your own in the Builder. Every slip shows its estimated chance, not just the payout."],
-  ["Generate and copy the code","Today\'s slips carry real "+S.bookie+" booking codes (rollover is SportyBet-only). Tap Copy code — that is the whole job."],
+  ["Generate and copy the code","Today\'s slips carry real "+S.bookie+" booking codes. Tap Copy code — that is the whole job."],
   ["Paste it in "+S.bookie,"Open "+S.bookie+", paste the code in the booking-code box, check the legs and odds, then stake only what you can afford to lose."]];
  var voteRows=feat?[["home",feat.home,feat.sel==="Home"?prob(feat.odds):null],["draw","Draw",null],["away",feat.away,feat.sel==="Away"?prob(feat.odds):null]]:[];
- var h='<section class="hero firstscreen"><div class="ovhero"><div><h1>One bad leg kills <span class="lime">the whole slip.</span></h1>'+
+ var h='<section class="hero firstscreen ovbanner"><div class="ovhero"><div><h1>One bad leg kills <span class="lime">the whole slip.</span></h1>'+
  '<p class="sub2">See your real chance — and the leg that costs you most.</p></div>'+
- '<svg class="ovslip" viewBox="0 0 320 300" role="img" aria-label="A paper slip with one weak leg circled"><g transform="rotate(6 150 140)"><path d="M70 20h170v240l-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-16 12z" fill="#fff"/><text x="92" y="66" font-family="Fira Sans,sans-serif" font-size="26" font-weight="900" fill="#0a0f1f">MY SLIP</text><text x="92" y="118" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text x="200" y="118" font-size="24" font-weight="900" fill="#0b6b3a">✓</text><text x="92" y="168" font-size="19" font-weight="600" fill="#0a0f1f">Home win</text><text x="200" y="168" font-size="24" font-weight="900" fill="#c2104f">✕</text><ellipse cx="155" cy="160" rx="82" ry="24" fill="none" stroke="#c2104f" stroke-width="4"/><text x="92" y="218" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text x="200" y="218" font-size="24" font-weight="900" fill="#0b6b3a">✓</text></g><g stroke="#c8f73c" stroke-width="7" stroke-linecap="round"><path d="M262 150v26M288 132l14 22M300 168h24"/></g><circle cx="258" cy="238" r="46" fill="#fff" stroke="#0a0f1f" stroke-width="5"/><polygon points="258,218 276,232 269,254 247,254 240,232" fill="#0a0f1f"/><path d="M258 218v-24M276 232l26-8M269 254l16 24M247 254l-16 24M240 232l-26-8" stroke="#0a0f1f" stroke-width="5"/></svg>'+
+ '<svg class="ovslip" viewBox="0 0 320 300" role="img" aria-label="A paper slip with one weak leg circled"><g transform="rotate(6 150 140)"><path d="M70 20h170v240l-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-16 12z" fill="#fff"/><text x="92" y="66" font-family="Fira Sans,sans-serif" font-size="26" font-weight="900" fill="#0a0f1f">MY SLIP</text><text x="92" y="118" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text class="ovmark ovmark1" x="200" y="118" font-size="24" font-weight="900" fill="#0b6b3a">✓</text><text x="92" y="168" font-size="19" font-weight="600" fill="#0a0f1f">Home win</text><text class="ovmark ovmark2" x="200" y="168" font-size="24" font-weight="900" fill="#c2104f">✕</text><ellipse class="ovcircle" cx="155" cy="160" rx="82" ry="24" fill="none" stroke="#c2104f" stroke-width="4"/><text x="92" y="218" font-size="19" font-weight="600" fill="#0a0f1f">Over 1.5</text><text class="ovmark ovmark3" x="200" y="218" font-size="24" font-weight="900" fill="#0b6b3a">✓</text></g><g class="ovspark" stroke="#c8f73c" stroke-width="7" stroke-linecap="round"><path d="M262 150v26M288 132l14 22M300 168h24"/></g><circle cx="258" cy="238" r="46" fill="#fff" stroke="#0a0f1f" stroke-width="5"/><polygon points="258,218 276,232 269,254 247,254 240,232" fill="#0a0f1f"/><path d="M258 218v-24M276 232l26-8M269 254l16 24M247 254l-16 24M240 232l-26-8" stroke="#0a0f1f" stroke-width="5"/></svg>'+
  '</div><div class="ovcta"><button class="limebtn" onclick="goTop(\'picks\')">'+(ladderDayDiff()===0?"See today's picks":ladderWeekday()+" picks")+'</button><button class="ghostbtn" onclick="goTop(\'doctor\')">Check my slip</button></div>'+
- '<p class="ovtrust">Free · 18+ · nothing sure · chance on every slip</p></section>';
+ '<p class="ovtrust">Free, 18+ only. Nothing is sure. Every slip shows its estimated chance.</p></section>';
  h+=staleBanner();
  h+='<nav class="startchoices" aria-label="Start here"><button onclick="goTop(\'picks\')"><span><b>Today\'s picks</b><span>Ready-made codes, safest first</span></span><span class="go">Open</span></button><button onclick="goTop(\'convert\')"><span><b>I have a code</b><span>Convert it, check it, make it safer</span></span><span class="go">Open</span></button><button onclick="goTop(\'builder\')"><span><b>Build my own slip</b><span>Choose your odds, get a code</span></span><span class="go">Open</span></button></nav>';
   var leastPick=freshLadder().filter(function(p){return p.target===1.5})[0]||freshLadder()[0];
@@ -2529,12 +2564,12 @@ function ladderCard(p,targets){
  if(p.note)h+='<p class="dim" style="margin:6px 0">'+esc(plainNote(p.note))+'</p>';
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · '+esc(expiryTxt(legs)):'')+'</p>';
  if(weak)h+='<p class="dim small" style="margin:4px 0">Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this slip cuts, it will most likely cut here.</p>';
- h+='<p class="dim small" style="margin:4px 0">How we estimate chance: we remove about 5% bookmaker margin from each game\'s price, then multiply the games together. It is an estimate, not a promise, and no outside reference price was checked for this slip.</p>';
+ h+='<p class="dim small" style="margin:4px 0">How we estimate chance: we use our final model chance for each game — the lower of the figures we hold, never the higher price-only estimate — then multiply the games together. It is an estimate, not a promise, and no outside reference price was checked for this slip.</p>';
  if(legs.length)h+='<h4>Game by game</h4>'+legs.map(function(l){return '<div class="dim small" style="margin:6px 0">'+matchLine(l,22)+'<div>'+esc(whyText(l))+'</div></div>'}).join("");
  h+='</div></details>';
  h+='</section>';
  return h}
-function concentrationNote(freshC){if(!freshC||freshC.length<3)return"";var counts={},names={};freshC.forEach(function(e){var seen={};ladderLegs(e.p).forEach(function(l){var k=l.eventId||((l.home||"")+"|"+(l.away||""));if(seen[k])return;seen[k]=1;counts[k]=(counts[k]||0)+1;names[k]=(l.home&&l.away)?l.home+" v "+l.away:(l.match||"one game")})});var worst=null;Object.keys(counts).forEach(function(k){if(!worst||counts[k]>counts[worst])worst=k});if(!worst||counts[worst]<freshC.length)return"";return '<p class="amber"><strong>Same-game warning:</strong> '+esc(names[worst])+' is in <strong>every size</strong> today. If that one game fails, every slip loses together. Copying several sizes does not spread risk.</p>'}
+function concentrationNote(freshC){if(!freshC||freshC.length<3)return"";var counts={},names={};freshC.forEach(function(e){var seen={};ladderLegs(e.p).forEach(function(l){var k=l.eventId||((l.home||"")+"|"+(l.away||""));if(seen[k])return;seen[k]=1;counts[k]=(counts[k]||0)+1;names[k]=(l.home&&l.away)?l.home+" v "+l.away:(l.match||"one game")})});var worst=null;Object.keys(counts).forEach(function(k){if(!worst||counts[k]>counts[worst])worst=k});if(!worst||counts[worst]<Math.ceil(freshC.length/2))return"";var _every=counts[worst]>=freshC.length;return '<p class="amber"><strong>Same-game warning:</strong> '+esc(names[worst])+' is in <strong>'+(_every?"every size":counts[worst]+" of "+freshC.length+" sizes")+'</strong> today. If that one game fails, '+(_every?"every slip loses together":"those slips lose together")+'. Copying several sizes does not spread risk.</p>'}
 function picks(){
  var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
  if(fresh.length){
@@ -2547,7 +2582,7 @@ function picks(){
  }else{
   h+=builderCtaCard("No fresh "+ladderDayWord().toLowerCase()+" to copy right now","Every published size has kicked off. Those slips are not deleted — they are archived. Fresh sizes replace them as soon as quality unstarted games allow; until then, build your own slip from unstarted games in Builder.");
  }
- var _roll=SLIPS.filter(function(x){return x.kind==="rollover"&&!slipBlocked(x)})[0];if(_roll)h+='<details class="card"><summary><strong>Rollover ticket</strong> <span class="dim small">tap to open</span></summary>'+slipCard(_roll)+'</details>';
+ /* Rollover slips are never rendered publicly (owner routine is private; Tools keeps only the generic calculator). */
  h+='<section class="card"><h3>Want more codes?</h3><p class="dim">When a size kicks off we replace it with fresh games where the slate allows;  Want another size now? Build your own odds and code in Builder.</p><button class="btn blue full" onclick="goTop(\'builder\')">Build my own odds + code</button></section>';
  h+='<p class="dim small">'+chanceStamp()+'.  Correlation warning: same matches/legs are reused across sizes, so copying several codes does not spread risk — one bad game can cut several slips at once.</p>';
  h+=chanceExplainer();
@@ -3022,7 +3057,7 @@ function saferSwap(i){ovUse("doctor_safer_swap");var cur=S.my[i];if(!cur)return;
  S.my[i]=cand;saveMy();S.doc.msg="Swapped "+cur.home+" vs "+cur.away+" ("+backingText(cur)+")"+" @ "+cur.odds.toFixed(2)+" for safer "+cand.home+" vs "+cand.away+" ("+backingText(cand)+")"+" @ "+cand.odds.toFixed(2)+" (trust "+trust(cand.odds)+"/10).";render(false)}
 function clearSlip(){ovUse("clear_slip");clearLivePanels();S.my=[];saveMy();S.doc.msg="";render(false);toast("Slip cleared")}
 function toolCard(id,title,desc,fields,adv){var openFirst=adv==="open";if(openFirst)adv=true;var m={devig:["percent","blue"],ev:["target","green"],acca:["slips","violet"],conv:["compare","teal"],ret:["calc","amber"],hedge:["shield","pink"],dutch:["chart","orange"],kelly:["sliders","red"]}[id]||["calc","blue"];
- var body='<p class="dim">'+desc+"</p>"+fields+'<div class="out" id="out-'+id+'" aria-live="polite"></div>';
+ var body='<p class="dim">'+desc+'</p><p class="dim small"><strong>Tap a number — the answer updates below.</strong></p>'+fields+'<div class="out" id="out-'+id+'" aria-live="polite"></div>';
  if(adv)return '<details class="card advtool ovt-card" id="tool-'+id+'"'+(openFirst?' open':'')+' ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close\':\'Tap to open\'"><summary>'+cardHead(m[0],m[1],title,openFirst?"Tap to close":"Tap to open")+'</summary>'+body+"</details>";
  return '<section class="card ovt-card" id="tool-'+id+'">'+cardHead(m[0],m[1],title,"")+body+"</section>"}
 function quickChips(id,vals,fmt){var cols=vals.length===6?3:vals.length;return '<div class="quickchips" style="--qc:'+cols+'">'+vals.map(function(v){return '<button class="chip" onclick="quickSet(\''+id+'\','+v+')">'+(fmt?fmt(v):v)+"</button>"}).join("")+"</div>"}
@@ -3123,7 +3158,7 @@ function tools(){
    num("hg-stake","Money you already staked (₦)",100)+num("hg-back","Odds you got",autoOdds)+num("hg-lay","Odds now for the opposite result",Math.max(1.05,+(autoOdds*0.95).toFixed(2)))+num("hg-comm","Example exchange fee %",5),true);
  h+=toolCard("dutch","Split money across every result","Advanced. Split one stake so you get the same return whichever result wins. Usually that return is less than you staked — the answer tells you plainly.",
    txt("du-odds","Odds for every result","2.10, 3.40, 3.80",[["Home / Draw / Away","2.10, 3.40, 3.80"],["Two results only","2.05, 1.85"]])+num("du-stake","Total money to split (₦)",100),true);
- h+='<details class="card advtool ovt-card" id="tool-roll" ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close · already filled for you\':\'Tap to open · already filled for you\'"><summary>'+cardHead("chart","violet","Rollover — what if every day won?","Tap to open · already filled for you")+'</summary><p class="dim">Simple idea: start with ₦100. Each day you stake everything you have on one slip. If it wins, the money grows. If any day loses, the run ends and you lose it all. Tap the buttons — the table below fills itself.</p>'+
+ h+='<details class="card advtool ovt-card" id="tool-roll" ontoggle="var s=this.querySelector(\'.chsub\');if(s)s.textContent=this.open?\'Tap to close · already filled for you\':\'Tap to open · already filled for you\'"><summary>'+cardHead("chart","violet","Rollover — what if every day won?","Tap to open · already filled for you")+'</summary><p class="dim">Simple idea: start with ₦100. Each day you stake everything you have on one slip. If it wins, the money grows. If any day loses, the run ends and you lose it all. Tap a number — the answer updates below.</p>'+
   num("ro-start","Money you start with (₦)",100)+num("ro-days","How many days in a row?",7)+num("ro-odds","Odds you aim for each day",2)+
   '<div id="out-roll"></div></details>';
  h+='</details>';
@@ -3218,18 +3253,19 @@ function jkCoverToggle(i){ovUse("jackpot_cover");ovJkCover[i]=!ovJkCover[i];rend
 function jackpot(){
  if(ovJackpotState==="idle")loadJackpot();
  var h=secHead("trophy","blue","Jackpot lottery","Sporty 12, <span class=\"limeink\">honest chances.</span>","Separate from the safest-first ladder and the record. This is a lottery: most lines lose every week. Nothing here is sure. 18+ only.");
- h+='<div class="jkwarn"><strong>Read this first.</strong> 12 exact results must all land. Even the most-likely line below is roughly 1 in 30,000 for 12/12. The prize is <strong>shared</strong> among all winners. Never chase it, never borrow for it, and skip it freely.</div>';
+ var _jkOne=(ovJackpot&&ovJackpot.combined&&ovJackpot.combined.p12)?jkOneIn(ovJackpot.combined.p12):"about 1 in 33,179";
+ h+='<div class="jkwarn"><strong>Read this first.</strong> 12 exact results must all land. Even the most-likely line below is '+_jkOne+' for 12/12. The prize is <strong>shared</strong> among all winners. Never chase it, never borrow for it, and skip it freely.</div>';
  if(ovJackpotState==="loading"||ovJackpotState==="idle")return h+'<section class="card"><p class="dim">Loading this week\'s verified round…</p></section>';
  if(ovJackpotState==="error"||!ovJackpot)return h+'<section class="card"><h3>No verified round right now</h3><p>We could not verify the current Sporty 12 fixtures, so no picks are shown rather than inventing them.</p><button class="btn" onclick="ovJackpotState=\'idle\';loadJackpot()">Retry</button></section>'+jkExplainer(null);
  var d=ovJackpot,closed=Date.now()>Date.parse(d.deadlineIso);
- h+='<section class="card">'+cardHead("trophy","blue","Round "+esc(d.round)+" · "+esc(d.label),esc(d.poolNote))+'<p><strong>Pool shown:</strong> ₦'+Number(d.poolNgn).toLocaleString("en-NG")+' shared · <strong>Ticket:</strong> ₦'+d.ticketNgn+' per combination</p><p><strong>Deadline:</strong> '+esc(d.deadlineWat)+(closed?' — <strong>entries closed for this round.</strong> Line below stays for honest scoring after results.':'')+'</p><p class="dim small">Verified '+esc(d.verifiedAt)+'. '+esc(d.method)+'</p></section>';
+ h+='<section class="card">'+cardHead("trophy","blue","Round "+esc(d.round)+" · "+esc(d.label),esc(d.poolNote))+'<p><strong>Pool shown:</strong> ₦'+Number(d.poolNgn).toLocaleString("en-NG")+' shared · <strong>Ticket:</strong> ₦'+d.ticketNgn+' per combination</p><p><strong>Deadline:</strong> '+esc(d.deadlineWat)+(closed?' — <strong>entries closed for this round.</strong> Line below stays for honest scoring after results.':'')+'</p><details class="more"><summary>How we picked</summary><p class="dim small">Verified '+esc(d.verifiedAt)+'. '+esc(d.method)+'</p></details></section>';
  var c=d.combined;
  h+='<section class="card">'+cardHead("chart","teal","Honest chance of the most-likely line","One ₦100 line, most-likely outcome in every game")+'<p><strong>12/12:</strong> '+jkPct(c.p12)+' ('+jkOneIn(c.p12)+')</p><p><strong>11/12:</strong> '+jkPct(c.p11)+' ('+jkOneIn(c.p11)+')</p><p><strong>10/12:</strong> '+jkPct(c.p10)+' ('+jkOneIn(c.p10)+')</p><p><strong>10 or more:</strong> '+jkPct(c.p10plus)+' — about '+(100*(1-c.p10plus)).toFixed(1)+'% of weeks this line wins nothing.</p></section>';
- h+='<section class="card">'+cardHead("target","green","The 12 games","Tap 1, X or 2 to build your own line. Blue is the most-likely outcome, not a promise.");
- d.legs.forEach(function(l,i){var sel=ovJkSel[i]||l.pick;h+='<div class="jkleg"><strong>'+(i+1)+'. '+esc(l.home)+' v '+esc(l.away)+'</strong><div class="dim small">'+esc(l.kickoff)+'</div><div class="jkpick" role="group" aria-label="Pick for '+esc(l.home)+' v '+esc(l.away)+'">'+["1","X","2"].map(function(o,j){return '<button class="'+(sel===o?"on":"")+'" aria-pressed="'+(sel===o)+'" onclick="jkToggle('+i+',\''+o+'\')">'+o+'<small>'+jkPct(l.probs[j])+' chance</small></button>'}).join("")+'</div><label class="dim small"><input type="checkbox" '+(ovJkCover[i]?"checked":"")+' onchange="jkCoverToggle('+i+')"> Cover a second outcome in this game (doubles combinations)</label></div>'});
+ h+='<section class="card">'+cardHead("target","green","The 12 games",closed?"Entries closed — scoring only. Picks below are locked for honest scoring after results.":"Tap 1, X or 2 to build your own line. Blue is the most-likely outcome, not a promise.");
+ d.legs.forEach(function(l,i){var sel=ovJkSel[i]||l.pick;h+='<div class="jkleg"><strong>'+(i+1)+'. '+esc(l.home)+' v '+esc(l.away)+'</strong><div class="dim small">'+esc(l.kickoff)+'</div><div class="jkpick" role="group" aria-label="Pick for '+esc(l.home)+' v '+esc(l.away)+'">'+["1","X","2"].map(function(o,j){return '<button class="'+(sel===o?"on":"")+'" aria-pressed="'+(sel===o)+'" '+(closed?'disabled aria-disabled="true" ':'')+'onclick="jkToggle('+i+',\''+o+'\')">'+o+'<small>'+jkPct(l.probs[j])+' chance</small></button>'}).join("")+'</div><label class="dim small"><input type="checkbox" '+(ovJkCover[i]?"checked":"")+(closed?' disabled':'')+' onchange="jkCoverToggle('+i+')"> Cover a second outcome in this game (doubles combinations)</label></div>'});
  var line=d.legs.map(function(l,i){return ovJkSel[i]||l.pick}).join(" · ");
  var covers=Object.keys(ovJkCover).filter(function(k){return ovJkCover[k]}).length,combos=Math.pow(2,covers);
- h+='<p><strong>Your line:</strong> '+line+'</p><p><strong>Cover calculator:</strong> '+covers+' covered game'+(covers===1?"":"s")+' = '+combos.toLocaleString("en-NG")+' combination'+(combos===1?"":"s")+' = <strong>₦'+(combos*d.ticketNgn).toLocaleString("en-NG")+'</strong>.</p><p class="dim">Spend cap: treat ₦100–₦800 as entertainment money you expect to lose. Covering all 12 games costs ₦409,600 and still shares the prize — do not do it.</p></section>';
+ h+='<p><strong>'+(closed?"Scoring line (entries closed):":"Your line:")+'</strong> '+line+'</p>'+(closed?'<p class="dim">Cover calculator is off for this round — entries are closed, this page is scoring only.</p>':'<p><strong>Cover calculator:</strong> '+covers+' covered game'+(covers===1?"":"s")+' = '+combos.toLocaleString("en-NG")+' combination'+(combos===1?"":"s")+' = <strong>₦'+(combos*d.ticketNgn).toLocaleString("en-NG")+'</strong>.</p><p class="dim">Spend cap: treat ₦100–₦800 as entertainment money you expect to lose. Covering all 12 games costs ₦409,600 and still shares the prize — do not do it.</p>')+'</section>';
  h+=jkExplainer(d);
  return h;
 }
@@ -3245,7 +3281,7 @@ function jkExplainer(d){
 function guide(){
  var secs=[
  ["start","1. Start here - the simple idea","OddsVault researches games, shows the honest chance of each slip, and gives you a real booking code to copy into your bookie. Free, no sign-up.","See today\'s picks","picks",
-  ["<strong>Home</strong> = ready-made slips for today.","<strong>Matches</strong> = all games by day and league.","<strong>Picks</strong> = daily 1.5 to 100 odds slips. <strong>Builder</strong> = make your own slip. <strong>Least-risk picks</strong> (in menu) = strongest favourites.","<strong>Code Converter</strong> (in menu) = paste a SportyBet/MSport code, get it on 4 bookies plus safest 5/20/50/60 cuts. <strong>Slip Doctor</strong> (in menu) = check a slip. <strong>Tools</strong> = calculators.","Every page has a <strong>How to use this page</strong> box at the top.","Switching pages never loses your work. Go anywhere, come back, it is still there."]],
+  ["<strong>Home</strong> = start choices (today\'s picks, I have a code, build my own) plus the least-risk code.","<strong>Matches</strong> = all games by day and league.","<strong>Picks</strong> = daily 1.5 to 100 odds slips. <strong>Builder</strong> = make your own slip. <strong>Least-risk picks</strong> (in menu) = strongest favourites.","<strong>Code Converter</strong> (in menu) = paste a SportyBet/MSport code, get it on 4 bookies plus safest 5/20/50/60 cuts. <strong>Slip Doctor</strong> (in menu) = check a slip. <strong>Tools</strong> = calculators.","Every page has a <strong>How to use this page</strong> box at the top.","Switching pages never loses your work. Go anywhere, come back, it is still there."]],
  ["safest","2. Least-risk rules - protect your money","No pick is sure and the bookmaker margin means betting loses money over the long run for most people. These rules give you the highest chance and protect your trust in us.","See least-risk picks","bankers",
   ["<strong>Fewer games = higher chance.</strong> Every extra game must also win, and each one carries bookmaker margin. A 3-game slip beats a 15-game slip on chance almost every time.",
    "<strong>Least-risk zone: 2 to 5 total odds.</strong> Our 1.5 and 2 odds picks are the least-risk ready-made sizes — still below break-even, no proven edge. 5 lower risk, 10 medium, 20 high, 30/50/100 lottery.",
@@ -3256,7 +3292,7 @@ function guide(){
    "<strong>Bookmaker margin:</strong> odds are priced so the bookie keeps a cut on every game. That is why our estimate sits below break-even on most slips, and why long accumulators lose so often."]],
  ["pick","3. Today's picks - 1.5 to 100 odds","Today\'s daily researched picks: one slip each for 1.5, 2, 5, 10, 20, 30, 50 and 100 odds. Smaller odds = higher chance. Read chance first, payout second.","See today\'s slips","home",
   ["<strong>1.5 and 2 odds = least risk.</strong> 5 = lower risk. 10 = medium. 20 = high. <strong>30, 50 and 100 = high risk / lottery</strong>, not recommended for protecting money.",
-   "<strong>Rollover</strong> = one researched ticket a day, winnings roll to the next day.","<strong>Odds cap:</strong> every OddsVault slip is at most 100 odds. 30/50/100 are lottery tickets — tiny chance, stake very small. Thousand-odds slips are scrapped.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick. Sometimes the best pick is no bet - quality over quantity."]],
+"<strong>Odds cap:</strong> every OddsVault slip is at most 100 odds. 30/50/100 are lottery tickets — tiny chance, stake very small. Thousand-odds slips are scrapped.","The riskiest games are named on every card - that is where slips usually die.","Skipping a day is always a valid pick. Sometimes the best pick is no bet - quality over quantity."]],
  ["code","4. Copy the code, paste in your bookie","SportyBet, MSport, Paripesa and 22Bet carry real booking codes. Copy, paste, check, stake small.","Open Builder","builder",
   ["Tap <strong>Copy code</strong>, open your bookie, paste in the booking-code box.","Check every game and the total odds before staking. Odds can move after we book the code.","Codes stop working at the first kickoff on the slip - use them before then.","Paripesa and 22Bet slips generate a real verified code. Other bookies (1xBet, Bet9ja and more) get a one-tap <strong>copy slip</strong> with search terms and steps. Never a fake code."]],
  ["read","5. Read percent, trust and risk","These three numbers tell you how strong a pick is. Learn them once, use them everywhere.","See least-risk picks","bankers",
@@ -3271,21 +3307,21 @@ function guide(){
  ["doctor","9. Slip Doctor - check before you stake","Paste any code, or bring your own slip. Doctor shows the real chance and the weakest games.","Open Slip Doctor","doctor",
   ["<strong>Expected value</strong> negative = price not worth it. <strong>Margin cost</strong> = what bookmaker margin takes from the slip.","Drop weakest games, or <strong>Safer swap</strong> them for a least-risk pick.","<strong>Boost, Split, Optimise, Merge, Export</strong> fix and share slips.","Add a game by hand if it is not on the site - hand-added games cannot go into a real code.","Finish with <strong>Generate code</strong> and check the loaded slip in your bookie."]],
  ["tools","10. Tools - simple calculators","Already filled from today's least-risk pick with an example ₦100 stake. Tap a tool heading to open it.","Open tools","tools",
-  ["<strong>What will I win?</strong> and <strong>Will this slip win?</strong> answer in plain words first.","<strong>Is this price good?</strong> tells you take it or skip it. <strong>Real chance</strong> shows the bookie's profit inside odds.","<strong>Which bookie pays most?</strong> checks SportyBet, MSport, Paripesa and 22Bet live.","Advanced tools (stake sizing, protecting a bet, splitting money, rollover ladder) are folded away — tap to open only if you need them."]],
- ["bookie","12. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
+  ["<strong>What will I win?</strong> and <strong>Will this slip win?</strong> answer in plain words first.","<strong>Is this price good?</strong> tells you take it or skip it. <strong>Real chance</strong> shows the bookie's profit inside odds.","<strong>Which bookie pays most?</strong> checks SportyBet, MSport, Paripesa and 22Bet live.","Advanced tools (stake sizing, protecting a bet, splitting money, rollover calculator) are folded away — tap to open only if you need them."]],
+ ["bookie","11. Your bookie","Pick your bookie once. OddsVault remembers it on this device and slips switch automatically.","","",
   ["<strong>SportyBet:</strong> real code on researched slips (hand-added legs copy as text).","<strong>MSport:</strong> real codes for today\'s slips and builder slips.","<strong>Paripesa, 22Bet:</strong> real booking code generated and verified on the slip. <strong>1xBet, Bet9ja, BetKing, Betway, Melbet, NairaBET, BangBet, BetWinner:</strong> one-tap copy slip with per-game search terms and steps."]],
-  ["price","13. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
+  ["price","12. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
   ["<strong>Break-even:</strong> odds of 5.00 need a 20% chance to break even. Every card shows needs-X% beside our estimate and the difference in points.",
    "<strong>Possible value</strong> only if our estimate beats break-even by a <strong>10% safety margin</strong>. Otherwise the card says <strong>no proven edge</strong> - research/entertainment, not a value claim.",
-   "<strong>Where our estimate comes from:</strong> the bookmaker price with about 5% margin removed per game. That is not a separate proven model, so it usually sits below break-even.",
+   "<strong>Where our estimate comes from:</strong> our final model chance for each game — the lower of the figures we hold, never the higher price-only estimate. It usually sits below break-even.",
    "<strong>Consensus price</strong> means what many bookmakers agree the price is. If we have not checked one, we say so - we never invent a reference price.",
    "<strong>Line shopping:</strong> the same game can pay more at another bookie. Compare odds before staking; a better price can turn a skip into value, a worse price can kill it.",
    "<strong>Honest chances:</strong> picks are posted before kickoff with estimated chance and break-even. No proven edge, nothing sure.",
    "<strong>Sample size:</strong> judge over 100+ settled picks. One big win proves nothing.",
    "<strong>No bet is a pick.</strong> If no price passes, skipping protects your money better than forcing a slip."]],
-  ["upgrade","14. Live, My Slips, search and favourites","Track games live, save slips, compare four real-code bookies, and find anything fast.","Open My Slips","myslips",
+  ["upgrade","13. Live, My Slips, search and favourites","Track games live, save slips, compare four real-code bookies, and find anything fast.","Open My Slips","myslips",
    ["<strong>Live scores</strong> shows in-play games. Saved/published legs turn green when winning and red when cut; markets score alone cannot judge say check bookie.","<strong>My Slips</strong> saves slips on this device, copies codes, shares a slip image, and lets you mark entered/cut yourself.","<strong>Compare 4 bookies</strong> checks SportyBet, MSport, Paripesa and 22Bet live prices and codes. Unmatched legs are shown honestly.","<strong>Search</strong> finds teams, leagues, markets and pages. <strong>Favourites</strong> star teams/leagues; push alerts are entered-only, never cut/lost.","<strong>Install</strong> OddsVault to your home screen. iPhone: Share, then Add to Home Screen."]],
-   ["accuracy","15. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
+   ["accuracy","14. For maximum accuracy - checklist","No slip is sure. These habits give you the best chance and protect your money.","Build a slip","builder",
   ["Check <strong>kickoff time</strong> - codes die at first kickoff. Build close to the games when you can.","Check <strong>odds in your bookie</strong> after loading. If odds dropped a lot, skip or rebuild.","Prefer <strong>fewer, stronger games</strong>. Every extra game cuts the chance.","One pick per match, always. Avoid correct score and first scorer - pure lottery.","Read <strong>estimated chance</strong> before payout. If chance looks too small for the stake, reduce stake or skip.","Compare the price at your bookie with other bookies if you can. Never take a much worse price.",
    "Sometimes the best pick is no bet. Quality over quantity.",
    "Stake only what you can afford to lose. Never chase losses. 18+ only."]]];
@@ -3714,7 +3750,7 @@ function renderSearchResults(){
  if(pageHits.length)h+='<section class="card">'+cardHead("home","blue","Pages",pageHits.length+" page"+(pageHits.length===1?"":"s")+" found")+'<div class="grid2">'+pageHits.map(function(p){return '<button class="menuitem" onclick="go(\''+p[0]+'\')">'+esc(p[1])+"</button>"}).join("")+"</div></section>";
  if(poolHits.length)h+='<section class="card">'+cardHead("target","violet","Researched picks","Showing "+poolHits.length+" of "+poolAll.length+" picks — tap the blue odds to add")+poolHits.map(function(l){return pickRow(l,{be:true})}).join("")+"</section>";
  if(fixHits.length)h+='<section class="card">'+cardHead("trophy","teal","Fixtures",fixHits.length+" game"+(fixHits.length===1?"":"s")+" found")+fixHits.map(function(f){
-   return '<div class="trackrow" onclick="openSearchFixture('+jsq(f.home)+','+jsq(f.sport||"football")+','+searchDayOffset(f.kickoff)+')"><div class="grow"><div class="pickline">'+crest(f.home,26,f.sport)+'<strong>'+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,26,f.sport)+'<strong>'+esc(f.away)+'</strong></div>'+'<div class="dim small">'+esc(leagueTitle(f))+' · '+kick(f.kickoff)+(f.sport?' · '+esc(f.sport):"")+'</div></div><button class="btn" onclick="openSearchFixture('+jsq(f.home)+','+jsq(f.sport||"football")+','+searchDayOffset(f.kickoff)+')">Open</button></div>'}).join("")+"</section>";
+   return '<div class="trackrow" onclick="openSearchFixture('+jsq(f.home)+','+jsq(f.sport||"football")+','+searchDayOffset(f.kickoff)+')"><div class="grow"><div class="pickline">'+crest(f.home,26,f.sport)+'<strong>'+esc(f.home)+'</strong><span class="vs">vs</span>'+crest(f.away,26,f.sport)+'<strong>'+esc(f.away)+'</strong></div>'+'<div class="dim small">'+esc(leagueTitle(f))+' · '+kick(f.kickoff)+(f.sport?' · '+esc(f.sport):"")+'</div></div><span class="btn" aria-hidden="true">Open</span></div>'}).join("")+"</section>";
  if(marketHits.length)h+='<section class="card">'+cardHead("percent","pink","Markets",marketHits.length+" market"+(marketHits.length===1?"":"s")+" found")+'<div class="chips">'+marketHits.map(function(m){var info=marketNames[m]||{};return '<button class="chip" onclick="openSearchFixture(\'\','+jsq(info.sport||"football")+','+(info.day||0)+');S.m.q=\'\'">'+esc(m)+"</button>"}).join("")+'</div><p class="dim small">Tap a market to open Matches on the right sport/day, expand a game, then search this market inside More markets.</p></section>';
  if(!h){var names={};POOL.forEach(function(l){names[l.home]=1;names[l.away]=1;names[l.league]=1});var sugg=Object.keys(names).map(function(n){return{n:n,d:editDist(q,normQ(n))}}).filter(function(x){return x.d<=2}).sort(function(a,b){return a.d-b.d}).slice(0,3);h='<section class="card"><div class="emptybox">'+ovIcon("search","orange")+'<h3>No results for “'+esc(S.searchQ)+'”</h3>'+(sugg.length?'<p class="dim">Did you mean:</p><div class="chips">'+sugg.map(function(x){return '<button class="chip" onclick="S.searchQ='+jsq(x.n)+';var i=document.getElementById(\'gq\');if(i)i.value='+jsq(x.n)+';renderSearchResults()">'+esc(x.n)+"</button>"}).join("")+"</div>":'<p class="dim">Try a shorter team or league name.</p>')+'<button class="btn blue" onclick="go(\'matches\')">Browse matches</button></div></section>'}
  el.innerHTML=h;hydrateCrests()}
@@ -3754,7 +3790,7 @@ function mintForBookie(name,legs,ladder){ovUse("generate_code");
 }
 function compare4Go(source,target){ovUse("compare_bookies");
  if(source)S.cmpSource=source;if(target)S.cmpTarget=target;S.cmpTouched=1;
- go("tools","tool-compare");var _mt=document.getElementById("tool-compare");if(_mt){var _d=_mt.closest("details");if(_d)_d.open=true}
+ go("tools","tool-compare");S.cmpOpen=true;renderShell();var _mt=document.getElementById("tool-compare");if(_mt){var _d=_mt.closest("details");if(_d)_d.open=true}
  setTimeout(function(){
   var s=$("cmp-source");if(s&&S.cmpSource)s.value=S.cmpSource;
   var p=$("cmp-pick");if(p&&S.cmpTarget)p.value=String(S.cmpTarget);

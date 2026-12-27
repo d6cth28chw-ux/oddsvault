@@ -128,6 +128,13 @@ details.detail h3{display:none}
 button.stat[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:inset 0 -4px 0 var(--lime)}
 @media(max-width:560px){.cf-grid{grid-template-columns:1fr}}
 @media(max-width:430px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px 12px 40px}.card{padding:14px}.agent{padding:6px 12px}.steps{grid-template-columns:1fr}header{padding:16px}header h1{font-size:21px}.tab{font-size:13.5px;padding:9px 11px}}
+/* Audit-fix 2026-12-27: all admin tabs visible at phone width, no sideways discovery. */
+@media(max-width:430px){
+ .tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow-x:visible}
+ .subtabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow-x:visible;position:static}
+ .tab,.subtab{flex:none;min-width:0;min-height:52px;padding:8px 6px;text-align:center;overflow-wrap:anywhere}
+ .tab svg,.subtab svg{flex:none}
+}
 </style></head><body><div class="wrap">
 <header>
 <div class="disc"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>

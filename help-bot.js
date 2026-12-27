@@ -54,7 +54,7 @@ function safestToday(){var now=Date.now(),d=ladderDate();
   .sort(function(a,b){return a.odds-b.odds}).slice(0,3)}
 
 var lastSlip=null;
-function legP(l){if(l.est>0&&l.est<1)return l.est;return Math.min(.99,1/(l.odds*1.05))}
+function legP(l){if(l.p_final>0&&l.p_final<1)return l.p_final;if(l.est>0&&l.est<1)return l.est;return Math.min(.99,1/(l.odds*1.05))}
 function combOf(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
 function comb(legs){return legs.reduce(function(a,l){return a*l.odds},1)}
 function estP(legs){return legs.reduce(function(a,l){return a*legP(l)},1)}
@@ -182,10 +182,14 @@ function reportAnswer(){
 function answer(raw){
  var rawStr=String(raw||"").trim(),q=rawStr.toLowerCase();
  if(!q)return {html:"<p>Ask me about today's codes, the least-risk pick, yesterday's results, Builder, Slip Doctor, bookies or notifications.</p>"};
- /* --- Moderator enforcement first --- */
- if(/password|otp|one[- ]time code|pin code|bank details|card number/.test(q)&&/(share|send|give|tell|enter|type|my)/.test(q))
+ /* --- Moderator enforcement first (before code/team/record intents) --- */
+ if(/lost everything|lost all( my| the)? money|chasing|chase (my|the) loss|borrow.*(bet|stake|gamble)|(can'?t|cannot|can not) stop (betting|gambling)?|addicted|gambling problem/.test(q))
+  return {html:"<p><b>Stop and skip betting today.</b> Chasing losses and borrowing to bet only make the hole deeper — no slip here can win it back, and anyone promising that is lying. Put the money you still have somewhere safe, tell someone you trust, and take a real break. If gambling feels out of control, please talk to a trusted person or a local support line in your country. OddsVault will still be here; your money and peace come first. 18+.</p>"+acts([act("Site rules","ask","site rules")])};
+ if(/\bpassword\b|\botp\b|\bpin\b|one[- ]time code|bank details|card number/.test(q))
   return {html:"<p><b>Stop — never share that.</b> OddsVault and its moderator will never ask for your password, OTP, PIN or bank details, in chat or anywhere else. Anyone asking is trying to scam you. Close that chat and change your password if you already sent it.</p>"+acts([act("Site rules","ask","site rules")])};
- if(/fixed match|fixed game|sell.*(sure|fixed|vip)|buy.*(sure|fixed|vip)|vip (game|tips|code)|admin.*(telegram|whatsapp)|join my (telegram|whatsapp)|dm me for/.test(q))
+ if(/\bvip\b|guarantee|100%|certain win|sure (odds|game|win|pick|bet|thing)/.test(q))
+  return {html:"<p>No — there are no VIP, guaranteed, 100% or certain-win picks here or anywhere honest. Anyone selling that is scamming you. OddsVault picks are free, with the honest chance and break-even shown on every slip, and even the least-risk sizes can cut.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Site rules","ask","site rules")])};
+ if(/fixed match|fixed game|sell.*(sure|fixed|vip)|buy.*(sure|fixed|vip)|admin.*(telegram|whatsapp)|join my (telegram|whatsapp)|dm me for/.test(q))
   return {html:"<p>That is not allowed here. OddsVault does not sell fixed, sure or VIP games, and nobody can honestly guarantee a result. Sellers of “fixed” games take money and disappear. Our picks are free, with honest chances shown — start with the least-risk 1.5 or 2 odds.</p>"+acts([act("Show least-risk pick","ask","least-risk pick"),act("Site rules","ask","site rules")])};
  if((rawStr.match(/https?:\/\//g)||[]).length>=2||/(telegram\.me|wa\.me|bit\.ly)/.test(q))
   return {html:"<p>I cannot open or promote outside links in chat — that is how scam “sure game” sellers recruit. Everything official is on this site: today's codes, Converter and Doctor.</p>"+acts([act("Today's codes","ask","today's codes"),act("Open Code Converter","go","convert")])};
@@ -245,7 +249,7 @@ function answer(raw){
  if(/tool|calculat|kelly|margin|value|return/.test(q))
   return {html:"<p><b>Tools</b> has plain calculators: chance, break-even, margin, value, returns and rollover. They pre-fill from today's picks, so you mostly tap, not type.</p>"+acts([act("Open Tools","go","tools")])};
  if(/rollover/.test(q))
-  return {html:"<p>The <b>rollover</b> is one researched ticket a day. If it cuts, the next run restarts small the next day — no chasing, no bigger stake to win it back. Today's ticket appears on Picks when it is published.</p>"+acts([act("Open Picks","go","picks"),act("Open Published slips","go","record")])};
+  return {html:"<p>OddsVault does not publish a rollover ticket. <b>Tools</b> has a generic rollover <b>calculator</b> only: it shows what happens if the same odds won every day — and how one losing day ends the whole run. It is maths, not a tip. Never chase a cut slip with a bigger stake.</p>"+acts([act("Open Tools","go","tools"),act("Show least-risk pick","ask","least-risk pick")])};
  if(/market|double chance|btts|over|under|handicap/.test(q))
   return {html:"<p>Each slip mixes different markets to stay safe: double chance covers the draw, goals and team-goals lines avoid picking a winner, handicaps and alt lines soften a favourite. We scan the markets in each game and take the safest one that still adds real odds. Corners, cards, correct score and first scorer are never predicted here — too volatile.</p>"+acts([act("Open Builder","go","builder"),act("Open Matches","go","matches")])};
  if(/chance|why.*low|probability|break even/.test(q))
@@ -374,7 +378,7 @@ function init(){
   /* Safety/moderator answers stay instant and local; everything else goes
      to the grounded server assistant (live data + synced knowledge),
      falling back to the local engine offline. */
-  if(/password|otp|fixed|vip|under ?18|site rules|report a problem|remove riskiest|make it 2 odds/i.test(q)){
+  if(/password|otp|\bpin\b|fixed|vip|guarantee|100%|certain win|sure (odds|game|win|pick|bet)|lost everything|chasing|borrow.*bet|can'?t stop|under ?18|site rules|report a problem|remove riskiest|make it 2 odds/i.test(q)){
    var n1=add(local.html,"bot");addMeta(n1,n1.textContent,"local",ovTopic);return}
   var node=add('<span class="ovh-typing" aria-label="Assistant is typing"><i></i><i></i><i></i></span>',"bot");
   if(typeof fetch!=="function"){node.innerHTML=local.html;addMeta(node,node.textContent,"local",ovTopic);return}

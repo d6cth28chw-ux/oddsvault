@@ -61,6 +61,142 @@ function clean(v, depth) {
   }
   return undefined;
 }
+// --- Step 1 validator (owner-approved partial-rebuild roadmap 2026-12-28) ---
+// Scope design: PLAYABLE = ladder[] entries that are not locked. Only
+// playable slips are gated by reuse-cap-1 / dual EV floor / flat-offset /
+// q2 / Home-Away rules, so locked, expired and settled archive codes in
+// slips[]/yesterday[] stay append-only and settlement/record publishes
+// never break on history. Pending slips[] codes that are NOT in ladder[]
+// and NOT locked count as earlier playable codes for reuse history
+// (intraday replacements must not reuse their legs); locked/settled
+// slips and all of yesterday[] are archive-exempt. Known gap: legs of a
+// code locked after being playable are not counted against replacements
+// (routines remain bound by MASTER-PROMPT day-wide cap 1).
+function isLockedSlip(s) {
+  if (!s || typeof s !== "object") return false;
+  if (s.locked === true || s.playable === false) return true;
+  const st = String(s.status || s.state || "").toLowerCase();
+  if (st === "locked" || st === "no bet" || st === "no_bet") return true;
+  return /\bLOCKED\b/.test(String(s.note || ""));
+}
+function legKey(l) {
+  if (!l || typeof l !== "object") return null;
+  if (l.eventId && (l.marketId || l.market) && (l.outcomeId || l.sel))
+    return [l.eventId, l.marketId || l.market, l.specifier || "", l.outcomeId || l.sel].join("|");
+  if (l.home && l.away && l.sel)
+    return [l.home, l.away, l.market || l.family || "", l.specifier || "", l.sel].join("|").toLowerCase();
+  return null;
+}
+function slipCombined(s) {
+  const c = Number(s.combined || s.odds);
+  if (Number.isFinite(c) && c > 1) return c;
+  let p = 1, n = 0;
+  for (const l of s.legs || []) { const o = Number(l && l.odds); if (o > 1) { p *= o; n++; } }
+  return n ? p : NaN;
+}
+function slipEst(s) {
+  const e = Number(s.est);
+  if (Number.isFinite(e) && e > 0 && e < 1) return e;
+  let p = 1, n = 0;
+  for (const l of s.legs || []) {
+    const v = Number(l && (l.p_final > 0 && l.p_final < 1 ? l.p_final : l.est));
+    if (v > 0 && v < 1) { p *= v; n++; }
+  }
+  return n ? p : NaN;
+}
+function honestPriceLabel(j, s, l) {
+  const src = String((l && (l.chanceSource || l.chance_source)) ||
+    (s && (s.chanceSource || s.chance_source)) ||
+    (j && (j.chanceSource || j.chance_source)) || "").toLowerCase();
+  if (/price|market|haircut/.test(src)) return true;
+  return /price-based|market haircut|not a model/i.test(String((s && s.note) || ""));
+}
+function isStraightHomeAway(l) {
+  const sel = String(l.sel || "").trim().toLowerCase();
+  const mkt = String(l.market || l.family || "").toLowerCase();
+  if (/double chance|draw no bet|dnb|handicap|over|under|both teams|btts/.test(mkt + " " + sel)) return false;
+  if (["home", "away", "1", "2", "home win", "away win"].includes(sel)) return true;
+  if (/\b(1x2|match result|full time result|moneyline|winner)\b/.test(mkt)
+      && sel !== "draw" && sel !== "x") return true;
+  return false;
+}
+function teamNewsConfirmed(l) {
+  if (l.teamNewsConfirmed === true || l.team_news_confirmed === true) return true;
+  const t = String(l.teamNews || l.team_news || l.context_verdict || "").toLowerCase();
+  return /confirmed (xi|lineup|line-up|team news)|lineups? confirmed|xi confirmed/.test(t);
+}
+function playableGateError(j) {
+  const ladder = j.ladder || [];
+  const playable = ladder.filter((s) => !isLockedSlip(s));
+  const ladderCodes = new Set(ladder.map((s) => s && s.code).filter(Boolean));
+  // Reuse cap 1 across playable ladder + earlier pending non-ladder slips.
+  const seen = new Map();
+  const countLegs = (s, label) => {
+    for (const l of s.legs || []) {
+      const k = legKey(l);
+      if (!k) continue;
+      if (seen.has(k) && seen.get(k) !== (s.code || label))
+        return "reuse cap 1: leg " + k + " already used in playable code " + seen.get(k)
+          + "; one leg may appear in only one public code per day (lock or rebuild disjoint)";
+      if (seen.get(k) === (s.code || label))
+        return "reuse cap 1: leg " + k + " duplicated inside code " + (s.code || label);
+      seen.set(k, s.code || label);
+    }
+    return null;
+  };
+  for (const s of j.slips || []) {
+    if (!s || typeof s !== "object" || !Array.isArray(s.legs)) continue;
+    if (s.code && ladderCodes.has(s.code)) continue; // duplicate of ladder entry
+    if (isLockedSlip(s)) continue; // locked archive exempt
+    if (["won", "lost", "void"].includes(String(s.result || "").toLowerCase())) continue;
+    const e = countLegs(s, "earlier-slip");
+    if (e) return e;
+  }
+  for (const s of playable) {
+    const e = countLegs(s, "ladder");
+    if (e) return e;
+  }
+  // Dual EV floor + leg gates on playable slips only.
+  const flatLegs = [];
+  for (const s of playable) {
+    const combined = slipCombined(s), est = slipEst(s);
+    if (!Number.isFinite(combined) || !Number.isFinite(est))
+      return "validator: playable slip " + (s.code || s.target)
+        + " needs combined odds and estimated chance so the EV floor can be checked";
+    const gapPp = (1 / combined - est) * 100;
+    if (gapPp > 8)
+      return "EV floor: playable slip " + (s.code || s.target) + " estimated chance is "
+        + gapPp.toFixed(2) + " points below break-even (max 8); lock it NO BET instead of publishing playable";
+    if (est * combined < 0.85)
+      return "EV ratio floor: playable slip " + (s.code || s.target) + " p*odds="
+        + (est * combined).toFixed(3) + " is below 0.85; lock it NO BET instead of publishing playable";
+    for (const l of s.legs || []) {
+      if (!l || typeof l !== "object") continue;
+      if (typeof l.quality === "number" && l.quality <= 2)
+        return "quality ban: playable slip " + (s.code || s.target)
+          + " contains a quality-" + l.quality + " leg; quality-2 legs are banned from public slips";
+      if (isStraightHomeAway(l) && !(Number(l.quality) >= 4 && teamNewsConfirmed(l)))
+        return "Home/Away rule: playable slip " + (s.code || s.target)
+          + " has a straight Home/Away leg without quality-4 + confirmed team news";
+      if (Number.isFinite(l.p_fair) && Number.isFinite(l.p_blind) && Number.isFinite(l.p_final))
+        flatLegs.push({ j, s, l });
+    }
+  }
+  // Flat-offset fake model: p_blind=p_fair-0.05 and p_final=p_fair-0.015
+  // across (almost) every playable leg is a market haircut, not a blind
+  // model. Reject unless honestly labelled price-based/market-haircut.
+  if (flatLegs.length >= 3) {
+    const flat = flatLegs.filter(({ l }) =>
+      Math.abs((l.p_fair - l.p_blind) - 0.05) <= 0.0015
+      && Math.abs((l.p_fair - l.p_final) - 0.015) <= 0.0015);
+    if (flat.length / flatLegs.length >= 0.9
+        && !flat.every(({ j: jj, s, l }) => honestPriceLabel(jj, s, l)))
+      return "flat-offset chance: p_blind=p_fair-0.05 / p_final=p_fair-0.015 on "
+        + flat.length + "/" + flatLegs.length + " playable legs is a market haircut, not a model; "
+        + "publish a real blind chance or label chanceSource \"price-based\"";
+  }
+  return null;
+}
 function validate(j) {
   if (!j || typeof j !== "object" || Array.isArray(j)) return "object required";
   if (!Number.isInteger(j.version) || j.version <= 0) return "integer version required";
@@ -92,6 +228,8 @@ function validate(j) {
   }
   const raw = JSON.stringify(j);
   if (BANNED.test(raw)) return "privacy scan failed";
+  const gateErr = playableGateError(j);
+  if (gateErr) return gateErr;
   return null;
 }
 // Record cap 1000 slips/day stays (validate() caps slips[] and
@@ -895,6 +1033,7 @@ module.exports = async (req, res) => {
         error: blobDown() ? "Storage temporarily unavailable" : "Server error" }); }
 };
 module.exports.validate = validate;
+module.exports.playableGateError = playableGateError;
 module.exports.appendOnlyError = appendOnlyError;
 module.exports.clean = clean;
 module.exports.publicDaily = publicDaily;

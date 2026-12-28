@@ -1399,8 +1399,8 @@ function chanceStamp(){return "Chance checked "+LADDER_DATE+" WAT · same estima
 function legWord(n){n=Array.isArray(n)?n.length:(+n||0);return n+" leg"+(n===1?"":"s")}function gameWord(n){n=Array.isArray(n)?n.length:(+n||0);return n+" game"+(n===1?"":"s")}function expiryTxt(legs){var ks=(legs||[]).map(function(l){return l.kickoff}).filter(Boolean);if(!ks.length)return "";var first=Math.min.apply(null,ks);var mins=Math.round((first-Date.now())/60000);if(mins<=0)return "First game has started — this code may no longer load.";var when=mins<60?mins+" min":mins<1440?Math.floor(mins/60)+"h "+(mins%60)+"m":Math.floor(mins/1440)+"d "+Math.floor((mins%1440)/60)+"h";return "Code expires at first kickoff: "+kick(first)+" (in about "+when+")."}function editDist(a,b){a=String(a);b=String(b);var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;var d=[];for(var i=0;i<=m;i++){d[i]=[i]}for(var j=0;j<=n;j++)d[0][j]=j;for(var i2=1;i2<=m;i2++)for(var j2=1;j2<=n;j2++)d[i2][j2]=Math.min(d[i2-1][j2]+1,d[i2][j2-1]+1,d[i2-1][j2-1]+(a[i2-1]===b[j2-1]?0:1));return d[m][n]}function pct(p){if(!isFinite(p)||p<=0)return "0%";function trim(v,d){return v.toFixed(d).replace(/0+$/,"").replace(/\.$/,"")}var v=p*100;if(p>=.01)return trim(v,1)+"%";if(p>=.001)return trim(v,2)+"%";if(p>=.0001)return trim(v,3)+"%";if(p>=.00001)return trim(v,4)+"%";return "under 0.001%"}
 /* Transparency: break-even = 1/combined odds. "Value" is only claimed if our
    estimated chance beats break-even by a 10% safety margin (est >= 1.10 x break-even).
-   Estimated chance here is the final model chance per game (p_final, the lower
-   figure we hold), so it normally sits BELOW break-even: no proven edge is the honest label.
+   Estimated chance here is price-based: the market chance per game with a
+   safety haircut (p_final), not a proven model. It normally sits BELOW break-even.
    We do not invent a consensus/reference price we have not checked. */
 function pts(x){if(!isFinite(x))return "— pts";var v=x*100;return (v>0?"+":"")+(Math.abs(v)>=1?v.toFixed(1):v.toFixed(3).replace(/0+$/,"").replace(/\.$/,""))+" pts"}
 function beInfo(odds,est){var be=odds>1?1/odds:0;return{be:be,edge:est-be,value:be>0&&est>=be*1.10}}
@@ -2564,7 +2564,7 @@ function ladderCard(p,targets){
  if(p.note)h+='<p class="dim" style="margin:6px 0">'+esc(plainNote(p.note))+'</p>';
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · '+esc(expiryTxt(legs)):'')+'</p>';
  if(weak)h+='<p class="dim small" style="margin:4px 0">Weakest game: '+esc(weak.home)+' vs '+esc(weak.away)+' — backing '+esc(backingText(weak))+' @ '+weak.odds.toFixed(2)+'. If this slip cuts, it will most likely cut here.</p>';
- h+='<p class="dim small" style="margin:4px 0">How we estimate chance: we use our final model chance for each game — the lower of the figures we hold, never the higher price-only estimate — then multiply the games together. It is an estimate, not a promise, and no outside reference price was checked for this slip.</p>';
+ h+='<p class="dim small" style="margin:4px 0">How we estimate chance: price-based — the market chance for each game with a safety haircut, not a proven model — then multiply the games together. It is an estimate, not a promise, and no outside reference price was checked for this slip.</p>';
  if(legs.length)h+='<h4>Game by game</h4>'+legs.map(function(l){return '<div class="dim small" style="margin:6px 0">'+matchLine(l,22)+'<div>'+esc(whyText(l))+'</div></div>'}).join("");
  h+='</div></details>';
  h+='</section>';
@@ -3313,7 +3313,7 @@ function guide(){
   ["price","12. How we check a price","Plain maths before any pick is called value. Most picks will not pass - and we say so on the card.","See today\'s picks","picks",
   ["<strong>Break-even:</strong> odds of 5.00 need a 20% chance to break even. Every card shows needs-X% beside our estimate and the difference in points.",
    "<strong>Possible value</strong> only if our estimate beats break-even by a <strong>10% safety margin</strong>. Otherwise the card says <strong>no proven edge</strong> - research/entertainment, not a value claim.",
-   "<strong>Where our estimate comes from:</strong> our final model chance for each game — the lower of the figures we hold, never the higher price-only estimate. It usually sits below break-even.",
+   "<strong>Where our estimate comes from:</strong> price-based — the market chance for each game with a safety haircut, not a proven model. It usually sits below break-even.",
    "<strong>Consensus price</strong> means what many bookmakers agree the price is. If we have not checked one, we say so - we never invent a reference price.",
    "<strong>Line shopping:</strong> the same game can pay more at another bookie. Compare odds before staking; a better price can turn a skip into value, a worse price can kill it.",
    "<strong>Honest chances:</strong> picks are posted before kickoff with estimated chance and break-even. No proven edge, nothing sure.",

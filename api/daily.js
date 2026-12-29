@@ -962,7 +962,7 @@ async function adminRecordHandler(req, res) {
 }
 let dailyMem = { at: 0, body: null };
 async function handler(req, res) {
-  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "cloudflare-snapshot") return cloudflareSnapshotHandler(req, res); if (adm === "manager" || adm === "manager-snapshot") return managerHandler(req, res, adm); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); } catch (_) {}
+  try { const u = new URL(req.url, "https://x"); const adm = u.searchParams.get("admin"); if (adm === "record") return adminRecordHandler(req, res); if (adm === "cloudflare-snapshot") return cloudflareSnapshotHandler(req, res); if (adm === "manager" || adm === "manager-snapshot") return managerHandler(req, res, adm); if (adm === "auth-status" || adm === "setup" || adm === "login" || adm === "logout") return adminAuthHandler(req, res, adm); if (u.searchParams.get("usage")) return usageHandler(req, res); const am = u.searchParams.get("assistant"); if (am) return assistantHandler(req, res, am); if (u.searchParams.get("seo")) return require("./_lib/seo")(req, res); } catch (_) {}
   if (rateLimited("daily:" + clientKey(req), req.method === "GET" ? 120 : 20))
     return send(res, 429, { ok: false, error: "Too many requests" });
   if (req.method === "GET") {

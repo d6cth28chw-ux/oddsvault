@@ -252,15 +252,15 @@
     },
     {
       "source": "/picks",
-      "destination": "/api/seo?page=picks"
+      "destination": "/api/daily?seo=picks"
     },
     {
       "source": "/record",
-      "destination": "/api/seo?page=record"
+      "destination": "/api/daily?seo=record"
     },
     {
       "source": "/tools",
-      "destination": "/api/seo?page=tools"
+      "destination": "/api/daily?seo=tools"
     }
   ],
   "buildCommand": "node scripts/sync-assistant-knowledge.js",

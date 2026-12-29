@@ -11,3 +11,4 @@ README.md
 node_modules
 *.log
 .DS_Store
+api/seo.js

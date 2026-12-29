@@ -149,11 +149,33 @@ function renderPicks(d, now) {
     "Today's safest-first OddsVault picks with real codes, price-based estimated chance, break-even and locked NO BET sizes. Nothing is sure. 18+.",
     body, items);
 }
+
+function lagosDateKey(ms) {
+  if (!Number.isFinite(Number(ms))) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Number(ms)));
+}
+function parseDateLabel(label) {
+  const m = String(label || "").match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})/);
+  if (!m) return "";
+  const months = {Jan:"01",Feb:"02",Mar:"03",Apr:"04",May:"05",Jun:"06",Jul:"07",Aug:"08",Sep:"09",Oct:"10",Nov:"11",Dec:"12"};
+  return m[3] + "-" + months[m[2]] + "-" + m[1].padStart(2, "0");
+}
+function rowDateKey(s) {
+  const kicks = (s.legs || []).map((l) => lagosDateKey(l && l.kickoff)).filter(Boolean).sort();
+  if (kicks.length) return kicks[0];
+  const raw = s.date || s.ladderDate || s.publishedAt || s.settledAt || "";
+  return parseDateLabel(raw) || String(raw).slice(0, 10);
+}
 function renderRecord(d) {
   const rowsAll = Array.isArray(d && d.yesterday) ? d.yesterday : [];
   const seen = new Set(), rows = [];
+  const dayKey = parseDateLabel(d && d.yesterdayDate);
   for (const s of rowsAll) {
     if (!s || !s.code || seen.has(s.code)) continue;
+    // yesterday[] is cumulative append-only history; the public page is
+    // one settlement day only, so filter by leg kickoff day (Lagos).
+    if (dayKey && rowDateKey(s) && rowDateKey(s) !== dayKey) continue;
     seen.add(s.code); rows.push(s);
   }
   const won = rows.filter((s) => String(s.result || "").toLowerCase() === "won");

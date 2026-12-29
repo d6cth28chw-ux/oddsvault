@@ -1,4 +1,5 @@
-// Self-publishing daily DATA layer (picks/record/expiry replacements).
+// Self-publishing daily DATA layer (picks/record; ten slips once daily,
+// owner 2026-12-29: no expiry replacements or intraday refresh).
 // GET  /api/daily            -> current published daily payload (public, cache 60s)
 // POST /api/daily            -> header x-ov-admin: $DATA_ADMIN_SECRET (or PUSH_ADMIN_SECRET)
 //   body {version,pool,ladder,ladderDate,yesterday,yesterdayDate,slips?}
@@ -197,11 +198,20 @@ function playableGateError(j) {
   }
   return null;
 }
+
+const TEN_SLIP_TARGETS = [1.5, 2, 3, 5, 10, 20, 30, 50, 75, 100];
+const TEN_SLIP_START_DAY = Date.UTC(2026, 11, 30) / 86400000;
+function ladderDayNumber(s) {
+  const m = String(s || "").match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})/);
+  if (!m) return -Infinity;
+  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2]);
+  return Date.UTC(Number(m[3]), mon, Number(m[1])) / 86400000;
+}
 function validate(j) {
   if (!j || typeof j !== "object" || Array.isArray(j)) return "object required";
   if (!Number.isInteger(j.version) || j.version <= 0) return "integer version required";
   if (!Array.isArray(j.pool) || !j.pool.length || j.pool.length > 400) return "pool[] 1-400 required";
-  if (!Array.isArray(j.ladder) || !j.ladder.length || j.ladder.length > 20) return "ladder[] 1-20 required";
+  if (!Array.isArray(j.ladder) || !j.ladder.length || j.ladder.length > 10) return "ladder[] 1-10 required: ten slips once daily (owner 2026-12-29)";
   if (!Array.isArray(j.yesterday) || j.yesterday.length > 1000) return "yesterday[] max 1000 required";
   if (typeof j.ladderDate !== "string" || j.ladderDate.length > 40) return "ladderDate required";
   if (typeof j.yesterdayDate !== "string" || j.yesterdayDate.length > 40) return "yesterdayDate required";
@@ -225,6 +235,25 @@ function validate(j) {
     if (!s || typeof s !== "object") continue;
     if (s.kind === "longodds") return "public cap 100 odds: longodds slips scrapped";
     if (s.odds > 1000 || s.combined > 1000) return "public cap 100 odds: thousand-odds slip rejected";
+  }
+
+  // Ten slips once daily (owner 2026-12-29 08:37 WAT): from the Wed
+  // 30 Dec 2026 ladder, daily entries (unique codes across ladder+slips)
+  // must be exactly the 10 target sizes. Earlier archive (Tue 29 Dec
+  // 8-size set, locked/settled/yesterday) is exempt.
+  if (ladderDayNumber(j.ladderDate) >= TEN_SLIP_START_DAY) {
+    const byTarget = new Map();
+    for (const s of [...j.ladder, ...(j.slips || [])]) {
+      if (!s || !s.code) continue;
+      if (byTarget.has(s.target) && byTarget.get(s.target) !== s.code)
+        return "ten slips once daily: duplicate target " + s.target + " with two codes";
+      byTarget.set(s.target, s.code);
+    }
+    const targets = [...byTarget.keys()].sort((a, b) => a - b);
+    if (targets.length !== TEN_SLIP_TARGETS.length
+        || targets.some((v, i) => v !== TEN_SLIP_TARGETS[i]))
+      return "ten slips once daily: daily entries must be exactly targets "
+        + TEN_SLIP_TARGETS.join(",") + " (got " + (targets.join(",") || "none") + ")";
   }
   const raw = JSON.stringify(j);
   if (BANNED.test(raw)) return "privacy scan failed";
@@ -252,6 +281,17 @@ function appendOnlyError(cur,j){
   if(!cur) return null;
   const prevCodes=new Set([...codesOf(cur.ladder),...codesOf(cur.slips)]);
   if(j.ladderDate===cur.ladderDate){
+    // Ten slips once daily: same-day publishes may only mark
+    // started/expired/settled/locked with the SAME codes; adding any
+    // new code is a forbidden replacement/refresh.
+    if(ladderDayNumber(j.ladderDate)>=TEN_SLIP_START_DAY){
+      for(const c of [...codesOf(j.ladder),...codesOf(j.slips)])
+        if(!prevCodes.has(c)) return "ten slips once daily: no replacement/refresh codes same day (new code "+c+")";
+      for(const c of prevCodes)
+        if(!codesOf(j.ladder).has(c)&&!codesOf(j.slips).has(c)&&!codesOf(j.yesterday).has(c))
+          return "append-only record: code "+c+" would disappear";
+      return null;
+    }
     const prevLadder=codesOf(cur.ladder),nextLadder=codesOf(j.ladder);
     const replaced=prevLadder.size!==nextLadder.size||[...prevLadder].some(c=>!nextLadder.has(c));
     if(replaced){
@@ -1034,6 +1074,9 @@ module.exports = async (req, res) => {
 };
 module.exports.validate = validate;
 module.exports.playableGateError = playableGateError;
+module.exports.validate = validate;
+module.exports.appendOnlyError = appendOnlyError;
+module.exports.TEN_SLIP_TARGETS = TEN_SLIP_TARGETS;
 module.exports.appendOnlyError = appendOnlyError;
 module.exports.clean = clean;
 module.exports.publicDaily = publicDaily;

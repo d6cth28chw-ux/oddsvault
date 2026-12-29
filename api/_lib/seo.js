@@ -129,7 +129,9 @@ function renderPicks(d, now) {
   const date = (d && d.ladderDate) || "today";
   let body = "<h1>Today's least-risk picks</h1>"
     + "<p>Slip date: <strong>" + esc(date) + "</strong>. Safest first. Every size shows price-based estimated "
-    + "chance and break-even. Locked sizes are NO BET and must not be staked.</p>";
+    + "chance and break-even. Locked sizes are NO BET and must not be staked.</p>"
+    + "<p>Ten slips are published once a day (1.5, 2, 3, 5, 10, 20, 30, 50, 75 and 100 odds) "
+    + "and are not refreshed or replaced during the day.</p>";
   if (!ladder.length && !locked.length) {
     body += "<section class=\"card\"><h2>No current picks published</h2><p>Check back later. "
       + "We would rather show nothing than pad a slip with weak legs.</p></section>";

@@ -1682,7 +1682,7 @@ var navParent=MORE_TABS.indexOf(S.tab)>=0?"more":S.tab;
   return '<button class="'+(navParent===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')" aria-current="'+(S.tab===x[0]?"page":"false")+'"><svg viewBox="0 0 24 24">'+icons[x[0]]+"</svg>"+x[1]+"</button>"}).join("");}
  if(shellKeys.footer!==LADDER_DATE){shellKeys.footer=LADDER_DATE;$("footer").innerHTML='<footer>'+
  '<div class="row"><div class="logo"><img src="/logo.webp?v=1" alt="OddsVault logo" width="66" height="44"></div><div class="brand">Odds<span>Vault</span></div></div>'+
- '<div class="footnav"><button class="chip" onclick="go(\'picks\')">Picks</button><button class="chip" onclick="go(\'convert\')">I have a code</button><button class="chip" onclick="go(\'search\')">Search</button><button class="chip" onclick="go(\'guide\')">Help &amp; guide</button>'+xFollowHtml()+'</div>'+
+ '<div class="footnav"><button class="chip" onclick="go(\'picks\')">Picks</button><button class="chip" onclick="go(\'convert\')">I have a code</button><button class="chip" onclick="go(\'search\')">Search</button><button class="chip" onclick="go(\'guide\')">Help &amp; guide</button><a class="chip" href="/picks">Today picks page</a><a class="chip" href="/record">Yesterday results</a><a class="chip" href="/tools">Free tools page</a>'+xFollowHtml()+'</div>'+
  '<p class="buildstamp">Picks dated '+esc(LADDER_DATE)+' WAT · Free, no sign-up</p><p><strong>18+. Bet responsibly.</strong> Nothing here is sure; no proven edge. Bet only what you can afford to lose, never chase losses. Odds may have moved — check the loaded slip. Not affiliated with any bookmaker; never a fake code.</p><p class="tiny dim">Club crests and player photos: TheSportsDB / ESPN. Flags: Flagpedia (public domain). Competition marks are OddsVault typographic labels, not official logos. Team names and crests belong to their owners; shown only to identify the game. No verified image, no fake one — initials show instead.</p></footer>';}
 }
 function setBookie(v){ovUse("bookie_switch");S.bookie=v;lsSet("ov-bookie",v);delete S.livePanels.livecode;delete S.livePanels.doclive;render(false);toast("Bookie set to "+v)}
@@ -2003,9 +2003,11 @@ function predRow(f,fi,c,isMain){
   '<details class="whytap"><summary>Why?</summary><div class="predwhy">'+esc(c.why)+'<br>Break-even '+be.toFixed(0)+'% · our estimate '+est.toFixed(0)+'%'+(diff<0?' · below break-even — no proven edge.':'')+(added?" · Added ✓":"")+"</div></details></div>"+btn+"</div>"}
 
 // ---- Statistical engine v1 (Elo + Dixon-Coles, model.json) + sharp reference ----
-// Model chance is independent of today's price. Published blend = 30% model
-// + 70% devigged market. Backtest: closing market beat the model on log-loss
-// in all 12 leagues, so no edge is claimed; overlap model+sharp = conviction.
+// SHADOW TEST ONLY (owner 2026-12-29, Gemini position): Dixon-Coles/Elo
+// model weight = 0% in published picks; published chance is 100% market
+// (price-based) until walk-forward + clean ledger prove a gain. Matches
+// display below is labelled shadow and must not influence selection.
+var MODEL_WEIGHT=0; // 0% published; shadow display only
 var ovModel=null,ovSharp={};
 function loadModel(){if(ovModel||loadModel._p)return;loadModel._p=1;fetch("/model.json").then(function(r){return r.json()}).then(function(d){ovModel=d;if(S.tab==="matches")renderMatchList()}).catch(function(){loadModel._p=0})}
 
@@ -2038,10 +2040,9 @@ function modelLine(f){
  var m1=f.markets.filter(function(mk){return String(mk.id)==="1"})[0];
  var mk=m1?devigProbs(m1):null;
  var pc=function(x){return Math.round(x*100)+"%"};
- var h='<div class="predwhy"><strong>Our numbers, plain:</strong><br>Model: '+esc(f.home)+' '+pc(mp.p[0])+' · Draw '+pc(mp.p[1])+' · '+esc(f.away)+' '+pc(mp.p[2])+'<br>Expected goals: '+mp.xg[0].toFixed(1)+'–'+mp.xg[1].toFixed(1)+' · Over 2.5 goals '+pc(mp.over25)+' · Both score '+pc(mp.btts);
- if(mk){var bl=mp.p.map(function(x,i){return 0.3*x+0.7*mk[i]});
-  h+='<br>Bookie price chance: '+pc(mk[0])+' / '+pc(mk[1])+' / '+pc(mk[2])+'<br><strong>Final blend we trust:</strong> '+pc(bl[0])+' / '+pc(bl[1])+' / '+pc(bl[2])}
- h+='<br><span class="dim">Blend = mostly bookie price, some model. No proven edge claimed.</span></div>';
+ var h='<div class="predwhy"><strong>Shadow model (0% weight, not used in picks):</strong><br>Model: '+esc(f.home)+' '+pc(mp.p[0])+' · Draw '+pc(mp.p[1])+' · '+esc(f.away)+' '+pc(mp.p[2])+'<br>Expected goals: '+mp.xg[0].toFixed(1)+'–'+mp.xg[1].toFixed(1)+' · Over 2.5 goals '+pc(mp.over25)+' · Both score '+pc(mp.btts);
+ if(mk){h+='<br>Bookie price chance (100% of published chance): '+pc(mk[0])+' / '+pc(mk[1])+' / '+pc(mk[2])}
+ h+='<br><span class="dim">Model weight 0%: shadow test only until it proves a gain. No proven edge claimed.</span></div>';
  return h}
 function sharpLine(f,fi){
  if(f.sport&&f.sport!=="football")return "";
@@ -3713,7 +3714,7 @@ function intelligence(){loadIntel();
  h+='<section class="card">'+cardHead("compare","violet","Head-to-head (H2H) — how we use it","H2H is one small part of the research")+
   '<p class="dim">Two teams may have met only a handful of times in our data, often with different squads and coaches. We use H2H as a tie-breaker behind league scoring rates, current form, home/away split and the price — never as the reason for a pick on its own.</p></section>';
  h+='<section class="card">'+cardHead("shield","orange","How our research works","Safest-first selection, clear chances")+
-  '<p class="dim">Every pick is researched against league scoring history, team form, home/away split and the current price. We blend our model with the market price, show the estimated chance next to break-even on every slip, and skip games that do not clear our safest bar.</p>'+
+  '<p class="dim">Every pick is researched against league scoring history, team form, home/away split and the current price. Published chance is price-based (100% market). Our Dixon-Coles/Elo model has 0% weight in picks and runs as a shadow test only until it proves a gain. We show estimated chance next to break-even on every slip and skip games that do not clear our safest bar.</p>'+
   '<p class="dim">Nothing is sure and no proven edge is claimed — the value here is <strong>safest-first selection, clear chances and real codes</strong>. Higher odds always mean lower chance, and 30/50/100 odds slips are lottery-size.</p></section>';
  h+='<section class="card">'+cardHead("target","red","When we skip","Skip is a successful outcome")+
   '<ul><li>Estimated chance below the safest bar: straight win under 75%, double chance under 85%, other markets under 82%.</li>'+

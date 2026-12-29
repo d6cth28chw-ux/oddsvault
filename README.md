@@ -227,7 +227,7 @@ entered/daily-ready with x-push-secret.
   Calibration/ledger/ROI are OWNER-ONLY internal (removed from public site
   2026-12-23): never publish calibration.json, performance ledger, CSV or
   segment analytics publicly. Matches prediction panel: Model chance vs Market chance +
-  30/70 blend where mapping confident, honest no-model otherwise.
+  shadow model display only; model weight 0% in published picks (owner 2026-12-29), published chance 100% market/price-based.
   Record: simple same-day slips, won/lost, killing leg only.
 - /api/consensus: Pinnacle sharp reference (public guest API, devigged,
   timestamped, exact match only). /api/snapshots: Blob odds snapshot store,

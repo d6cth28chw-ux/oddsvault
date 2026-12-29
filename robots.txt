@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Sitemap: https://oddsvaultng.vercel.app/sitemap.xml
-Disallow: /admin-assistant.html
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /admin-assistant.html
+
+Sitemap: https://oddsvaultng.vercel.app/sitemap.xml

@@ -218,6 +218,15 @@
           "value": "noindex, nofollow, noarchive"
         }
       ]
+    },
+    {
+      "source": "/(picks|record|tools)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=900"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -240,6 +249,18 @@
     {
       "source": "/logo-full.webp",
       "destination": "/api/asset?name=logo-full.webp"
+    },
+    {
+      "source": "/picks",
+      "destination": "/api/seo?page=picks"
+    },
+    {
+      "source": "/record",
+      "destination": "/api/seo?page=record"
+    },
+    {
+      "source": "/tools",
+      "destination": "/api/seo?page=tools"
     }
   ],
   "buildCommand": "node scripts/sync-assistant-knowledge.js",

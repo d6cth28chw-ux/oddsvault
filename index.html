@@ -1281,7 +1281,7 @@ header .circle{width:44px;height:44px;min-width:44px;min-height:44px}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261227ac";var OV_DATA_VERSION=0;
+var OV_BUILD="20261231a";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -1739,6 +1739,7 @@ function ladderSlipsWord(){if(ladderDayDiff()===0)return "Today's slips";var w=l
 /* Immediate replacement (owner 2026-12-23 20:58 WAT): Home/Picks never show
    a wall of EXPIRED tiles. Kicked-off ladder slips are hidden here (they stay
    archived); fresh/next-day-dated sizes show, else Builder. */
+function isLockedPick(p){return !!(p&&(p.locked===true||p.playable===false))}
 function freshLadder(){return LADDER.filter(function(p){return !slipExpiry(ladderLegs(p),p.legs.length).blocked})}
 function kickedOffNote(){var n=collapseByCode(LADDER).length-collapseByCode(freshLadder()).length;return n?'<p class="dim small">'+n+' earlier slip'+(n===1?"":"s")+' already kicked off and archived \u2014 fresh slips only here.</p>':""}
 function builderCtaCard(title,msg){return '<section class="card"><h3>'+title+'</h3><p class="dim">'+msg+'</p><div class="row"><button class="btn blue" onclick="goTop(\'builder\')">Build my own fresh slip</button></div></section>'}
@@ -1795,10 +1796,10 @@ function home(){
  '<p class="ovtrust">Free, 18+ only. Nothing is sure. Every slip shows its estimated chance.</p></section>';
  h+=staleBanner();
  h+='<nav class="startchoices" aria-label="Start here"><button onclick="goTop(\'picks\')"><span><b>Today\'s picks</b><span>Ready-made codes, safest first</span></span><span class="go">Open</span></button><button onclick="goTop(\'convert\')"><span><b>I have a code</b><span>Convert it, check it, make it safer</span></span><span class="go">Open</span></button><button onclick="goTop(\'builder\')"><span><b>Build my own slip</b><span>Choose your odds, get a code</span></span><span class="go">Open</span></button></nav>';
-  var leastPick=freshLadder().filter(function(p){return p.target===1.5})[0]||freshLadder()[0];
+  var playableLadder=freshLadder().filter(function(p){return !isLockedPick(p)});var leastPick=playableLadder.filter(function(p){return p.target===1.5})[0]||playableLadder[0];
   if(leastPick){var lpLegs=ladderLegs(leastPick),lpEst=slipChance(lpLegs,leastPick.combined,leastPick.legs.length);
    h+='<section class="leastcode" aria-label="Least-risk code"><div class="row"><strong class="grow">Least-risk code — '+esc(ladderDayWord())+' ('+esc(LADDER_DATE)+') · target '+leastPick.target+' · actual '+fmtO(leastPick.combined)+' odds</strong><span class="tag solid">Real code</span></div><p class="dim small" style="margin:6px 0">Est. '+pct(lpEst)+' chance · break-even '+pct(1/leastPick.combined)+' · still no proven edge. '+chanceStamp()+'.</p><div class="code">'+esc(leastPick.code)+'</div><div class="row"><button class="btn blue" onclick="copyText(\''+leastPick.code+'\',\'Code copied\',this)">Copy code</button><button class="btn" onclick="goTop(\'picks\')">All '+esc(ladderDayWord().toLowerCase())+'</button></div></section>'}
-  else h+=builderCtaCard("Fresh codes are being prepared","Every published size has kicked off, so there is no dead code to copy here.  Build your own fresh slip from unstarted games, or check back for the next dated picks.");
+  else h+=builderCtaCard(freshLadder().length?"Today's sizes are LOCKED NO BET":"Fresh codes are being prepared",freshLadder().length?"Every published size today failed our quality bar, so each one stays LOCKED NO BET for the whole day \u2014 the codes on Picks are shown for honest scoring only, not to stake. Build your own fresh slip from unstarted games, or skip today.":"Every published size has kicked off, so there is no dead code to copy here. Build your own fresh slip from unstarted games, or check back for the next dated picks.");
   h+=installCard();h+=notifyCard(true);
   h+=mySlipBar();
  return h}
@@ -2547,7 +2548,8 @@ function ladderCard(p,targets){
  var weak=legs.slice().sort(function(a,b){return b.odds-a.odds})[0];
  var first=legs.slice().sort(function(a,b){return a.kickoff-b.kickoff})[0];
  var copyStr=slipText(ladderDayWord().replace(/ picks$/,"")+" "+targets.join("/")+" odds pick ("+LADDER_DATE+")",legs,p.code);
- var h='<section class="card ovp-card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">'+(targets.length>1?"Targets "+targets.join("/")+" odds":"Target "+p.target+" odds")+' \u00b7 actual '+fmtO(comb)+' odds</h3>'+tierTag(maxT)+'</div>';
+ var h='<section class="card ovp-card" id="pick-'+p.target+'"><div class="row"><h3 class="grow" style="margin:0">'+(targets.length>1?"Targets "+targets.join("/")+" odds":"Target "+p.target+" odds")+' \u00b7 actual '+fmtO(comb)+' odds</h3>'+(isLockedPick(p)?'<span class="tag">LOCKED NO BET</span>':tierTag(maxT))+'</div>';
+ if(isLockedPick(p))h+='<div class="codestatus expired" role="alert"><strong>LOCKED NO BET \u2014 do not stake this size.</strong> It failed our quality bar (estimated chance too far below break-even) and stays locked for the whole day. The code below is shown for honest scoring only; copy is disabled.</div>';
  if(legs.length<p.legs.length)h+='<p class="amber">Some games are missing or already started — check the code in your bookie before staking.</p>';
  h+=(slipExpiry(legs,p.legs.length).missing&&!slipExpiry(legs,p.legs.length).expired?'<div class="codestatus expired" role="alert">This code cannot be checked — some games are missing or already started. Do not stake it.</div>':codeStatus(legs));
  var summary=legs.length+" game"+(legs.length===1?"":"s")+". Nothing is sure.";
@@ -2559,8 +2561,8 @@ function ladderCard(p,targets){
  h+='<div class="row" style="align-items:flex-end;margin:8px 0"><div><div class="dim small">Combined odds</div><div class="bigodds">'+fmtO(comb)+'</div></div><div class="right"><div class="dim small">Estimated chance</div><div class="amber" style="font-size:24px">'+pct(est)+'</div></div></div>';
  h+=beLine(comb,est);
  h+=legs.map(function(l){return pickRow(l,{noWhy:true})}).join("");
- var exP=slipExpiry(legs,p.legs.length);h+=codePanel(p.code,null,copyStr,true,p.mscode,legs,p.legs.length);
- h+='<div class="btnrow"><button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button><button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compare4Go(\'ladder\','+p.target+')">Compare 4 bookies</button><button class="btn blue" onclick="saveLadderSlip('+p.target+')">Save slip</button></div>';
+ var exP=slipExpiry(legs,p.legs.length);h+=isLockedPick(p)?'<div class="panel"><div class="row"><span class="dim small grow">Scoring code only \u2014 LOCKED NO BET</span><span class="tag">Locked</span></div><div class="code">'+esc(p.code)+'</div><div class="row"><button class="btn" disabled aria-disabled="true">Copy code (locked)</button><button class="btn blue" onclick="goTop(\'builder\')">Build my own slip</button></div></div>':codePanel(p.code,null,copyStr,true,p.mscode,legs,p.legs.length);
+ h+='<div class="btnrow">'+(isLockedPick(p)?'<button class="btn" disabled aria-disabled="true">Copy slip text (locked)</button>':'<button class="btn" data-copy="'+esc(copyStr)+'">Copy slip text</button>')+'<button class="btn" onclick="doctorCode(\''+p.code+'\')">Check this slip</button><button class="btn" onclick="compare4Go(\'ladder\','+p.target+')">Compare 4 bookies</button><button class="btn blue" onclick="saveLadderSlip('+p.target+')">Save slip</button></div>';
  h+='<details class="pickdetail"><summary>Why this pick? Tap for full details</summary><div class="pickfull">';
  if(p.note)h+='<p class="dim" style="margin:6px 0">'+esc(plainNote(p.note))+'</p>';
  h+='<p class="dim small" style="margin:4px 0">'+legs.length+' games · average risk '+avgRisk+'/100 · result: <span class="resulttag '+(p.result||"pending")+'">'+esc(p.result||"pending")+'</span>'+(first?' · '+esc(expiryTxt(legs)):'')+'</p>';
@@ -2575,16 +2577,16 @@ function picks(){
  var fresh=freshLadder();var h=staleBanner()+secHead("target","blue",ladderDayWord()+" · "+LADDER_DATE+" · codes 1.5–100 odds","Pick your size. <span class=\"limeink\">Know the chance.</span>","<strong>1.5–2 odds</strong> least risk · 30/50/100 lottery · nothing is sure.","");
  if(fresh.length){
   var freshC=collapseByCode(fresh);
-  h+='<div class="laddergrid">'+freshC.map(function(e){var p=e.p,legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance'+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+'</div>';
+  h+='<div class="laddergrid">'+freshC.map(function(e){var p=e.p,legs=ladderLegs(p);return '<button class="ladderchip" onclick="document.getElementById(\'pick-'+p.target+'\').scrollIntoView({behavior:\'auto\'})"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>'+(isLockedPick(p)?'LOCKED NO BET \u00b7 ':'')+'actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(slipChance(legs,p.combined||1,p.legs.length))+' chance'+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+'</div>';
   h+=kickedOffNote();
   h+=concentrationNote(freshC);
   h+='<div class="chips ovp-actions" style="margin:8px 0"><button class="chip" onclick="go(\'bankers\')">Least-risk games only</button><button class="chip" onclick="go(\'builder\')">Build my own</button></div>';
   h+=freshC.map(function(e){return ladderCard(e.p,e.targets)}).join("");
  }else{
-  h+=builderCtaCard("No fresh "+ladderDayWord().toLowerCase()+" to copy right now","Every published size has kicked off. Those slips are not deleted — they are archived. Fresh sizes replace them as soon as quality unstarted games allow; until then, build your own slip from unstarted games in Builder.");
+  h+=builderCtaCard("No fresh "+ladderDayWord().toLowerCase()+" to copy right now","Every published size has kicked off. Those slips are not deleted — they stay on the record. The next sizes publish once for the next day; until then, build your own slip from unstarted games in Builder.");
  }
  /* Rollover slips are never rendered publicly (owner routine is private; Tools keeps only the generic calculator). */
- h+='<section class="card"><h3>Want more codes?</h3><p class="dim">When a size kicks off we replace it with fresh games where the slate allows;  Want another size now? Build your own odds and code in Builder.</p><button class="btn blue full" onclick="goTop(\'builder\')">Build my own odds + code</button></section>';
+ h+='<section class="card"><h3>Want more codes?</h3><p class="dim">Sizes are published once a day and never replaced during the day; a LOCKED NO BET size stays locked. Want another size now? Build your own odds and code in Builder.</p><button class="btn blue full" onclick="goTop(\'builder\')">Build my own odds + code</button></section>';
  h+='<p class="dim small">'+chanceStamp()+'.  Correlation warning: same matches/legs are reused across sizes, so copying several codes does not spread risk — one bad game can cut several slips at once.</p>';
  h+=chanceExplainer();
   h+=mySlipBar();
@@ -2594,7 +2596,7 @@ function ladderSummary(){
  if(!fresh.length)return builderCtaCard("Fresh picks are being prepared","Every published size has kicked off, so Home shows no dead codes.  Build your own fresh slip from unstarted games, or check back for the next dated picks.");
  return '<section class="card"><div class="row"><h3 class="grow" style="margin:0">'+esc(ladderDayWord())+' — 1.5 to 100 odds</h3><span class="dim small">'+LADDER_DATE+'</span></div>'+
  '<p class="dim small" style="margin:4px 0 0"><strong>1.5–2</strong> least risk · 30/50/100 lottery · actual odds shown.</p>'+
- "<div class=\"laddergrid\">"+collapseByCode(fresh).map(function(e){var p=e.p,legs=ladderLegs(p);var est=slipChance(legs,p.combined||1,p.legs.length);return '<button class="ladderchip" onclick="go(\'picks\')"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(est)+' chance \u00b7 SportyBet '+esc(p.code)+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+"</div>"+
+ "<div class=\"laddergrid\">"+collapseByCode(fresh).map(function(e){var p=e.p,legs=ladderLegs(p);var est=slipChance(legs,p.combined||1,p.legs.length);return '<button class="ladderchip" onclick="go(\'picks\')"><b>'+(e.targets.length>1?"Targets "+e.targets.join("/")+" odds":"Target "+p.target+" odds")+'</b><span>'+(isLockedPick(p)?'LOCKED NO BET \u00b7 ':'')+'actual '+fmtO(p.combined||(legs.length?combined(legs):1))+' \u00b7 '+pct(est)+' chance'+(isLockedPick(p)?'':' \u00b7 SportyBet '+esc(p.code))+(e.targets.length>1?" \u00b7 one slip, shown once":"")+'</span></button>'}).join("")+"</div>"+
  kickedOffNote()+
  '<button class="btn blue full" onclick="go(\'picks\')">See '+esc(ladderDayWord().toLowerCase())+' and copy a code</button>'+
  '</section>'}

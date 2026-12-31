@@ -32,6 +32,7 @@ function act(label,kind,value){return '<button type="button" class="ovh-act" dat
 function acts(list){var seen={},out=[];list.forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x)}});
  return out.length?'<div class="ovh-acts">'+out.join("")+'</div>':""}
 function fmtOdds(o){var n=Number(o);return isFinite(n)?n.toFixed(2):esc(o)}
+function isLocked(p){return !!(p&&(p.locked===true||p.playable===false))}
 function pickExpired(p){var legs=pickLegs(p);var expected=(p.legs||[]).length;if(expected>legs.length)return true;if(!legs.length)return true;var ks=legs.map(function(l){return l.kickoff}).filter(Boolean);if(ks.length<legs.length)return true;return Math.min.apply(null,ks)<=Date.now()}
 function codeLine(p){var legs=pickLegs(p);var first=legs.length?Math.min.apply(null,legs.map(function(l){return l.kickoff||Infinity})):null;var exp=pickExpired(p);
  var _t=targetsFor(p);
@@ -121,10 +122,10 @@ function makeTwoAnswer(){
 function allCodesAnswer(){var L=ladder();
  if(!L.length)return {html:"<p>Today's codes are not loaded yet. Pull down to refresh, or check Picks in a moment.</p>"+acts([act("Open Picks","go","picks")])};
  var h="<p>Here are today's published codes for <b>"+esc(ladderDate())+"</b>. Least risk first: <b>1.5 and 2 odds</b> have the highest chance, still below break-even with no proven edge. 30, 50 and 100 odds are high-risk lottery slips.</p>";
- h+=collapseByCode(L).map(function(e){var p=e.p;return codeLine(p)+'<p>SportyBet code: <b class="ovh-mono">'+esc(p.code)+'</b>'+(p.mscode?' · MSport code: <b class="ovh-mono">'+esc(p.mscode)+'</b>':' · MSport: no real code for this slip — copy-slip there, never a fake code')+' · Paripesa/22Bet: real code only where every leg matches in Converter, otherwise copy-slip.</p>'}).join("");
+ h+=collapseByCode(L).map(function(e){var p=e.p;return codeLine(p)+(isLocked(p)?'<p><b>LOCKED NO BET — do not stake this size.</b> It failed our quality bar and stays locked all day; the code is shown for honest scoring only and copy is disabled.</p>':'')+'<p>SportyBet code: <b class="ovh-mono">'+esc(p.code)+'</b>'+(p.mscode?' · MSport code: <b class="ovh-mono">'+esc(p.mscode)+'</b>':' · MSport: no real code for this slip — copy-slip there, never a fake code')+' · Paripesa/22Bet: real code only where every leg matches in Converter, otherwise copy-slip.</p>'}).join("");
  h+="<p>Chance checked "+esc(ladderDate())+" WAT — same estimate on Picks, Record and chat.</p>";
  h+="<p>Copy buttons are only shown for codes whose first game has not kicked off. Expired codes are labelled and cannot be copied here. Odds can move after a code is made, so check the price before you stake.</p>";
- var _acts=[];collapseByCode(L).forEach(function(e){var p=e.p;if(pickExpired(p))return;_acts.push(act("Copy SportyBet "+e.targets.join("/")+" code","copy",p.code));if(p.mscode)_acts.push(act("Copy MSport "+e.targets.join("/")+" code","copy",p.mscode))});h+=acts(_acts.concat([act("Open Picks","go","picks"),act("Open Code Converter","go","convert")]));
+ var _acts=[];collapseByCode(L).forEach(function(e){var p=e.p;if(pickExpired(p)||isLocked(p))return;_acts.push(act("Copy SportyBet "+e.targets.join("/")+" code","copy",p.code));if(p.mscode)_acts.push(act("Copy MSport "+e.targets.join("/")+" code","copy",p.mscode))});h+=acts(_acts.concat([act("Open Picks","go","picks"),act("Open Code Converter","go","convert")]));
  return {html:h}}
 function riskAnswer(target){var p=findPick(target);
  var comb=p?(p.combined||target):target,est=p?estChance(p):(1/target)/Math.pow(1.05,8);
@@ -141,18 +142,18 @@ function pickAnswer(target){var p=findPick(target);
  var h="<p>Today's <b>"+esc(p.target)+" odds</b> pick ("+esc(ladderDate())+"):"+risk+"</p>"+codeLine(p);
  if(p.note)h+="<p>"+esc(p.note)+"</p>";
  if(p.mscode)h+="<p>MSport code: <b class=\"ovh-mono\">"+esc(p.mscode)+"</b></p>";
- if(pickExpired(p))h+="<p><b>This code is expired for new stakes, so copy is disabled.</b> Open Picks for a live size or rebuild in Builder.</p>";
- h+=acts((pickExpired(p)?[]:[act("Copy SportyBet code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[])).concat(followActs()).concat([act("Open Picks","go","picks")]));
+ if(isLocked(p))h+="<p><b>LOCKED NO BET — do not stake this size; copy is disabled.</b> It stays locked for the whole day.</p>";else if(pickExpired(p))h+="<p><b>This code is expired for new stakes, so copy is disabled.</b> Open Picks for a live size or rebuild in Builder.</p>";
+ h+=acts(((pickExpired(p)||isLocked(p))?[]:[act("Copy SportyBet code "+p.code,"copy",p.code)].concat(p.mscode?[act("Copy MSport code","copy",p.mscode)]:[])).concat(followActs()).concat([act("Open Picks","go","picks")]));
  return {html:h}}
 function safestAnswer(){var top=safestToday();var p15=findPick(1.5),p2=findPick(2);var main=p15||p2;if(main)setContext(main);
  if(!main)return {html:"<p>Today's least-risk slips are not loaded in chat yet. Open Picks — if they show there, pull-refresh once so chat gets the same data.</p>"+acts([act("Open Picks","go","picks")])};
  var legs=pickLegs(main),comb=main.combined||combOf(legs),est=legs.length?estP(legs):estChance(main);
- var h="<p>Least-risk ready-made slip today ("+esc(ladderDate())+"): <b>target "+esc(main.target)+" odds · actual "+fmtOdds(comb)+" combined · "+legs.length+" legs · estimated chance "+pct(est)+"</b> (break-even "+pct(1/comb)+"). SportyBet code <b class=\"ovh-mono\">"+esc(main.code)+"</b>"+(main.mscode?" · MSport <b class=\"ovh-mono\">"+esc(main.mscode)+"</b>":"")+". Least risk does not mean sure or good value — still below break-even, no proven edge.</p>"+slipLines(legs);
+ var h=(isLocked(main)?"<p><b>LOCKED NO BET:</b> today's least-risk size failed our quality bar, so it stays locked all day — do not stake it; copy is disabled. It is shown for honest scoring only.</p>":"")+"<p>Least-risk ready-made slip today ("+esc(ladderDate())+"): <b>target "+esc(main.target)+" odds · actual "+fmtOdds(comb)+" combined · "+legs.length+" legs · estimated chance "+pct(est)+"</b> (break-even "+pct(1/comb)+"). SportyBet code <b class=\"ovh-mono\">"+esc(main.code)+"</b>"+(main.mscode?" · MSport <b class=\"ovh-mono\">"+esc(main.mscode)+"</b>":"")+". Least risk does not mean sure or good value — still below break-even, no proven edge.</p>"+slipLines(legs);
  if(p2&&main!==p2)h+="<p>Next size up: <b>2 odds</b> actual "+esc(p2.combined)+" · code <b class=\"ovh-mono\">"+esc(p2.code)+"</b> · est. "+pct(estChance(p2))+" chance (break-even "+pct(1/(p2.combined||2))+"). Higher odds, lower chance.</p>";
  if(top.length){h+="<p>Strongest single games still to play today:</p>"+top.map(function(x){
    return '<div class="ovh-code"><span><b>'+esc(x.home)+" vs "+esc(x.away)+"</b><br>"+esc(backing(x))+" · "+esc(kickLabel(x.kickoff))+'</span><b>'+esc(x.odds)+"</b></div>"}).join("")}
  if(pickExpired(main))h+="<p><b>This least-risk code is expired for new stakes, so copy is disabled.</b></p>";
- h+=acts((pickExpired(main)?[]:[act("Copy SportyBet code "+main.code,"copy",main.code)]).concat([act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]));
+ h+=acts(((pickExpired(main)||isLocked(main))?[]:[act("Copy SportyBet code "+main.code,"copy",main.code)]).concat([act("Open Least-risk picks","go","bankers"),act("Open Picks","go","picks")]));
  return {html:h}}
 function yesterdayAnswer(){
  return {html:"<p>The full Track Record is private (admin only). Today's codes are on Picks, with estimated chance and break-even on every slip.</p>"+acts([act("Open Picks","go","picks")])}}

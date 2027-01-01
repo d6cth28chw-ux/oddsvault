@@ -1267,6 +1267,43 @@ header .circle{width:44px;height:44px;min-width:44px;min-height:44px}
 .jkpick button:disabled{opacity:.55;cursor:not-allowed}
 .jkleg input[type="checkbox"]{width:20px;height:20px;accent-color:#2340e8;vertical-align:middle}
 .jkleg input[type="checkbox"]:disabled{opacity:.55}
+</style><style>/* Cluster 1 makeover 2027-01-01: visual polish only. Tokens, motion, gold rings. */
+:root{--ov-ease:cubic-bezier(.22,1,.36,1);--ov-gold:#b8860b;--ov-radius:16px;--ov-gap:20px}
+@media(prefers-reduced-motion:no-preference){
+ .card,.hero,.panel,.stat,.menuitem,.outcome{transition:transform .28s var(--ov-ease),border-color .28s var(--ov-ease)}
+ .btn,.chip,.nav button,.odds,.circle{transition:transform .18s var(--ov-ease),background-color .18s var(--ov-ease),color .18s var(--ov-ease)}
+ .btn:active,.chip:active,.odds:active{transform:scale(.97)}
+ .bar i{transition:width .6s var(--ov-ease)}
+ .bigodds,.code,.pct{animation:ov-rise .45s var(--ov-ease) both}
+ @keyframes ov-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+.card{border-radius:var(--ov-radius);margin-bottom:var(--ov-gap);padding:20px;box-shadow:none}
+.hero{padding:24px}.sub{margin-bottom:20px}h2.screen{margin-bottom:12px}.label{margin-top:28px}
+.crest{border:2px solid var(--ov-gold)}
+.circle{border:2px solid var(--ov-gold)}
+.stepn{box-shadow:0 0 0 2px var(--ov-gold)}
+.nav button.on svg{stroke:var(--ov-gold)}
+</style><style>/* Cluster2 Builder drag (dnd-kit pattern, plain JS) */
+.ovdrag{border:1px solid var(--line,#ddd);border-radius:14px;padding:8px 10px;margin:10px 0;background:#fff}
+.ovdrag.dragging{opacity:.55;outline:2px solid #b8860b}
+.ovdrag .dragbar{display:flex;align-items:center;gap:8px}
+.ovdrag .handle{font-size:20px;cursor:grab;padding:8px 10px;touch-action:none}
+.ovdrag .sp{flex:1}.ovdrag button{min-height:44px;min-width:44px}
+</style><style>/* Cluster 3 makeover 2027-01-01: tools/home declutter. Magic UI/React Bits/Animate UI/Affect UI patterns in plain CSS only. */
+.tooljump{gap:12px;margin-bottom:20px}
+.tooljump .chip{min-height:76px;padding:14px 8px;border-radius:16px;box-shadow:none;font-weight:800;line-height:1.25}
+.ovt-card{box-shadow:none}
+.ovt-card>summary,details.ovt-more>summary{min-height:56px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.ovt-card .chsub{font-weight:700}
+.ticon,.qicon,.menuitem .micon,.xtile .xic{box-shadow:0 0 0 2px var(--ov-gold)}
+.menuitem,.xtile{box-shadow:none;border-radius:16px}
+button,a.chip,summary{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ov-gold);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .tooljump .chip,.menuitem,.xtile,details.ovt-card>summary{transition:transform .18s var(--ov-ease),background-color .18s var(--ov-ease)}
+ .tooljump .chip:active,.menuitem:active,.xtile:active{transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){.tooljump .chip,.menuitem,.xtile{transition:none}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -1281,7 +1318,7 @@ header .circle{width:44px;height:44px;min-width:44px;min-height:44px}
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
-var OV_BUILD="20261231a";var OV_DATA_VERSION=0;
+var OV_BUILD="20270101a";var OV_DATA_VERSION=0;
 var POOL=[],PRESETS={},MSPORT={};/* daily data loads from /api/daily + local cache (light homepage) */
 var BOOKIES=[
 {name:"SportyBet",mode:"real",url:"https://www.sportybet.com/ng/"},
@@ -2511,16 +2548,21 @@ function builderResult(r){
  if(r.code||bk().mode==="copy")h+=codePanel(r.code,r.preset,copyStr,true,null,legs);
  if(!r.code&&bk().mode!=="copy"&&bk().mode!=="xfamily")h+='<div class="panel"><div id="livecode"></div><button class="btn blue bigbtn" onclick="liveCode(S.b.result.legs,\'livecode\')">Generate code</button><div class="row"><button class="btn" data-copy="'+esc(copyStr)+'">Copy games for '+esc(S.bookie)+'</button><a class="btn" target="_blank" rel="noopener" href="'+bk().url+'">Open '+esc(S.bookie)+"</a></div></div>";
  h+='<div class="btnrow"><button class="btn" data-copy="'+esc(copyStr)+'">Copy games</button><button class="btn" onclick="auditLegs()">Check &amp; cut this slip</button><button class="btn blue" onclick="saveBuilderSlip()">Save slip</button><button class="btn" onclick="compare4Go(\'builder\')">Which bookie pays most?</button><button class="btn" onclick="slipImageFor(S.b.result.legs,\'Builder slip\',S.b.result.code||\'\')">Share image</button><button class="btn" onclick="useAsMySlip()">Use as my slip</button></div>'
-  +'<details class="more"><summary>See games &amp; details</summary>'
+  +'<details class="more"><summary>Your games — reorder or remove</summary>'
   +(r.notice?'<div class="out">'+esc(r.notice)+'</div>':"")
   +(r.band?'<p class="dim small">'+esc(bandText(r.band))+'.</p>':"")
   +(r.short?'<p class="amber">Built '+fmtO(combined(legs))+' odds instead of '+fmtTarget(r.target||S.b.target)+' — we would not add weak games to reach it.'+(S.b.minTrust>1?' <button class="btn" onclick="lowerTrustBuild()">Allow weaker games and rebuild</button>':"")+(r.risk!=="bold"?' <button class="btn" onclick="widenBandBuild()">Allow riskier games and rebuild</button>':"")+'</p>':"")
   +driftNote(r)+beLine(combined(legs),estProb(legs))
   +'<p class="dim small">'+esc(expiryTxt(legs))+' If it lands, example ₦100 returns '+money(100*combined(legs))+'.</p>'
-  +legs.map(function(l){return legRow(l)}).join("")
+  +'<p class="dim small">Drag the handle to reorder games. Use ↑ ↓ on phone. Tap ✕ to remove a game — the code clears, then generate a fresh code.</p><div id="ov-legs">'+legs.map(function(l,i){return '<div class="ovdrag" draggable="true" data-i="'+i+'" ondragstart="ovDragStart(event,'+i+')" ondragover="event.preventDefault()" ondrop="ovDrop(event,'+i+')"><div class="dragbar"><span class="handle" aria-label="Drag to reorder">⠿</span><b>Game '+(i+1)+'</b><span class="sp"></span><button class="btn" aria-label="Move up" onclick="builderMoveLeg('+i+',-1)">↑</button><button class="btn" aria-label="Move down" onclick="builderMoveLeg('+i+',1)">↓</button><button class="btn" aria-label="Remove game" onclick="builderRemoveLeg('+i+')">✕ Remove</button></div>'+legRow(l)+'</div>'}).join("")+'</div>'
   +'<h4>More options</h4>'+followupChips('builder')
   +'</details></section>';
  return h}
+
+function builderMoveLeg(i,d){var r=S.b.result;if(!r||!r.legs)return;var j=i+d;if(j<0||j>=r.legs.length)return;var t=r.legs[i];r.legs[i]=r.legs[j];r.legs[j]=t;r.code=null;clearLivePanels();render(false)}
+function builderRemoveLeg(i){var r=S.b.result;if(!r||!r.legs||i<0||i>=r.legs.length)return;r.legs.splice(i,1);r.code=null;clearLivePanels();render(false);toast("Game removed — generate a fresh code")}
+var ovDragI=null;function ovDragStart(e,i){ovDragI=i;e.currentTarget.classList.add("dragging")}
+function ovDrop(e,j){e.preventDefault();var r=S.b.result;if(!r||ovDragI===null||ovDragI===j)return;var leg=r.legs.splice(ovDragI,1)[0];r.legs.splice(j,0,leg);r.code=null;ovDragI=null;clearLivePanels();render(false)}
 function useAsMySlip(){ovUse("use_as_my_slip");clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy();toast("Saved as my slip");render(false)}}
 function auditLegs(){ovUse("doctor_audit");clearLivePanels();if(S.b.result&&S.b.result.legs){S.my=S.b.result.legs.slice();saveMy()}go("doctor")}
 /* ---- Daily odds ladder: Today's picks (regenerated daily with POOL) ---- */
